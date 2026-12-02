@@ -521,6 +521,24 @@
         "type": "Speed",
         "rarity": "R"
     },
+    "10088": {
+        "name": "Mejiro Ramonu",
+        "title": "[Tracen Academy]",
+        "type": "Wit",
+        "rarity": "R"
+    },
+    "10089": {
+        "name": "Jungle Pocket",
+        "title": "[Tracen Academy]",
+        "type": "Speed",
+        "rarity": "R"
+    },
+    "10091": {
+        "name": "Katsuragi Ace",
+        "title": "[Tracen Academy]",
+        "type": "Speed",
+        "rarity": "R"
+    },
     "20001": {
         "name": "Fuji Kiseki",
         "title": "[Well, Look Who's Home]",
@@ -843,6 +861,36 @@
         "name": "Aston Machan",
         "title": "[A Clip to Keep Your Heart Warm]",
         "type": "Speed",
+        "rarity": "SR"
+    },
+    "20056": {
+        "name": "Jungle Pocket",
+        "title": "[Dead End: Blocking the Path]",
+        "type": "Speed",
+        "rarity": "SR"
+    },
+    "20057": {
+        "name": "Mejiro Dober",
+        "title": "[Gentle and Sleek]",
+        "type": "Guts",
+        "rarity": "SR"
+    },
+    "20058": {
+        "name": "Symboli Rudolf",
+        "title": "[Your Laugh After School]",
+        "type": "Stamina",
+        "rarity": "SR"
+    },
+    "20059": {
+        "name": "Agnes Tachyon",
+        "title": "[Ah, Wonderful Saccharinity]",
+        "type": "Power",
+        "rarity": "SR"
+    },
+    "20060": {
+        "name": "Hishi Akebono",
+        "title": "[Try a Sweet Swim Ring]",
+        "type": "Power",
         "rarity": "SR"
     },
     "30001": {
@@ -1587,6 +1635,30 @@
         "name": "Hishi Akebono",
         "title": "[Fondente Smile]",
         "type": "Wit",
+        "rarity": "SSR"
+    },
+    "30134": {
+        "name": "Mejiro Ramonu",
+        "title": "[Radiant]",
+        "type": "Wit",
+        "rarity": "SSR"
+    },
+    "30135": {
+        "name": "Katsuragi Ace",
+        "title": "[Hold Aloft the Blazing Torch]",
+        "type": "Speed",
+        "rarity": "SSR"
+    },
+    "30136": {
+        "name": "Symboli Kris S",
+        "title": "[Unyielding Resolve]",
+        "type": "Guts",
+        "rarity": "SSR"
+    },
+    "30137": {
+        "name": "Ancestors & Guides",
+        "title": "[Chasing Eternal Glory]",
+        "type": "Group",
         "rarity": "SSR"
     },
     "30145": {

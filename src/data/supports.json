@@ -78,6 +78,14 @@
         ],
         "(❯❯❯)\nResearching the Limits of Running: Velocity": [
             "Randomly either\n----------\nEnergy +10\nSkill points +30\nUnstoppable hint +3\n----------\n\n----------\nEnergy +5\nSkill points +10\nUnstoppable hint +1"
+        ],
+        "(❯)\nCase Study: Does a Researcher Need Caretakers?": [
+            "Power +10\nRisky Business hint +3\nAgnes Tachyon bond +5"
+        ],
+        "(❯❯)\nConclusion: Sweet-Talking Tachyon": [
+            "Speed +40\nPower -15\nAgnes Tachyon bond +5",
+            "Speed -15\nPower +40\nAgnes Tachyon bond +5",
+            "Energy +10"
         ]
     },
     "Air Groove": {
@@ -143,6 +151,74 @@
         ],
         "(❯❯❯)\nConnected EQs": [
             "Speed +10\nSkill points +10\nSerenity hint +1\nAir Shakur bond +5"
+        ]
+    },
+    "Ancestors & Guides": {
+        "Running with Mother Nature": [
+            "All stats +3\nAncestors & Guides bond +5",
+            "Skill points +36\nAncestors & Guides bond +5"
+        ],
+        "Mother Nature's Teachings": [
+            "Ramp Up hint +1\nAncestors & Guides bond +5",
+            "Energy +19\nAncestors & Guides bond +5"
+        ],
+        "A Goddess's Love, Vast as the Sea": [
+            "Speed +9\nWit +9\nAncestors & Guides bond +5",
+            "Mood +2\nAncestors & Guides bond +5"
+        ],
+        "A Goddess's Love, Deep Yet Stern": [
+            "Sprint Corners ○ hint +1\nAncestors & Guides bond +5",
+            "Energy +13\nSpeed +12\nAncestors & Guides bond +5"
+        ],
+        "Watch Closely, Rookie": [
+            "Stamina +6\nPower +6\nGuts +6\nAncestors & Guides bond +5",
+            "Energy +13\nSkill points +6\nAncestors & Guides bond +5"
+        ],
+        "Chin Up, Rookie": [
+            "Long Straightaways ○ hint +1\nAncestors & Guides bond +5",
+            "Power +12\nSkill points +18\nAncestors & Guides bond +5"
+        ],
+        "Goddess See, Goddess Do": [
+            "All stats +6\nSkill points +12\nGet Pure Passion: Progenitors and Guides status\nAncestors & Guides bond +5\nCan start dating"
+        ],
+        "The Two I Trust": [
+            "Skill points +24\nCorner Adept ○ hint +1\nAncestors & Guides bond +5",
+            "Speed +12\nWit +12\nMile Corners ○ hint +1\nAncestors & Guides bond +5",
+            "Stamina +12\nPower +12\nMedium Corners ○ hint +1\nAncestors & Guides bond +5"
+        ],
+        "The Goddesses Rest\nAfter first training": [
+            "Energy +7\nAll stats +2\nAncestors & Guides bond +5"
+        ],
+        "A Change of Pace with the Goddesses\nRandomly after training (repeatable)": [
+            "Skill points +4 / +9\nGain a red fragment\n(random) Get Pure Passion: Progenitors and Guides status\nAncestors & Guides bond +5",
+            "Speed +4\n(random) Skill points +4\nGain a blue fragment\n(random) Get Pure Passion: Progenitors and Guides status\nAncestors & Guides bond +5",
+            "Stamina +4\n(random) Skill points +4\nGain a yellow fragment\n(random) Get Pure Passion: Progenitors and Guides status\nAncestors & Guides bond +5"
+        ],
+        "An Endless Story\nAfter Finals (bond maxed)": [
+            "All stats +12\nSkill points +12"
+        ],
+        "To You Buds Yet to Bloom\nAfter Finals (bond not maxed)": [
+            "All stats +8"
+        ],
+        "The Goddesses' Day Off\nDating before the first New Year's": [
+            "Energy +19\nSkill points +36\nTriple 7s hint +1\nHigh Speed hint +3\nAncestors & Guides bond +5"
+        ],
+        "A Journey with Greatness\nDarley Arabian": [
+            "Energy +45\nMood +1\nSkill points +24\nStraightaway Adept hint +1\nUma Stan hint +1\nAncestors & Guides bond +5"
+        ],
+        "Almost like Magic\nGodolphin Barb": [
+            "Energy +32\nMood +1\nSpeed +12\nWit +12\nProductive Plan hint +1\nCountermeasure hint +1\nHeal all negative status effects\nAncestors & Guides bond +5"
+        ],
+        "The Cyclone's Strength\nByerley Turk": [
+            "Maximum Energy +4\nEnergy +32\nMood +1\nStamina +8\nPower +8\nGuts +8\nDeep Breaths hint +1\nAll I've Got hint +1\nAncestors & Guides bond +5"
+        ],
+        "From Goddesses to Students": [
+            "Energy +45\nMood +1\nAll stats +9\nAncestors & Guides bond +5",
+            "Energy +45\nMood +1\nSpeed +24\nWit +24\nAncestors & Guides bond +5",
+            "Energy +45\nMood +1\nStamina +15\nPower +15\nGuts +15\nAncestors & Guides bond +5"
+        ],
+        "From Students to You": [
+            "Energy +52\nMood +1\nAll stats +9\nSkill points +36\nDivine Speed hint +3\nGet Pure Passion: Progenitors and Guides status\nAncestors & Guides bond +5"
         ]
     },
     "Aoi Kiryuin": {
@@ -725,6 +801,13 @@
         ],
         "(❯❯❯)\nBono's Eatery: Always with You": [
             "Power +5\nWit +5\nSkill points +10\nPlan X hint +1\nHishi Akebono bond +5"
+        ],
+        "(❯)\nPro Wrestling Gets a New Fan": [
+            "Energy +10\nPower +10\nHishi Akebono bond +5"
+        ],
+        "(❯❯)\nBuono Gratitude": [
+            "Power +15\nGuts +10\nSprint Straightaways ○ hint +1\nHishi Akebono bond +5",
+            "Energy +20\nSkill points +20\nHishi Akebono bond +5"
         ]
     },
     "Hishi Amazon": {
@@ -824,6 +907,23 @@
             "Randomly either\n----------\nEnergy -10\nGuts +10\nRestless hint +1 or Moxie hint +1\n----------\n\n----------\nEnergy -10\nGuts +20\nWit +5\nRestless hint +3"
         ]
     },
+    "Jungle Pocket": {
+        "Tokyo Hell-Raiser": [
+            "Power +15\nJungle Pocket bond +5",
+            "Energy -10\nSpeed +15\nStamina +10\nJungle Pocket bond +5"
+        ],
+        "Just Like Magic": [
+            "Stamina +15\nJungle Pocket bond +5",
+            "Scramble hint +1\nJungle Pocket bond +5"
+        ],
+        "(❯)\nSpirited Racing": [
+            "Speed +7\nPower +7\nEager hint +2\nJungle Pocket bond +5"
+        ],
+        "(❯❯)\nTo Chase and Be Chased": [
+            "Randomly either\n----------\nSpeed +15\nStraightaway Spurt hint +3\nJungle Pocket bond +5\n----------\n\n----------\nSpeed +10\nStraightaway Spurt hint +1\nJungle Pocket bond +5",
+            "Energy +20\nMood +1\nJungle Pocket bond +5\nHeal a negative status effect"
+        ]
+    },
     "K.S.Miracle": {
         "Spreading Kindness": [
             "Speed +5\nPower +5\nGuts +5\nK.S.Miracle bond +5",
@@ -849,6 +949,26 @@
         ],
         "(❯❯❯)\nWhat I Want to Do": [
             "Speed +7\nPower +7\nGuts +7\nNeck and Neck hint +2\nK.S.Miracle bond +5"
+        ]
+    },
+    "Katsuragi Ace": {
+        "Ace vs. Speech": [
+            "Mood +2\nKatsuragi Ace bond +5",
+            "Guts +15\nKatsuragi Ace bond +5"
+        ],
+        "Ace vs. Bellyacher": [
+            "Energy +15\nKatsuragi Ace bond +5",
+            "Groundwork hint +1\nKatsuragi Ace bond +5"
+        ],
+        "(❯)\nBy the People": [
+            "Skill points +20\nKatsuragi Ace bond +5"
+        ],
+        "(❯❯)\nNo Way Home": [
+            "Speed +10\nFinal Push hint +1\nKatsuragi Ace bond +5",
+            "Energy -5\nGuts +15\nKatsuragi Ace bond +10"
+        ],
+        "(❯❯❯)\nKindred Connection": [
+            "Speed +10\nGuts +10\nUnyielding hint +1\nKatsuragi Ace bond +5"
         ]
     },
     "Kawakami Princess": {
@@ -1253,6 +1373,13 @@
         ],
         "(❯❯)\nDon't Need to Be Seen": [
             "Randomly either\n----------\nEnergy +5\nStamina +5\n----------\n\n----------\nEnergy +20\nStamina +15\nSlick Surge hint +1"
+        ],
+        "(❯)\nA Reliable Upperclassman": [
+            "Guts +15\nSkill points +10\nMejiro Dober bond +5",
+            "Get Practice Perfect ○ status"
+        ],
+        "(❯❯)\nTogether With Dober": [
+            "Skill points +30\nKyoto Racecourse ○ hint +2\nMejiro Dober bond +5"
         ]
     },
     "Mejiro McQueen": {
@@ -1304,6 +1431,27 @@
         ],
         "(❯❯❯)\nThis Is Just Who I Am": [
             "Randomly either\n----------\nSpeed +10\nStamina +10\nTaking the Lead hint +1\nMejiro Palmer bond +5\n----------\n\n----------\nSpeed +15\nStamina +15\nTaking the Lead hint +3\nMejiro Palmer bond +5"
+        ]
+    },
+    "Mejiro Ramonu": {
+        "A Single Glance": [
+            "Mood +1\nSkill points +10\nMejiro Ramonu bond +5",
+            "Wit +15\nMejiro Ramonu bond +5"
+        ],
+        "To Best Serve": [
+            "Speed +10\nStamina +5\nMejiro Ramonu bond +5",
+            "Medium Corners ○ hint +1\nMejiro Ramonu bond +5"
+        ],
+        "(❯)\nEyes of Tanzanite": [
+            "Mood +1\nEnergy +15\nSpeed +5\nMejiro Ramonu bond +5",
+            "Skill points +30\nUnyielding Spirit hint +1\nFighting Spirit hint +1\nMejiro Ramonu bond +5",
+            "Randomly either\n----------\nWit +15\nMejiro Ramonu bond +15\n----------\n\n----------\nWit +10\nMejiro Ramonu bond +5"
+        ],
+        "(❯❯)\nThrough the Crystalline Glass": [
+            "Speed +5\nStamina +5\nWit +5\nSkill points +15\nMejiro Ramonu bond +5"
+        ],
+        "(❯❯❯)\nDiamond-Adorned Turf": [
+            "Wit +10\nSpeed +7\nStamina +7\nSuperb Gait hint +1\nMejiro Ramonu bond +5"
         ]
     },
     "Mejiro Ryan": {
@@ -2192,6 +2340,16 @@
         ],
         "(❯❯❯)\nKris S the Coachinator": [
             "Stamina +15\nGuts +15\nSkill points +10\nClaw Forward hint +1\nSymboli Kris S bond +5"
+        ],
+        "(❯)\nA Strange Day at Tracen Academy": [
+            "Energy +10\nSymboli Kris S bond +5",
+            "Stamina +5\nGuts +10\nSymboli Kris S bond +5"
+        ],
+        "(❯❯)\nAn Unexpected Day at Tracen Academy": [
+            "Stamina +7\nGuts +7\nHawkeye hint +1\nSymboli Kris S bond +5"
+        ],
+        "(❯❯❯)\nWelcome to Tracen Academy": [
+            "Stamina +7\nGuts +7\nSkill points +10\nBurning Soul hint +1\nSymboli Kris S bond +5"
         ]
     },
     "Symboli Rudolf": {
@@ -2212,6 +2370,13 @@
         ],
         "(❯❯❯)\nPassions That Guide": [
             "Stamina +10\nSkill points +30\nBurning Soul hint +1\nSymboli Rudolf bond +5"
+        ],
+        "(❯)\nKeeping with the Trends": [
+            "Stamina +10\nSymboli Rudolf bond +5\n※ Will affect the outcome of the 2nd event",
+            "Wit +10\nSymboli Rudolf bond +5\n※ Will affect the outcome of the 2nd event"
+        ],
+        "(❯❯)\nThe Emperor's Little Friend": [
+            "※ Can only happen if you chose the 1st option during the 1st event\nStamina +20\nCorner Recovery ○ hint +1\nSymboli Rudolf bond +5\n\n※ Can only happen if you chose the 2nd option during the 1st event\nWit +20\nRight-Handed ○ hint +1\nSymboli Rudolf bond +5"
         ]
     },
     "TM Opera O": {

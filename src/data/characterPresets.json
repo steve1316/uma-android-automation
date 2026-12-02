@@ -532,6 +532,19 @@
             "Dirt": "G"
         }
     },
+    "Mr. C.B.": {
+        "name": "Mr. C.B.",
+        "distanceAptitudes": {
+            "Sprint": "G",
+            "Mile": "B",
+            "Medium": "A",
+            "Long": "A"
+        },
+        "surfaceAptitudes": {
+            "Turf": "A",
+            "Dirt": "G"
+        }
+    },
     "Nakayama Festa": {
         "name": "Nakayama Festa",
         "distanceAptitudes": {
@@ -842,6 +855,19 @@
         "surfaceAptitudes": {
             "Turf": "A",
             "Dirt": "G"
+        }
+    },
+    "Twin Turbo": {
+        "name": "Twin Turbo",
+        "distanceAptitudes": {
+            "Sprint": "G",
+            "Mile": "A",
+            "Medium": "A",
+            "Long": "E"
+        },
+        "surfaceAptitudes": {
+            "Turf": "A",
+            "Dirt": "F"
         }
     },
     "Vodka": {
