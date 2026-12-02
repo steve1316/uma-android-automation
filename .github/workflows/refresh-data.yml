@@ -2,7 +2,8 @@ name: Refresh game data
 
 on:
   schedule:
-    - cron: "0 12 * * *"
+    # 3 PM PST (4 PM PDT), an hour after Global's 22:00 UTC banner rollover.
+    - cron: "0 23 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
