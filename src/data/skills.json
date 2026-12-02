@@ -1,4 +1,46 @@
 {
+    "#BeautifulSprint": {
+        "id": 103802211,
+        "name_en": "#BeautifulSprint",
+        "desc_en": "Increase acceleration and slightly widen field of view late-race. (Sprint)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "#CuteChaos♪": {
+        "id": 103801111,
+        "name_en": "#CuteChaos♪",
+        "desc_en": "Slightly surge ahead and moderately narrow the field of view of runners behind when positioned toward the front late-race. (Pace Chaser)",
+        "icon_id": 30076,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==2&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "#GotYouDownBad♪": {
+        "id": 103801211,
+        "name_en": "#GotYouDownBad♪",
+        "desc_en": "Intimidate runners behind and slightly increase velocity when positioned toward the front early-race. (Sprint)",
+        "icon_id": 30016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase_random==0&order_rate<=50&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "#LookatCurren": {
         "id": 100381,
         "name_en": "#LookatCurren",
@@ -10,6 +52,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 2,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "#ThinkOfMe": {
+        "id": 103802111,
+        "name_en": "#ThinkOfMe",
+        "desc_en": "Intimidate runners behind and slightly increase velocity when positioned toward the front early-race. (Sprint)",
+        "icon_id": 30016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase_random==0&order_rate<=50&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -25,6 +81,20 @@
         "inherited": false,
         "community_tier": 2,
         "upgrade": 201411,
+        "downgrade": null
+    },
+    "1000% Output!": {
+        "id": 106601111,
+        "name_en": "1000% Output!",
+        "desc_en": "Greatly expend endurance to massively increase velocity in the early part of mid-race. (Front Runner)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase_firsthalf_random==1&running_style==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "114th Time's the Charm": {
@@ -97,6 +167,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "A Dose of Ambition": {
+        "id": 110001111,
+        "name_en": "A Dose of Ambition",
+        "desc_en": "Increase velocity for a medium duration when trying to pass another runner. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&is_overtake==1&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "A Journey in a Step": {
         "id": 202641,
         "name_en": "A Journey in a Step",
@@ -139,6 +223,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "A Prayer for Our Predecessors": {
+        "id": 102102111,
+        "name_en": "A Prayer for Our Predecessors",
+        "desc_en": "Greatly increase velocity when positioned toward the front mid-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "A Princess Must Seize Victory!": {
         "id": 100391,
         "name_en": "A Princess Must Seize Victory!",
@@ -167,6 +265,20 @@
         "upgrade": 201421,
         "downgrade": null
     },
+    "A Swig of Strength": {
+        "id": 100801111,
+        "name_en": "A Swig of Strength",
+        "desc_en": "Recover endurance and slightly increase velocity when entering a mid-race straight.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&corner==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "A Warm Cup for You": {
         "id": 110271,
         "name_en": "A Warm Cup for You",
@@ -178,6 +290,34 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Above the Cloudline": {
+        "id": 101302211,
+        "name_en": "Above the Cloudline",
+        "desc_en": "Greatly increase velocity on a straight.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "straight_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Accelerating to My Dreams!": {
+        "id": 100101211,
+        "name_en": "Accelerating to My Dreams!",
+        "desc_en": "Greatly increase velocity during the last spurt.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "is_lastspurt==1&phase_firsthalf_random==3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -251,6 +391,20 @@
         "upgrade": 202701,
         "downgrade": null
     },
+    "After-School Magical Girl": {
+        "id": 104401111,
+        "name_en": "After-School Magical Girl",
+        "desc_en": "Recover endurance and slightly increase velocity on a downhill. (End Closer)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&slope==2&accumulatetime>=10",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "After-School Stroll": {
         "id": 201482,
         "name_en": "After-School Stroll",
@@ -275,6 +429,20 @@
         "condition": "distance_rate>=66&distance_rate<=68&corner==3&order==1@distance_rate>=66&distance_rate<=68&order==1",
         "precondition": "phase==1&bashin_diff_behind>=3&order==1",
         "inherited": true,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "All According to Plan": {
+        "id": 102301111,
+        "name_en": "All According to Plan",
+        "desc_en": "Greatly recover endurance when positioned toward the front upon approaching mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_laterhalf_random==0&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
         "community_tier": null,
         "upgrade": null,
         "downgrade": null
@@ -335,6 +503,34 @@
         "upgrade": null,
         "downgrade": 201442
     },
+    "Always Center Stage!": {
+        "id": 104602211,
+        "name_en": "Always Center Stage!",
+        "desc_en": "Greatly increase acceleration when positioned toward the front late-race. (Dirt)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase_random==2&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Always Hungry for More!": {
+        "id": 102801211,
+        "name_en": "Always Hungry for More!",
+        "desc_en": "Recover endurance and slightly increase velocity mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Ambition to Surpass the Sakura": {
         "id": 100691,
         "name_en": "Ambition to Surpass the Sakura",
@@ -362,6 +558,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 202412
+    },
+    "An Earnest Breather": {
+        "id": 101303211,
+        "name_en": "An Earnest Breather",
+        "desc_en": "If the skill user began the race without a late start, massively recover endurance in the early part of mid-race. (Pace, Long)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "is_badstart==0&running_style==2&distance_type==4&phase_firsthalf_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Anchors Aweigh!": {
         "id": 100071,
@@ -405,6 +615,34 @@
         "upgrade": null,
         "downgrade": null
     },
+    "As Befits a Mejiro": {
+        "id": 101301111,
+        "name_en": "As Befits a Mejiro",
+        "desc_en": "Greatly increase velocity when positioned toward the front mid-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "As Nature Wills": {
+        "id": 107801211,
+        "name_en": "As Nature Wills",
+        "desc_en": "Increase velocity for a medium duration when positioned 2nd or later within 2 lengths of the lead just before late-race. (Pace Chaser)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&order>=2&distance_diff_top<=5&distance_rate>=60&phase==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "As a Friend and Rival": {
         "id": 300091,
         "name_en": "As a Friend and Rival",
@@ -413,6 +651,34 @@
         "cost": 200,
         "eval_pt": 0,
         "condition": "is_exist_chara_id==1002",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "As the Empress Wills": {
+        "id": 101801111,
+        "name_en": "As the Empress Wills",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front late-race. (Pace Chaser)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==2&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Ascend Glory": {
+        "id": 106102111,
+        "name_en": "Ascend Glory",
+        "desc_en": "Increase velocity for a medium duration after passing from the outside on the final corner. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&is_finalcorner==1&corner!=0&is_behind_in==1&change_order_onetime<0",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
@@ -431,6 +697,62 @@
         "inherited": false,
         "community_tier": 3,
         "upgrade": 202411,
+        "downgrade": null
+    },
+    "Autumn Grace": {
+        "id": 101702211,
+        "name_en": "Autumn Grace",
+        "desc_en": "Increase performance in autumn races, greatly increasing Speed and Power.",
+        "icon_id": 10016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "season==3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Back for More Moe!": {
+        "id": 101902211,
+        "name_en": "Back for More Moe!",
+        "desc_en": "Increase velocity and slightly recover endurance when positioned toward the back mid-race. (Dirt)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase_random==1&order_rate>=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Bakushin LEAD!": {
+        "id": 104101211,
+        "name_en": "Bakushin LEAD!",
+        "desc_en": "Greatly increase velocity when leading by a large margin mid-race. (Sprint)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase==1&bashin_diff_behind>=3&order==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Bakushin SPRINT!": {
+        "id": 104101111,
+        "name_en": "Bakushin SPRINT!",
+        "desc_en": "Increase acceleration and slightly increase velocity late-race. (Sprint)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Bang! Miracle Shot ☆": {
@@ -458,6 +780,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 0,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Barrel Roll!": {
+        "id": 102402211,
+        "name_en": "Barrel Roll!",
+        "desc_en": "Greatly recover endurance with flawless cornering.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "corner_random==1@corner_random==2@corner_random==3@corner_random==4",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -489,6 +825,20 @@
         "upgrade": 201691,
         "downgrade": null
     },
+    "Be a Good Ambassador!": {
+        "id": 109901211,
+        "name_en": "Be a Good Ambassador!",
+        "desc_en": "Greatly increase velocity when engaging in a challenge mid-race. (Dirt)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase==1&blocked_side_continuetime>=2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Be the Center!": {
         "id": 202311,
         "name_en": "Be the Center!",
@@ -502,6 +852,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 202312
+    },
+    "Be the Lead!": {
+        "id": 106001211,
+        "name_en": "Be the Lead!",
+        "desc_en": "Increase velocity for a medium duration late-race. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Beast Mode": {
         "id": 202481,
@@ -538,10 +902,10 @@
         "icon_id": 20012,
         "cost": 180,
         "eval_pt": 508,
-        "condition": "distance_type==3&corner_random==3&order_rate>=40@distance_type==4&corner_random==3&order_rate>=40",
+        "condition": "distance_type==3&corner_random==3&order_rate>=50@distance_type==4&corner_random==3&order_rate>=50",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": null,
         "downgrade": 202522
     },
@@ -601,6 +965,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Best View of Anyone!": {
+        "id": 101901211,
+        "name_en": "Best View of Anyone!",
+        "desc_en": "For a medium duration, increase navigation and moderately increase acceleration late-race. (Dirt)",
+        "icon_id": 20056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Best in Japan": {
         "id": 202061,
         "name_en": "Best in Japan",
@@ -612,6 +990,20 @@
         "precondition": "",
         "inherited": false,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Beyond My Station": {
+        "id": 106702111,
+        "name_en": "Beyond My Station",
+        "desc_en": "Very slightly expend endurance to increase acceleration when positioned midpack or further back in the last spurt. (Late, Long)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&running_style==3&is_lastspurt==1&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -671,6 +1063,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Blazing Wolf": {
+        "id": 101602111,
+        "name_en": "Blazing Wolf",
+        "desc_en": "Increase velocity for a medium duration when trying to pass another runner in the second half of the race. (Pace/Late)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&distance_rate>=50&is_overtake==1@running_style==3&distance_rate>=50&is_overtake==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Blinding Flash": {
         "id": 200671,
         "name_en": "Blinding Flash",
@@ -685,6 +1091,34 @@
         "upgrade": null,
         "downgrade": 200672
     },
+    "Blinding Magia": {
+        "id": 103701111,
+        "name_en": "Blinding Magia",
+        "desc_en": "Increase navigation and moderately surge ahead late-race.",
+        "icon_id": 20056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Blooming Resolve": {
+        "id": 105101211,
+        "name_en": "Blooming Resolve",
+        "desc_en": "Increase acceleration on a downhill. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&down_slope_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Blue Rose Closer": {
         "id": 100301,
         "name_en": "Blue Rose Closer",
@@ -696,6 +1130,20 @@
         "precondition": "phase>=2&order<=4&change_order_onetime<0",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Bolt from the Brink": {
+        "id": 105002211,
+        "name_en": "Bolt from the Brink",
+        "desc_en": "Increase acceleration for a medium duration when positioned midpack or further back in the early part of late-race. (Medium)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_firsthalf_random==2&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -734,11 +1182,39 @@
         "icon_id": 20011,
         "cost": 180,
         "eval_pt": 217,
-        "condition": "distance_type==3&corner_random==3&order_rate>=40@distance_type==4&corner_random==3&order_rate>=40",
+        "condition": "distance_type==3&corner_random==3&order_rate>=50@distance_type==4&corner_random==3&order_rate>=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": 0,
+        "upgrade": 202521,
+        "downgrade": null
+    },
+    "Breakaway Scheme": {
+        "id": 102001211,
+        "name_en": "Breakaway Scheme",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front mid-race. (Front Runner)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase_random==1&order_rate<=50",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
-        "upgrade": 202521,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Breakaway on Lock": {
+        "id": 106401211,
+        "name_en": "Breakaway on Lock",
+        "desc_en": "Increase velocity for a medium duration when leading by a fair margin mid-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1&bashin_diff_behind>=1&order==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Breakin' Ahead": {
@@ -783,6 +1259,34 @@
         "upgrade": null,
         "downgrade": 200382
     },
+    "Bright Blast": {
+        "id": 106801211,
+        "name_en": "Bright Blast",
+        "desc_en": "Greatly increase velocity on a straight. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&straight_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Bring On the Luck!": {
+        "id": 105602211,
+        "name_en": "Bring On the Luck!",
+        "desc_en": "Increase velocity for a medium duration when near the inner rail on the final corner. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&is_finalcorner==1&corner!=0&lane_type==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Bring on the Banquet!": {
         "id": 110681,
         "name_en": "Bring on the Banquet!",
@@ -808,6 +1312,20 @@
         "precondition": "phase==1&blocked_side_continuetime>=2&corner!=0",
         "inherited": true,
         "community_tier": 0,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Bulk Up & Away!": {
+        "id": 102701211,
+        "name_en": "Bulk Up & Away!",
+        "desc_en": "Greatly increase velocity after passing another runner from the outside on the final corner. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&is_finalcorner==1&corner!=0&is_behind_in==1&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -894,6 +1412,20 @@
         "community_tier": 2,
         "upgrade": null,
         "downgrade": 210052
+    },
+    "C'mon, Let's Do This!": {
+        "id": 102102211,
+        "name_en": "C'mon, Let's Do This!",
+        "desc_en": "Greatly increase velocity after passing another runner mid-race.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Call Me King": {
         "id": 10611,
@@ -1161,6 +1693,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Classy Summer": {
+        "id": 101303111,
+        "name_en": "Classy Summer",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front upon approaching late-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_laterhalf_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Claw Forward": {
         "id": 202421,
         "name_en": "Claw Forward",
@@ -1216,6 +1762,34 @@
         "community_tier": 3,
         "upgrade": null,
         "downgrade": 200222
+    },
+    "Coffee Break": {
+        "id": 102501111,
+        "name_en": "Coffee Break",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned midpack or further back mid-race. (Late Surger)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_random==1&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Cold Look": {
+        "id": 105901111,
+        "name_en": "Cold Look",
+        "desc_en": "Reduce the endurance of runners ahead and slightly surge ahead when positioned toward the back late-race. (Late Surger)",
+        "icon_id": 30056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_random==2&order_rate>50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Collaborative Graded Races ×": {
         "id": 202253,
@@ -1285,6 +1859,20 @@
         "inherited": false,
         "community_tier": 1,
         "upgrade": 202271,
+        "downgrade": null
+    },
+    "Comforting Heal": {
+        "id": 101102111,
+        "name_en": "Comforting Heal",
+        "desc_en": "Recover endurance and slightly increase velocity mid-race. (Long)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Competitive Spirit ○": {
@@ -1483,6 +2071,20 @@
         "upgrade": 200351,
         "downgrade": 200353
     },
+    "Cornered by the Beast": {
+        "id": 100601211,
+        "name_en": "Cornered by the Beast",
+        "desc_en": "Increase acceleration and slightly recover endurance on corners.",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "all_corner_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Countermeasure": {
         "id": 200992,
         "name_en": "Countermeasure",
@@ -1495,6 +2097,20 @@
         "inherited": false,
         "community_tier": 3,
         "upgrade": 200991,
+        "downgrade": null
+    },
+    "Crazy Extra Mega Lucky!": {
+        "id": 105602111,
+        "name_en": "Crazy Extra Mega Lucky!",
+        "desc_en": "Increase velocity and very slightly increase acceleration for a medium duration after passing another runner late-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase==2&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Creeping Anxiety": {
@@ -1553,6 +2169,20 @@
         "upgrade": null,
         "downgrade": 201502
     },
+    "Cry of Victory": {
+        "id": 101201111,
+        "name_en": "Cry of Victory",
+        "desc_en": "Greatly increase velocity and very slightly increase acceleration when trying to pass another runner on the final corner or later. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&is_finalcorner==1&corner!=0&is_overtake==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Crystal Clear": {
         "id": 202291,
         "name_en": "Crystal Clear",
@@ -1578,6 +2208,62 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Cuttin' Through!": {
+        "id": 100802111,
+        "name_en": "Cuttin' Through!",
+        "desc_en": "Increase maneuverability and slightly recover endurance when the way ahead is blocked in the last spurt.",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "infront_near_lane_time>=1&is_lastspurt==1&hp_per>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Cutting-Edge Senses": {
+        "id": 105001111,
+        "name_en": "Cutting-Edge Senses",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned around the very back mid-race. (End Closer)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&phase_random==1&distance_diff_rate>=75",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Cynical Charm": {
+        "id": 106001111,
+        "name_en": "Cynical Charm",
+        "desc_en": "Increase acceleration for a medium duration when the way ahead is jammed late-race. (Medium)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase>=2&blocked_front_continuetime>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "DW I'm on It!": {
+        "id": 106501211,
+        "name_en": "DW I'm on It!",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front upon approaching late-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_laterhalf_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -1637,6 +2323,34 @@
         "upgrade": null,
         "downgrade": 202022
     },
+    "Dark Assassin": {
+        "id": 103001211,
+        "name_en": "Dark Assassin",
+        "desc_en": "Recover endurance and slightly increase velocity mid-race. (Long)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Dark Flash": {
+        "id": 103702211,
+        "name_en": "Dark Flash",
+        "desc_en": "Greatly increase velocity on a straight. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&straight_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Dauntless": {
         "id": 202121,
         "name_en": "Dauntless",
@@ -1679,6 +2393,34 @@
         "upgrade": null,
         "downgrade": 201372
     },
+    "Dazzling Star": {
+        "id": 100501111,
+        "name_en": "Dazzling Star",
+        "desc_en": "Greatly increase velocity when trying to pass another runner. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&is_overtake==1&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Decisive Strike": {
+        "id": 101601111,
+        "name_en": "Decisive Strike",
+        "desc_en": "Greatly increase velocity on a straight.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "straight_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Deep Breaths": {
         "id": 200742,
         "name_en": "Deep Breaths",
@@ -1720,6 +2462,20 @@
         "community_tier": 2,
         "upgrade": null,
         "downgrade": 201342
+    },
+    "Dignified Empress": {
+        "id": 101802111,
+        "name_en": "Dignified Empress",
+        "desc_en": "Increase velocity for a medium duration when trying to pass another runner. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&is_overtake==1&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Ding Dong, Boo!": {
         "id": 100431,
@@ -1773,9 +2529,23 @@
         "condition": "distance_rate_after_random==50",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": null,
         "downgrade": 202552
+    },
+    "Divine on the Dirt": {
+        "id": 110001211,
+        "name_en": "Divine on the Dirt",
+        "desc_en": "Increase velocity for a medium duration when following directly behind another runner. (Dirt)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&accumulatetime>=5&infront_near_lane_time>=3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Dodging Danger": {
         "id": 201262,
@@ -1804,6 +2574,34 @@
         "community_tier": 0,
         "upgrade": null,
         "downgrade": 201152
+    },
+    "Don't Leave Me...": {
+        "id": 102501211,
+        "name_en": "Don't Leave Me...",
+        "desc_en": "Slightly leech endurance from runners ahead and slightly increase velocity when positioned toward the back mid-race. (Long)",
+        "icon_id": 30056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1&order>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Door to My Dream": {
+        "id": 100902211,
+        "name_en": "Door to My Dream",
+        "desc_en": "Massively increase velocity when leading on the final straight with another runner within 1 length behind. (Front Runner)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&is_finalcorner==1&corner==0&order==1&bashin_diff_behind<=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Down in the Dirt ×": {
         "id": 202303,
@@ -1955,8 +2753,36 @@
         "condition": "phase_laterhalf_random==2",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": 210281,
+        "downgrade": null
+    },
+    "Efficient Rest Methodology": {
+        "id": 103201211,
+        "name_en": "Efficient Rest Methodology",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Ei, Ei, Mun!": {
+        "id": 106201211,
+        "name_en": "Ei, Ei, Mun!",
+        "desc_en": "Increase velocity, very slightly increase acceleration, and slightly recover endurance after passing another runner late-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase==2&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Elated": {
@@ -1972,6 +2798,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 202102
+    },
+    "Emboldening Memories": {
+        "id": 102202111,
+        "name_en": "Emboldening Memories",
+        "desc_en": "Greatly increase velocity when positioned toward the front mid-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Empress's Pride": {
         "id": 10181,
@@ -2095,6 +2935,34 @@
         "condition": "distance_rate>=34&distance_rate<=36&order==1&bashin_diff_behind>=1@phase==3&is_activate_other_skill_detail==1",
         "precondition": "",
         "inherited": true,
+        "community_tier": 3,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Entertainer": {
+        "id": 100501211,
+        "name_en": "Entertainer",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Entrance of the Centurial Overlord!": {
+        "id": 101501111,
+        "name_en": "Entrance of the Centurial Overlord!",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front on the final corner. (Pace Chaser)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&is_finalcorner_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
         "community_tier": null,
         "upgrade": null,
         "downgrade": null
@@ -2124,6 +2992,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Eternal Light": {
+        "id": 107101111,
+        "name_en": "Eternal Light",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -2169,6 +3051,34 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Expert Caretaker": {
+        "id": 104502111,
+        "name_en": "Expert Caretaker",
+        "desc_en": "Increase velocity and slightly recover endurance on a corner.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "all_corner_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Expert on the Dirt": {
+        "id": 103401211,
+        "name_en": "Expert on the Dirt",
+        "desc_en": "Increase velocity and greatly recover endurance when positioned toward the back mid-race. (Dirt)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase_random==1&order_rate>=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Extra Tank": {
         "id": 200762,
         "name_en": "Extra Tank",
@@ -2181,6 +3091,34 @@
         "inherited": false,
         "community_tier": 3,
         "upgrade": 200761,
+        "downgrade": null
+    },
+    "Eyes of an Emperor": {
+        "id": 101701111,
+        "name_en": "Eyes of an Emperor",
+        "desc_en": "Greatly surge ahead late-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Eyes of the Condor": {
+        "id": 101401111,
+        "name_en": "Eyes of the Condor",
+        "desc_en": "Widen field of view and slightly increase velocity early-race. (Medium)",
+        "icon_id": 20096,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Eyes on the Goal": {
@@ -2281,6 +3219,20 @@
         "upgrade": 202001,
         "downgrade": null
     },
+    "Fan Dance": {
+        "id": 103402111,
+        "name_en": "Fan Dance",
+        "desc_en": "Greatly increase velocity when near the inner rail on the final corner. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&is_finalcorner==1&corner!=0&lane_type==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Fast & Furious": {
         "id": 200591,
         "name_en": "Fast & Furious",
@@ -2365,6 +3317,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Feet of Fury": {
+        "id": 100801211,
+        "name_en": "Feet of Fury",
+        "desc_en": "Greatly increase acceleration when positioned toward the back late-race. (Mile)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_random==2&order_rate>50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Festive Miracle": {
         "id": 110061,
         "name_en": "Festive Miracle",
@@ -2419,6 +3385,20 @@
         "inherited": false,
         "community_tier": 1,
         "upgrade": 200551,
+        "downgrade": null
+    },
+    "Firefighter's Ascent": {
+        "id": 103401111,
+        "name_en": "Firefighter's Ascent",
+        "desc_en": "Greatly increase velocity after activating several skills mid-race.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "activate_count_middle>=3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Firelight": {
@@ -2519,6 +3499,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "First Place Is MINE!": {
+        "id": 100901211,
+        "name_en": "First Place Is MINE!",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "First Step": {
         "id": 202642,
         "name_en": "First Step",
@@ -2531,6 +3525,20 @@
         "inherited": false,
         "community_tier": null,
         "upgrade": 202641,
+        "downgrade": null
+    },
+    "First Step from the Brink": {
+        "id": 105902211,
+        "name_en": "First Step from the Brink",
+        "desc_en": "Increase acceleration for a medium duration when positioned midpack or further back in the early part of late-race. (Medium)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_firsthalf_random==2&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Flash Forward": {
@@ -2670,6 +3678,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 2,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "For My Rival!": {
+        "id": 105802111,
+        "name_en": "For My Rival!",
+        "desc_en": "Increase acceleration and slightly recover endurance when positioned toward the front in the early part of late-race. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_firsthalf_random==2&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -2897,6 +3919,20 @@
         "upgrade": null,
         "downgrade": 201242
     },
+    "Frontier Spirit": {
+        "id": 101001211,
+        "name_en": "Frontier Spirit",
+        "desc_en": "Greatly increase velocity when positioned toward the front upon approaching mid-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_laterhalf_random==0&accumulatetime>=5&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Fukushima Racecourse ×": {
         "id": 200103,
         "name_en": "Fukushima Racecourse ×",
@@ -2939,6 +3975,20 @@
         "upgrade": null,
         "downgrade": 200102
     },
+    "Full Belly, Full Energy": {
+        "id": 100602111,
+        "name_en": "Full Belly, Full Energy",
+        "desc_en": "Greatly recover endurance mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Full Speed!": {
         "id": 202281,
         "name_en": "Full Speed!",
@@ -2952,6 +4002,20 @@
         "community_tier": 2,
         "upgrade": null,
         "downgrade": 202282
+    },
+    "Full Tank!": {
+        "id": 102801111,
+        "name_en": "Full Tank!",
+        "desc_en": "Increase navigation for a medium duration, moderately increase acceleration, and slightly increase velocity mid-race. (Sprint)",
+        "icon_id": 20056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Full Throttle": {
         "id": 202152,
@@ -2994,6 +4058,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 202112
+    },
+    "Fully Focused": {
+        "id": 100201111,
+        "name_en": "Fully Focused",
+        "desc_en": "Decrease time lost to slow starts and slightly increase acceleration at the start of the race.",
+        "icon_id": 20066,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "always==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Funabashi Racecourse ×": {
         "id": 202213,
@@ -3107,6 +4185,20 @@
         "upgrade": 200432,
         "downgrade": null
     },
+    "Geared to Strike": {
+        "id": 104002211,
+        "name_en": "Geared to Strike",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned midpack or further back upon approaching mid-race. (Late Surger)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_laterhalf_random==0&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Genius x Bakushin = Victory": {
         "id": 100411,
         "name_en": "Genius x Bakushin = Victory",
@@ -3121,6 +4213,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Get the Festival Going!": {
+        "id": 106801111,
+        "name_en": "Get the Festival Going!",
+        "desc_en": "Greatly increase acceleration in the start dash. (Front Runner)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Give Mummy a Hug ♡": {
         "id": 110451,
         "name_en": "Give Mummy a Hug ♡",
@@ -3132,6 +4238,34 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 2,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Give This Moment Everything": {
+        "id": 107101211,
+        "name_en": "Give This Moment Everything",
+        "desc_en": "Greatly increase velocity when well-positioned on a straight in the last spurt. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&is_lastspurt==1&corner==0&order_rate>=20&order_rate<=60",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Give You a Taste of Glory": {
+        "id": 102702211,
+        "name_en": "Give You a Taste of Glory",
+        "desc_en": "Greatly increase velocity on a downhill.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "down_slope_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -3161,6 +4295,20 @@
         "inherited": false,
         "community_tier": 2,
         "upgrade": 210061,
+        "downgrade": null
+    },
+    "Gluttonous Ruler": {
+        "id": 100101111,
+        "name_en": "Gluttonous Ruler",
+        "desc_en": "Recover endurance and slightly increase velocity mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Go with the Flow": {
@@ -3219,6 +4367,62 @@
         "upgrade": 202691,
         "downgrade": null
     },
+    "Goin' My Way!": {
+        "id": 106201111,
+        "name_en": "Goin' My Way!",
+        "desc_en": "Recover endurance and slightly increase velocity when surrounded mid-race.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&is_surrounded==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Golden Formation": {
+        "id": 104002111,
+        "name_en": "Golden Formation",
+        "desc_en": "Decrease movement of runners ahead and slightly recover endurance when positioned toward the back early-race. (Mile)",
+        "icon_id": 30026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_random==0&order_rate>50&accumulatetime>=3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Golshi's Out-of-Body Experience": {
+        "id": 100702111,
+        "name_en": "Golshi's Out-of-Body Experience",
+        "desc_en": "Increase velocity for a medium duration when near the inner rail on the final corner. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&is_finalcorner==1&corner!=0&lane_type==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Gone in a Flash": {
+        "id": 102101111,
+        "name_en": "Gone in a Flash",
+        "desc_en": "Greatly increase velocity when positioned midpack or further back mid-race. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_random==1&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Gonna Be Ur #1 FRFR": {
         "id": 202511,
         "name_en": "Gonna Be Ur #1 FRFR",
@@ -3227,6 +4431,20 @@
         "cost": 0,
         "eval_pt": 0,
         "condition": "always==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Good Year for Sakura!": {
+        "id": 106901111,
+        "name_en": "Good Year for Sakura!",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front on the final corner. (Pace Chaser)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&is_finalcorner_random==1&order_rate<=50",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
@@ -3285,7 +4503,7 @@
         "condition": "distance_type==2&phase_random==1@distance_type==3&phase_random==1",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": 202531,
         "downgrade": null
     },
@@ -3317,6 +4535,20 @@
         "upgrade": 201602,
         "downgrade": null
     },
+    "Growing Flame": {
+        "id": 107201111,
+        "name_en": "Growing Flame",
+        "desc_en": "Increase velocity for a medium duration after passing another runner mid-race.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Guten Appetit ♪": {
         "id": 110371,
         "name_en": "Guten Appetit ♪",
@@ -3328,6 +4560,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Gutsiest in Japan": {
+        "id": 100103211,
+        "name_en": "Gutsiest in Japan",
+        "desc_en": "Take inspiration from everyone's hopes, greatly increasing velocity on the final corner. (Long)",
+        "icon_id": 2010016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&is_finalcorner_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -3372,6 +4618,20 @@
         "community_tier": 3,
         "upgrade": null,
         "downgrade": 200092
+    },
+    "Halfway to Heroism": {
+        "id": 104701111,
+        "name_en": "Halfway to Heroism",
+        "desc_en": "Greatly recover endurance when positioned toward the front mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Hands in the Air Like Ya Don't Care!": {
         "id": 100651,
@@ -3443,6 +4703,20 @@
         "upgrade": null,
         "downgrade": 201402
     },
+    "Have Some Squid, Kid!": {
+        "id": 100702211,
+        "name_en": "Have Some Squid, Kid!",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the back mid-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1&order_rate>=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Hawkeye": {
         "id": 201122,
         "name_en": "Hawkeye",
@@ -3499,6 +4773,48 @@
         "upgrade": null,
         "downgrade": 202192
     },
+    "Heart of a Hunter": {
+        "id": 105001211,
+        "name_en": "Heart of a Hunter",
+        "desc_en": "Increase acceleration and slightly widen field of view on a straight during the last spurt. (End Closer)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&is_lastspurt==1&corner==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Heavenly Descent": {
+        "id": 102201211,
+        "name_en": "Heavenly Descent",
+        "desc_en": "Increase acceleration on a downhill. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&down_slope_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Helping Grant Your Dream": {
+        "id": 102702111,
+        "name_en": "Helping Grant Your Dream",
+        "desc_en": "Increase acceleration on a downhill. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&down_slope_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Hephaestus": {
         "id": 110501,
         "name_en": "Hephaestus",
@@ -3510,6 +4826,48 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Her Lordship Seeth All": {
+        "id": 100701111,
+        "name_en": "Her Lordship Seeth All",
+        "desc_en": "Moderately widen field of view and slightly recover endurance when moving sideways. (End Closer)",
+        "icon_id": 20096,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&is_move_lane==1@running_style==4&is_move_lane==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Heroic Determination": {
+        "id": 103001111,
+        "name_en": "Heroic Determination",
+        "desc_en": "Moderately increase acceleration and slightly surge ahead on a downhill. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&down_slope_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Heroic Flurry": {
+        "id": 101402111,
+        "name_en": "Heroic Flurry",
+        "desc_en": "Greatly increase passing ability when positioned near the back late-race. (Mile)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_random==2&order_rate>50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -3579,7 +4937,7 @@
         "condition": "distance_rate_after_random==50",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": 202551,
         "downgrade": null
     },
@@ -3619,6 +4977,20 @@
         "cost": 200,
         "eval_pt": 0,
         "condition": "is_exist_chara_id==1002",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Holiday Miracle": {
+        "id": 100602211,
+        "name_en": "Holiday Miracle",
+        "desc_en": "Increase velocity and slightly recover endurance when near the inner rail on the final corner. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&is_finalcorner==1&corner!=0&lane_type==0",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
@@ -3695,6 +5067,34 @@
         "upgrade": 201351,
         "downgrade": null
     },
+    "I Can Do This!": {
+        "id": 103002111,
+        "name_en": "I Can Do This!",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front upon approaching mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_laterhalf_random==0&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "I Can Fly!": {
+        "id": 103502211,
+        "name_en": "I Can Fly!",
+        "desc_en": "Increase velocity for a medium duration when well-positioned on a straight during the last spurt. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&is_lastspurt==1&corner==0&order_rate>=20&order_rate<=60",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "I Can See Right Through You": {
         "id": 201472,
         "name_en": "I Can See Right Through You",
@@ -3765,6 +5165,90 @@
         "upgrade": null,
         "downgrade": 210072
     },
+    "I Want to Explore More!": {
+        "id": 105902111,
+        "name_en": "I Want to Explore More!",
+        "desc_en": "Increase velocity and very slightly increase acceleration for a medium duration when positioned midpack in the second half of the race. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&distance_rate_after_random==50&order_rate>=30&order_rate<=80",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "I Won't Lose!": {
+        "id": 105201211,
+        "name_en": "I Won't Lose!",
+        "desc_en": "Recover endurance and slightly increase velocity when passed mid-race.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&change_order_onetime>0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "I copy!": {
+        "id": 102401211,
+        "name_en": "I copy!",
+        "desc_en": "Increase maneuverability and slightly recover endurance when the way ahead is blocked in the last spurt.",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "infront_near_lane_time>=1&is_lastspurt==1&hp_per>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "I'll Do My Very Best!": {
+        "id": 105202211,
+        "name_en": "I'll Do My Very Best!",
+        "desc_en": "Moderately increase acceleration and slightly increase velocity for a medium duration when trying to pass another runner. (Late Surger)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&is_overtake==1&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "I'll Keep Trying!": {
+        "id": 105201111,
+        "name_en": "I'll Keep Trying!",
+        "desc_en": "Increase navigation and greatly recover endurance when the way ahead is jammed early or mid-race.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase<=1&accumulatetime>=5&blocked_front_continuetime>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "I'll Show You!": {
+        "id": 105002111,
+        "name_en": "I'll Show You!",
+        "desc_en": "Increase velocity and navigation for a medium duration when positioned around the very back mid-race. (End Closer)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase_random==1&running_style==4&order_rate>=75",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "I'm Possible!": {
         "id": 100421,
         "name_en": "I'm Possible!",
@@ -3776,6 +5260,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "I-I'm Doing My Best!": {
+        "id": 105801211,
+        "name_en": "I-I'm Doing My Best!",
+        "desc_en": "Recover endurance and slightly increase velocity when passed mid-race.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&change_order_onetime>0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -3877,6 +5375,20 @@
         "upgrade": null,
         "downgrade": 201232
     },
+    "Immovable as a Mountain": {
+        "id": 107401211,
+        "name_en": "Immovable as a Mountain",
+        "desc_en": "Slightly decrease velocity and massively recover endurance when positioned midpack in the early part of mid-race. (Long)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_firsthalf_random==1&order_rate>=40&order_rate<=80",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "In Body and Mind": {
         "id": 200511,
         "name_en": "In Body and Mind",
@@ -3919,6 +5431,34 @@
         "upgrade": null,
         "downgrade": 202592
     },
+    "In the Wolf's Maw": {
+        "id": 101601211,
+        "name_en": "In the Wolf's Maw",
+        "desc_en": "Greatly increase velocity during the last spurt.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "is_lastspurt==1&phase_firsthalf_random==3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Indestructable": {
+        "id": 106701111,
+        "name_en": "Indestructable",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned midpack or further back upon approaching mid-race. (Late Surger)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_laterhalf_random==0&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Indomitable": {
         "id": 200471,
         "name_en": "Indomitable",
@@ -3932,6 +5472,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 200472
+    },
+    "Indomitable Spirit": {
+        "id": 101101211,
+        "name_en": "Indomitable Spirit",
+        "desc_en": "Increase acceleration and slightly widen field of view when positioned midpack or further back in the early part of late-race. (Late Surger)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_firsthalf_random==2&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Innate Experience": {
         "id": 200751,
@@ -4045,6 +5599,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Introducing the Victor!": {
+        "id": 106802211,
+        "name_en": "Introducing the Victor!",
+        "desc_en": "Greatly increase acceleration in the start dash. (Front Runner)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Introduction to Physiology": {
         "id": 10321,
         "name_en": "Introduction to Physiology",
@@ -4072,6 +5640,34 @@
         "community_tier": 3,
         "upgrade": null,
         "downgrade": 200442
+    },
+    "It's All Goin' Downhill from Here!": {
+        "id": 100701211,
+        "name_en": "It's All Goin' Downhill from Here!",
+        "desc_en": "Recover endurance and slightly increase velocity on a downhill. (End Closer)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&slope==2&accumulatetime>=10",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "It's All or Nothing": {
+        "id": 104901111,
+        "name_en": "It's All or Nothing",
+        "desc_en": "Massively increase velocity in the second half of the race, but also massively increase fatigue sometimes.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_rate_after_random==50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "It's On!": {
         "id": 200461,
@@ -4101,6 +5697,34 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Just Gotta Do What I Can": {
+        "id": 106002111,
+        "name_en": "Just Gotta Do What I Can",
+        "desc_en": "Increase velocity for a medium duration late-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Just Run Like Crazy!": {
+        "id": 104301111,
+        "name_en": "Just Run Like Crazy!",
+        "desc_en": "Greatly increase velocity when positioned toward the front during the last spurt. (Dirt)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase_random==3&order_rate<=50&is_lastspurt==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Just a Little Farther!": {
         "id": 100601,
         "name_en": "Just a Little Farther!",
@@ -4126,6 +5750,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 3,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Kasamatsu's Bottomless Pit": {
+        "id": 100601111,
+        "name_en": "Kasamatsu's Bottomless Pit",
+        "desc_en": "Greatly recover endurance mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -4213,6 +5851,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Keep the Cheers Comin'": {
+        "id": 106002211,
+        "name_en": "Keep the Cheers Comin'",
+        "desc_en": "Increase acceleration, moderately increase navigation, and slightly recover endurance when the way ahead is blocked in the last spurt.",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "infront_near_lane_time>=1&is_lastspurt==1&hp_per>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Keeping the Lead": {
         "id": 201192,
         "name_en": "Keeping the Lead",
@@ -4225,6 +5877,20 @@
         "inherited": false,
         "community_tier": 2,
         "upgrade": 201191,
+        "downgrade": null
+    },
+    "Kick It into Top Gear!": {
+        "id": 100802211,
+        "name_en": "Kick It into Top Gear!",
+        "desc_en": "Massively increase velocity when positioned 2nd or later within 4 lengths of the lead on the final straight. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&is_finalcorner==1&corner==0&order>=2&distance_diff_top<=10",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Killer Tunes": {
@@ -4240,6 +5906,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 200722
+    },
+    "Kingly View": {
+        "id": 106101211,
+        "name_en": "Kingly View",
+        "desc_en": "Widen field of view and slightly increase velocity mid-race. (Late Surger)",
+        "icon_id": 20096,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Kokura Racecourse ×": {
         "id": 200123,
@@ -4324,6 +6004,34 @@
         "community_tier": null,
         "upgrade": null,
         "downgrade": 200062
+    },
+    "LOL I'm on FIRE!": {
+        "id": 106501111,
+        "name_en": "LOL I'm on FIRE!",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front mid-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Ladylike Resolve": {
+        "id": 107401111,
+        "name_en": "Ladylike Resolve",
+        "desc_en": "Greatly recover endurance when passed mid-race.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&change_order_onetime>0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Lane Legerdemain": {
         "id": 200501,
@@ -4437,6 +6145,20 @@
         "upgrade": null,
         "downgrade": 201382
     },
+    "Latent One": {
+        "id": 103201111,
+        "name_en": "Latent One",
+        "desc_en": "Greatly increase velocity late-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Laugh at the Odds": {
         "id": 100491,
         "name_en": "Laugh at the Odds",
@@ -4493,6 +6215,20 @@
         "upgrade": 201271,
         "downgrade": null
     },
+    "Leap Ahead to the Future": {
+        "id": 106802111,
+        "name_en": "Leap Ahead to the Future",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front mid-race. (Front Runner)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Leap Forward": {
         "id": 202402,
         "name_en": "Leap Forward",
@@ -4505,6 +6241,20 @@
         "inherited": false,
         "community_tier": 0,
         "upgrade": 202401,
+        "downgrade": null
+    },
+    "Leave a Footprint in Your Memory": {
+        "id": 108701211,
+        "name_en": "Leave a Footprint in Your Memory",
+        "desc_en": "Increase velocity and slightly increase acceleration when positioned toward the front upon approaching late-race. (Sprint)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase_laterhalf_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Left-Handed ×": {
@@ -4563,6 +6313,34 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Let Those Muscles SING!": {
+        "id": 102701111,
+        "name_en": "Let Those Muscles SING!",
+        "desc_en": "Greatly increase velocity when positioned toward the front mid-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Let's Floor It, Baby!": {
+        "id": 100401111,
+        "name_en": "Let's Floor It, Baby!",
+        "desc_en": "Greatly increase velocity when positioned toward the front mid-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Let's Pump Some Iron!": {
         "id": 100271,
         "name_en": "Let's Pump Some Iron!",
@@ -4589,6 +6367,20 @@
         "inherited": false,
         "community_tier": 1,
         "upgrade": 201491,
+        "downgrade": null
+    },
+    "Lezzgo!": {
+        "id": 104801111,
+        "name_en": "Lezzgo!",
+        "desc_en": "Increase acceleration and slightly recover endurance in the early part of late-race. (Pace/Late)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_firsthalf_random==2@running_style==2&phase_firsthalf_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Lie in Wait": {
@@ -4686,6 +6478,20 @@
         "precondition": "phase>=2&order_rate<=40&behind_near_lane_time_set1>=1",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Like They Do in the City!": {
+        "id": 102901111,
+        "name_en": "Like They Do in the City!",
+        "desc_en": "Increase acceleration and moderately increase navigation for a medium duration when the way ahead is blocked in the last spurt.",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "infront_near_lane_time>=1&is_lastspurt==1&hp_per>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -4815,6 +6621,48 @@
         "upgrade": null,
         "downgrade": 201172
     },
+    "Longmai Pulse": {
+        "id": 109801211,
+        "name_en": "Longmai Pulse",
+        "desc_en": "Greatly increase Speed when the Power attribute exceeds a certain amount. If Power greatly exceeds that amount, increase Speed massively instead.",
+        "icon_id": 10016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&base_power>=1200@ground_type==2&base_power>=1000&base_power<1200",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Look, Look!": {
+        "id": 105202111,
+        "name_en": "Look, Look!",
+        "desc_en": "Greatly increase navigation and slightly increase velocity early-race.",
+        "icon_id": 20056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase_random==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Lose Myself": {
+        "id": 103601211,
+        "name_en": "Lose Myself",
+        "desc_en": "Increase velocity and slightly surge ahead on a straight. (End Closer)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&straight_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Louder! Tracen Cheer!": {
         "id": 110611,
         "name_en": "Louder! Tracen Cheer!",
@@ -4871,6 +6719,34 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Lucky Number Seven": {
+        "id": 105601211,
+        "name_en": "Lucky Number Seven",
+        "desc_en": "Great things may happen when in bracket 7.",
+        "icon_id": 10066,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "post_number==7",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Lucky Rickey!": {
+        "id": 109801111,
+        "name_en": "Lucky Rickey!",
+        "desc_en": "Greatly increase velocity when positioned toward the front upon approaching late-race. (Dirt)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase_laterhalf_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Lucky Seven": {
         "id": 201562,
         "name_en": "Lucky Seven",
@@ -4883,6 +6759,20 @@
         "inherited": false,
         "community_tier": 3,
         "upgrade": 201561,
+        "downgrade": null
+    },
+    "Lucky Sign!": {
+        "id": 105601111,
+        "name_en": "Lucky Sign!",
+        "desc_en": "Increase velocity for a medium duration late-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Luminescence": {
@@ -4909,7 +6799,7 @@
         "condition": "distance_type==3&phase_laterhalf_random==1&order_rate>50@distance_type==4&phase_laterhalf_random==1&order_rate>50@distance_type==1&phase_laterhalf_random==1&order_rate>50@distance_type==2&phase_laterhalf_random==1&order_rate>50",
         "precondition": "",
         "inherited": true,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": null,
         "downgrade": null
     },
@@ -4941,6 +6831,34 @@
         "upgrade": null,
         "downgrade": 202342
     },
+    "Maestro of the Waltz": {
+        "id": 101502111,
+        "name_en": "Maestro of the Waltz",
+        "desc_en": "Greatly recover endurance on a corner.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "corner_random==1@corner_random==2@corner_random==3@corner_random==4",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Magic Charm": {
+        "id": 104401211,
+        "name_en": "Magic Charm",
+        "desc_en": "Unnerve runners in focus and slightly surge ahead when positioned 2nd or later late-race. (End Closer)",
+        "icon_id": 30016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&phase_random==2&order>=2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Magical☆Marvelous★World": {
         "id": 100551,
         "name_en": "Magical☆Marvelous★World",
@@ -4951,6 +6869,20 @@
         "condition": "distance_rate<=50&distance_rate>=40&order_rate<=80&order_rate>=50&near_count>=1&visiblehorse>=4@distance_rate<=50&distance_rate>=40&order_rate<=80&order_rate>=50&near_count>=1",
         "precondition": "",
         "inherited": true,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Malfunction Mitigation": {
+        "id": 102602111,
+        "name_en": "Malfunction Mitigation",
+        "desc_en": "Increase velocity and slightly recover endurance when positioned toward the front mid-race. (Front Runner)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
         "community_tier": null,
         "upgrade": null,
         "downgrade": null
@@ -5024,6 +6956,20 @@
         "community_tier": 3,
         "upgrade": null,
         "downgrade": 200272
+    },
+    "May the Best Uma Win!": {
+        "id": 101002211,
+        "name_en": "May the Best Uma Win!",
+        "desc_en": "Increase acceleration and slightly widen field of view when positioned toward the front in the early part of late-race. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_firsthalf_random==2&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Medium Corners ○": {
         "id": 201112,
@@ -5207,6 +7153,20 @@
         "upgrade": null,
         "downgrade": 201142
     },
+    "Mischevious Maestro": {
+        "id": 104301211,
+        "name_en": "Mischevious Maestro",
+        "desc_en": "Increase performance on soft and heavy ground, greatly increasing Speed and Power. (Dirt)",
+        "icon_id": 10016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&ground_condition==3@ground_type==2&ground_condition==4",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Mission: Triumph": {
         "id": 100831,
         "name_en": "Mission: Triumph",
@@ -5217,6 +7177,20 @@
         "condition": "distance_rate>=40&corner==0&slope==2&order_rate>=40&order_rate<=80@distance_rate>=40&corner==0&order_rate>=40&order_rate<=80",
         "precondition": "",
         "inherited": true,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Moonlight Sommelier": {
+        "id": 101802211,
+        "name_en": "Moonlight Sommelier",
+        "desc_en": "Increase acceleration and slightly surge ahead on a corner.",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "all_corner_random==1",
+        "precondition": "",
+        "inherited": false,
         "community_tier": null,
         "upgrade": null,
         "downgrade": null
@@ -5276,6 +7250,20 @@
         "community_tier": 3,
         "upgrade": null,
         "downgrade": 202222
+    },
+    "Motherly Maestro": {
+        "id": 104501211,
+        "name_en": "Motherly Maestro",
+        "desc_en": "Greatly recover endurance with flawless cornering.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "corner_random==1@corner_random==2@corner_random==3@corner_random==4",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Moving Past, and Beyond": {
         "id": 100591,
@@ -5346,6 +7334,20 @@
         "community_tier": 1,
         "upgrade": 202341,
         "downgrade": 202343
+    },
+    "Mummy's Sweet Whispers": {
+        "id": 104502211,
+        "name_en": "Mummy's Sweet Whispers",
+        "desc_en": "Reduce the endurance of runners ahead and slightly recover own endurance when the way ahead is jammed mid-race. (Medium)",
+        "icon_id": 30056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase==1&blocked_front_continuetime>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Murmur": {
         "id": 201162,
@@ -5459,6 +7461,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Never Ever Give Up": {
+        "id": 103501111,
+        "name_en": "Never Ever Give Up",
+        "desc_en": "Moderately increase acceleration and slightly increase velocity for a medium duration when trying to pass another runner. (Late Surger)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&is_overtake==1&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Never Say Never": {
         "id": 101001,
         "name_en": "Never Say Never",
@@ -5470,6 +7486,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Never a Beat Late!": {
+        "id": 101502211,
+        "name_en": "Never a Beat Late!",
+        "desc_en": "Greatly increase velocity when positioned toward the front upon approaching late-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_laterhalf_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -5739,6 +7769,20 @@
         "upgrade": null,
         "downgrade": 200952
     },
+    "On My Honor": {
+        "id": 103701211,
+        "name_en": "On My Honor",
+        "desc_en": "Greatly increase velocity during the last spurt.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "is_lastspurt==1&phase_firsthalf_random==3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "On Your Left!": {
         "id": 200601,
         "name_en": "On Your Left!",
@@ -5837,6 +7881,20 @@
         "upgrade": 202361,
         "downgrade": null
     },
+    "Otherworldly Front-Runner": {
+        "id": 100201211,
+        "name_en": "Otherworldly Front-Runner",
+        "desc_en": "Increase acceleration and slightly surge ahead when leading on the final corner. (Front Runner)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&is_finalcorner_random==1&order==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Our Ticket to Win!": {
         "id": 100351,
         "name_en": "Our Ticket to Win!",
@@ -5905,6 +7963,48 @@
         "inherited": false,
         "community_tier": 1,
         "upgrade": 200611,
+        "downgrade": null
+    },
+    "Overclock": {
+        "id": 102601111,
+        "name_en": "Overclock",
+        "desc_en": "Greatly increase acceleration in the start dash. (Front Runner)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Overcome Any Strife": {
+        "id": 102601211,
+        "name_en": "Overcome Any Strife",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front mid-race. (Medium)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1&order<=3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Overwhelming Advance": {
+        "id": 100103111,
+        "name_en": "Overwhelming Advance",
+        "desc_en": "Increase velocity, very slightly increase acceleration, and slightly recover endurance after passing another runner late-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase==2&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Overwhelming Pressure": {
@@ -6047,6 +8147,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Paradise Tail": {
+        "id": 102101211,
+        "name_en": "Paradise Tail",
+        "desc_en": "Greatly increase velocity after activating several skills mid-race.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "activate_count_middle>=3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Part the Clouds": {
         "id": 202651,
         "name_en": "Part the Clouds",
@@ -6089,6 +8203,34 @@
         "upgrade": null,
         "downgrade": 210082
     },
+    "Peak Discipline": {
+        "id": 105301111,
+        "name_en": "Peak Discipline",
+        "desc_en": "Increase velocity and slightly increase acceleration after passing from the outside on the final corner. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&is_finalcorner==1&corner!=0&is_behind_in==1&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Pearlescent Danceoff": {
+        "id": 104201211,
+        "name_en": "Pearlescent Danceoff",
+        "desc_en": "Increase velocity for a medium duration when trying to pass another runner. (Sprint/Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&is_overtake==1&accumulatetime>=5@distance_type==1&is_overtake==1&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Pedal to the Metal": {
         "id": 202452,
         "name_en": "Pedal to the Metal",
@@ -6114,6 +8256,20 @@
         "precondition": "is_finalcorner==1&change_order_onetime<0",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Perfect Boost": {
+        "id": 102602211,
+        "name_en": "Perfect Boost",
+        "desc_en": "Decrease time lost to slow starts and very slightly increase all attributes.",
+        "icon_id": 20066,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "always==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -6144,6 +8300,62 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 201651
+    },
+    "Perfect ♪ Order Up!": {
+        "id": 103102111,
+        "name_en": "Perfect ♪ Order Up!",
+        "desc_en": "Decrease time lost to slow starts and very slightly increase all attributes.",
+        "icon_id": 20066,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "always==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Perfectly Tuned": {
+        "id": 100901111,
+        "name_en": "Perfectly Tuned",
+        "desc_en": "Increase velocity and slightly recover endurance when positioned toward the front mid-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Performing Perfecto!": {
+        "id": 101401211,
+        "name_en": "Performing Perfecto!",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front upon approaching mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_laterhalf_random==0&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Petals in the Breeze": {
+        "id": 105101111,
+        "name_en": "Petals in the Breeze",
+        "desc_en": "Increase velocity and slightly recover endurance on a straight.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "straight_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Petrifying Gaze": {
         "id": 201511,
@@ -6213,6 +8425,20 @@
         "inherited": false,
         "community_tier": null,
         "upgrade": 202681,
+        "downgrade": null
+    },
+    "Pororoca Roar": {
+        "id": 101201211,
+        "name_en": "Pororoca Roar",
+        "desc_en": "Greatly increase velocity in the last spurt when positioned toward the back late-race. (End Closer)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&phase_firsthalf_random==3&is_lastspurt==1",
+        "precondition": "phase>=2&distance_diff_rate>=50",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Position Pilfer": {
@@ -6299,6 +8525,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Pristine Foresight": {
+        "id": 104001111,
+        "name_en": "Pristine Foresight",
+        "desc_en": "Recover endurance, moderately increase own velocity, and moderately decrease velocity of runners ahead when positioned toward the back upon approaching mid-race. (Mile)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_laterhalf_random==0&order_rate>50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Productive Plan": {
         "id": 200682,
         "name_en": "Productive Plan",
@@ -6369,6 +8609,34 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Queen of Yodo": {
+        "id": 105901211,
+        "name_en": "Queen of Yodo",
+        "desc_en": "Increase performance at Kyoto Racecourse, greatly increasing Speed, Stamina, and Wit.",
+        "icon_id": 10026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "track_id==10008",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Queen of the Stage": {
+        "id": 100402211,
+        "name_en": "Queen of the Stage",
+        "desc_en": "Greatly increase velocity when positioned toward the front upon approaching mid-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_laterhalf_random==0&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Queen's Lumination": {
         "id": 110091,
         "name_en": "Queen's Lumination",
@@ -6380,6 +8648,34 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Quick Reel": {
+        "id": 102001111,
+        "name_en": "Quick Reel",
+        "desc_en": "Increase velocity for a medium duration when in the lead by a fair margin mid-race. (Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1&bashin_diff_behind>=1&order==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Quiet Promise": {
+        "id": 103301111,
+        "name_en": "Quiet Promise",
+        "desc_en": "Recover endurance and slightly increase velocity when following directly behind a runner. (End Closer)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&infront_near_lane_time>=1&accumulatetime>=10",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -6396,6 +8692,20 @@
         "community_tier": 0,
         "upgrade": null,
         "downgrade": 200572
+    },
+    "Racing Prodigy": {
+        "id": 100302111,
+        "name_en": "Racing Prodigy",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Racing Spirit: Guts": {
         "id": 210121,
@@ -6495,6 +8805,20 @@
         "upgrade": null,
         "downgrade": 210062
     },
+    "Raging Dragon": {
+        "id": 103901211,
+        "name_en": "Raging Dragon",
+        "desc_en": "Increase velocity and slightly increase acceleration after passing from the outside on the final corner. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&is_finalcorner==1&corner!=0&is_behind_in==1&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Rain Cloud Bolt": {
         "id": 110671,
         "name_en": "Rain Cloud Bolt",
@@ -6562,6 +8886,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Raise the Pitch": {
+        "id": 108701111,
+        "name_en": "Raise the Pitch",
+        "desc_en": "Increase acceleration for a medium duration in the start dash. (Front Runner)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -6635,6 +8973,20 @@
         "upgrade": 202291,
         "downgrade": null
     },
+    "Ravenous Beast": {
+        "id": 101602211,
+        "name_en": "Ravenous Beast",
+        "desc_en": "Greatly increase acceleration late-race if the skill user led or was within 4 lengths of the lead just before late-race. (Pace, Long)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&running_style==2&phase==2",
+        "precondition": "distance_diff_top<=10&distance_rate>=60&phase==1",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Ravissant": {
         "id": 110051,
         "name_en": "Ravissant",
@@ -6663,6 +9015,20 @@
         "upgrade": null,
         "downgrade": 202492
     },
+    "Ready for a Red-Hot Tech!": {
+        "id": 105301211,
+        "name_en": "Ready for a Red-Hot Tech!",
+        "desc_en": "Increase velocity and slightly increase acceleration when positioned toward the back on the final corner. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&is_finalcorner_random==1&order_rate>=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Ready, Go!": {
         "id": 10621,
         "name_en": "Ready, Go!",
@@ -6674,6 +9040,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 2,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Recipe for Victory": {
+        "id": 103702111,
+        "name_en": "Recipe for Victory",
+        "desc_en": "Surge ahead for a medium duration late-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -6704,6 +9084,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 202502
+    },
+    "Record Runner": {
+        "id": 102002211,
+        "name_en": "Record Runner",
+        "desc_en": "Increase velocity and slightly recover endurance when passed or engaged in a challenge early or mid-race. (Front Runner)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase<=1&change_order_onetime>0&accumulatetime>=5@running_style==1&phase<=1&blocked_side_continuetime>=2&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Red Ace": {
         "id": 10091,
@@ -6845,6 +9239,34 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Revved Up Red-Hot": {
+        "id": 100401211,
+        "name_en": "Revved Up Red-Hot",
+        "desc_en": "Greatly increase velocity when leading in the second half of the race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&distance_rate>=50&order==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Right on the Dot": {
+        "id": 105801111,
+        "name_en": "Right on the Dot",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front on the final corner. (Pace Chaser)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&is_finalcorner_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Right-Handed Demon": {
         "id": 200014,
         "name_en": "Right-Handed Demon",
@@ -6901,6 +9323,34 @@
         "upgrade": null,
         "downgrade": 200012
     },
+    "Rigorous Rest": {
+        "id": 101302111,
+        "name_en": "Rigorous Rest",
+        "desc_en": "Recover endurance and slightly increase velocity mid-race. (Long)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Rising Condor": {
+        "id": 101402211,
+        "name_en": "Rising Condor",
+        "desc_en": "Increase velocity for a medium duration after passing from the outside on the final corner. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&is_finalcorner==1&corner!=0&is_behind_in==1&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Rising Dragon": {
         "id": 200611,
         "name_en": "Rising Dragon",
@@ -6942,6 +9392,20 @@
         "community_tier": null,
         "upgrade": null,
         "downgrade": 202662
+    },
+    "Rising to Umadol Stardom!": {
+        "id": 104602111,
+        "name_en": "Rising to Umadol Stardom!",
+        "desc_en": "Increase velocity and slightly recover endurance when engaging in a challenge mid-race. (Dirt)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase==1&blocked_side_continuetime>=2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Risk-Maker": {
         "id": 202441,
@@ -6985,6 +9449,20 @@
         "upgrade": 202031,
         "downgrade": null
     },
+    "Rondo to the Right": {
+        "id": 106701211,
+        "name_en": "Rondo to the Right",
+        "desc_en": "Improve performance on right-handed tracks, greatly increasing Speed and Power.",
+        "icon_id": 10016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "rotation==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Rosy Outlook": {
         "id": 200712,
         "name_en": "Rosy Outlook",
@@ -6999,6 +9477,34 @@
         "upgrade": 200711,
         "downgrade": null
     },
+    "Rough Queen": {
+        "id": 100902111,
+        "name_en": "Rough Queen",
+        "desc_en": "Greatly recover endurance on an uphill. (Front Runner)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&slope==1&accumulatetime>=10",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Royal Star": {
+        "id": 102201111,
+        "name_en": "Royal Star",
+        "desc_en": "Increase ability to break out of the pack and slightly recover endurance on the final corner. (Pace Chaser)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&is_finalcorner_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Ruler of Japan": {
         "id": 300131,
         "name_en": "Ruler of Japan",
@@ -7007,6 +9513,34 @@
         "cost": 200,
         "eval_pt": 0,
         "condition": "remain_distance>=350&remain_distance<=400",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Ruler of Summer": {
+        "id": 100102211,
+        "name_en": "Ruler of Summer",
+        "desc_en": "Increase velocity for a medium duration after passing another runner mid-race.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Run If You Can ♪": {
+        "id": 102002111,
+        "name_en": "Run If You Can ♪",
+        "desc_en": "Increase velocity and slightly recover endurance when positioned toward the front mid-race. (Front Runner)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase_random==1&order_rate<=50",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
@@ -7026,6 +9560,20 @@
         "community_tier": null,
         "upgrade": null,
         "downgrade": 202322
+    },
+    "Run Like the Fic's Due Tomorrow!": {
+        "id": 101902111,
+        "name_en": "Run Like the Fic's Due Tomorrow!",
+        "desc_en": "Increase velocity and slightly recover endurance after passing another runner mid-race.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&change_order_onetime<0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Runaway": {
         "id": 202051,
@@ -7080,6 +9628,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Sakura Blossoms in the Breeze": {
+        "id": 106102211,
+        "name_en": "Sakura Blossoms in the Breeze",
+        "desc_en": "Increase performance in spring, greatly increasing Speed and Power.",
+        "icon_id": 10016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "season==1@season==5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -7177,7 +9739,7 @@
         "condition": "phase_firsthalf_random==0",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 3,
         "upgrade": 210271,
         "downgrade": null
     },
@@ -7219,6 +9781,20 @@
         "condition": "remain_distance>=799&remain_distance<=801&order_rate>=30&order_rate<=60&course_distance==2400&popularity<=3@remain_distance>=799&remain_distance<=801&order_rate>=30&order_rate<=60",
         "precondition": "",
         "inherited": true,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Self-Destructive Comet": {
+        "id": 103301211,
+        "name_en": "Self-Destructive Comet",
+        "desc_en": "Greatly increase velocity in the last spurt when positioned toward the back late-race. (End Closer)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&phase_firsthalf_random==3&is_lastspurt==1",
+        "precondition": "phase>=2&distance_diff_rate>=50",
+        "inherited": false,
         "community_tier": null,
         "upgrade": null,
         "downgrade": null
@@ -7391,6 +9967,20 @@
         "upgrade": null,
         "downgrade": 201362
     },
+    "Shearing Gust": {
+        "id": 107801111,
+        "name_en": "Shearing Gust",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front mid-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Shifting Gears": {
         "id": 201052,
         "name_en": "Shifting Gears",
@@ -7419,6 +10009,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Shining Sword": {
+        "id": 104701211,
+        "name_en": "Shining Sword",
+        "desc_en": "Greatly increase velocity on a corner. (Medium/Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&all_corner_random==1@distance_type==4&all_corner_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Shocking Flash": {
         "id": 200963,
         "name_en": "Shocking Flash",
@@ -7431,6 +10035,34 @@
         "inherited": false,
         "community_tier": 0,
         "upgrade": 200962,
+        "downgrade": null
+    },
+    "Shocking Sweep": {
+        "id": 106101111,
+        "name_en": "Shocking Sweep",
+        "desc_en": "Increase velocity and very slightly increase acceleration for a medium duration when positioned toward the back late-race. (Sprint)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase_random==2&order_rate>50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Shootin' Straight Ahead!": {
+        "id": 101001111,
+        "name_en": "Shootin' Straight Ahead!",
+        "desc_en": "Greatly increase velocity when positioned toward the front mid-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Shooting Star": {
@@ -7573,6 +10205,20 @@
         "upgrade": null,
         "downgrade": 200622
     },
+    "Slick Serving": {
+        "id": 103102211,
+        "name_en": "Slick Serving",
+        "desc_en": "Increase velocity and slightly increase acceleration on a corner. (Front Runner)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&all_corner_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Slick Surge": {
         "id": 200602,
         "name_en": "Slick Surge",
@@ -7629,6 +10275,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Snow Gals Know Howta Sled!": {
+        "id": 102901211,
+        "name_en": "Snow Gals Know Howta Sled!",
+        "desc_en": "Moderately increase acceleration for a medium duration on a downhill. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&down_slope_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Snowy Days ○": {
         "id": 200242,
         "name_en": "Snowy Days ○",
@@ -7657,6 +10317,20 @@
         "upgrade": null,
         "downgrade": 200242
     },
+    "Soaring Steps": {
+        "id": 105701111,
+        "name_en": "Soaring Steps",
+        "desc_en": "Greatly surge ahead when positioned toward the back on a third corner just before the final corner. (Medium/Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&corner_random==3&order_rate>=50@distance_type==4&corner_random==3&order_rate>=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Soft Step": {
         "id": 201142,
         "name_en": "Soft Step",
@@ -7669,6 +10343,20 @@
         "inherited": false,
         "community_tier": 1,
         "upgrade": 201141,
+        "downgrade": null
+    },
+    "Soft White Whisper": {
+        "id": 102402111,
+        "name_en": "Soft White Whisper",
+        "desc_en": "Reduce the endurance of runners ahead and slightly increase own velocity when the way ahead is jammed mid-race. (Medium)",
+        "icon_id": 30056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase==1&blocked_front_continuetime>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Solid Preparation": {
@@ -7713,6 +10401,34 @@
         "upgrade": null,
         "downgrade": 202432
     },
+    "Soul Guide": {
+        "id": 105802211,
+        "name_en": "Soul Guide",
+        "desc_en": "Recover endurance and slightly increase velocity on a corner.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "corner_random==1@corner_random==2@corner_random==3@corner_random==4",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Spear of Morrígan": {
+        "id": 102202211,
+        "name_en": "Spear of Morrígan",
+        "desc_en": "Increase acceleration and slightly widen field of view when positioned toward the front in the early part of late-race. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_firsthalf_random==2&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Speed Eater": {
         "id": 201082,
         "name_en": "Speed Eater",
@@ -7740,6 +10456,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 200582
+    },
+    "Speedy Santa": {
+        "id": 102302211,
+        "name_en": "Speedy Santa",
+        "desc_en": "Greatly increase velocity during the last spurt.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "is_lastspurt==1&phase_firsthalf_random==3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Spooky, Scary, Happy": {
         "id": 110581,
@@ -7809,6 +10539,20 @@
         "inherited": false,
         "community_tier": 1,
         "upgrade": 200173,
+        "downgrade": null
+    },
+    "Spring from the Earth": {
+        "id": 105701211,
+        "name_en": "Spring from the Earth",
+        "desc_en": "Increase acceleration and slightly widen field of view on a straight during the last spurt. (End Closer)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&is_lastspurt==1&corner==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Sprint Corners ○": {
@@ -8007,6 +10751,34 @@
         "upgrade": 200621,
         "downgrade": null
     },
+    "Standout Step": {
+        "id": 103402211,
+        "name_en": "Standout Step",
+        "desc_en": "Increase acceleration and slightly widen field of view on a straight during the last spurt. (End Closer)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==4&is_lastspurt==1&corner==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Star of the Runway": {
+        "id": 104001211,
+        "name_en": "Star of the Runway",
+        "desc_en": "Increase acceleration and slightly widen field of view when positioned midpack or further back in the early part of late-race. (Late Surger)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_firsthalf_random==2&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Start the Charge": {
         "id": 202622,
         "name_en": "Start the Charge",
@@ -8147,6 +10919,20 @@
         "upgrade": 200641,
         "downgrade": null
     },
+    "Strategic Cooldown": {
+        "id": 102301211,
+        "name_en": "Strategic Cooldown",
+        "desc_en": "Greatly recover endurance mid-race. (Long)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Strategist": {
         "id": 201502,
         "name_en": "Strategist",
@@ -8175,6 +10961,20 @@
         "upgrade": null,
         "downgrade": 202332
     },
+    "Stubborn Sis": {
+        "id": 103101111,
+        "name_en": "Stubborn Sis",
+        "desc_en": "Recover endurance and slightly increase velocity on an uphill. (Front Runner)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&slope==1&accumulatetime>=10",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Studious": {
         "id": 201432,
         "name_en": "Studious",
@@ -8187,6 +10987,20 @@
         "inherited": false,
         "community_tier": 3,
         "upgrade": 201431,
+        "downgrade": null
+    },
+    "Stunning Trick": {
+        "id": 100502111,
+        "name_en": "Stunning Trick",
+        "desc_en": "When positioned toward the front mid-race and a runner behind rushes, reduce that runner's endurance and increase the skill user's own velocity.",
+        "icon_id": 30056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&order_rate<=50&temptation_opponent_count_behind>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Sturm und Drang": {
@@ -8353,7 +11167,7 @@
         "condition": "phase==1&blocked_side_continuetime>=2",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": 210261,
         "downgrade": null
     },
@@ -8427,6 +11241,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Sunshine 'n' Spirit!": {
+        "id": 100102111,
+        "name_en": "Sunshine 'n' Spirit!",
+        "desc_en": "Increase velocity for a medium duration when positioned midpack or further back mid-race. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_random==1&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Super Lucky Seven": {
         "id": 201561,
         "name_en": "Super Lucky Seven",
@@ -8479,7 +11307,7 @@
         "condition": "distance_type==2&phase_random==1@distance_type==3&phase_random==1",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": null,
         "downgrade": 202532
     },
@@ -8494,6 +11322,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 0,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Superpowered Engines!": {
+        "id": 103502111,
+        "name_en": "Superpowered Engines!",
+        "desc_en": "Increase velocity for a medium duration on an uphill. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&up_slope_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -8524,6 +11366,20 @@
         "community_tier": null,
         "upgrade": null,
         "downgrade": 202562
+    },
+    "Sweet Trance": {
+        "id": 104501111,
+        "name_en": "Sweet Trance",
+        "desc_en": "Increase velocity for a medium duration when positioned toward the front late-race. (Pace Chaser)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==2&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Swinging Maestro": {
         "id": 200351,
@@ -8623,6 +11479,34 @@
         "upgrade": 202081,
         "downgrade": null
     },
+    "Takin' Each Gamble": {
+        "id": 104901211,
+        "name_en": "Takin' Each Gamble",
+        "desc_en": "Occasionally tap into untold inner strength, massively increasing Speed, Power, and Guts. More likely to activate when skill user is unfavored.",
+        "icon_id": 10016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "popularity<=3&random_lot==30@popularity>=4&random_lot==60",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Takin' Y'all on a Wild Ride!": {
+        "id": 101002111,
+        "name_en": "Takin' Y'all on a Wild Ride!",
+        "desc_en": "Greatly increase velocity when positioned toward the front upon approaching mid-race. (Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==2&phase_laterhalf_random==0&accumulatetime>=5&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Taking the Lead": {
         "id": 200531,
         "name_en": "Taking the Lead",
@@ -8636,6 +11520,20 @@
         "community_tier": 0,
         "upgrade": null,
         "downgrade": 200532
+    },
+    "Talented Technique": {
+        "id": 100301111,
+        "name_en": "Talented Technique",
+        "desc_en": "Increase acceleration and moderately increase velocity when moving sideways. (Pace Chaser)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&is_move_lane==1@running_style==2&is_move_lane==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Tantalizing Trick": {
         "id": 200772,
@@ -8693,6 +11591,20 @@
         "upgrade": null,
         "downgrade": 201332
     },
+    "Teio Step": {
+        "id": 100301211,
+        "name_en": "Teio Step",
+        "desc_en": "Increase navigation for a medium duration and moderately increase velocity and acceleration mid-race. (Medium)",
+        "icon_id": 20056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Tether": {
         "id": 201152,
         "name_en": "Tether",
@@ -8735,6 +11647,20 @@
         "upgrade": null,
         "downgrade": 201472
     },
+    "The Dawn Always Comes!": {
+        "id": 106702211,
+        "name_en": "The Dawn Always Comes!",
+        "desc_en": "Slightly leech endurance from runners ahead and slightly increase velocity when positioned toward the back mid-race. (Long)",
+        "icon_id": 30056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&phase_random==1&order>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "The Duty of Dignity Calls": {
         "id": 100131,
         "name_en": "The Duty of Dignity Calls",
@@ -8749,6 +11675,48 @@
         "upgrade": null,
         "downgrade": null
     },
+    "The Leading Actor": {
+        "id": 101501211,
+        "name_en": "The Leading Actor",
+        "desc_en": "Greatly increase velocity when positioned toward the front mid-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "The Magic of Courage": {
+        "id": 101102211,
+        "name_en": "The Magic of Courage",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned midpack or further back mid-race. (Late Surger)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_random==1&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "The Sakura Bloom Regally Today": {
+        "id": 106901211,
+        "name_en": "The Sakura Bloom Regally Today",
+        "desc_en": "Increase performance in spring, greatly increasing Speed and Power.",
+        "icon_id": 10016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "season==1@season==5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "The View from the Lead Is Mine!": {
         "id": 100021,
         "name_en": "The View from the Lead Is Mine!",
@@ -8760,6 +11728,34 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "The World Is My Oyster": {
+        "id": 104201111,
+        "name_en": "The World Is My Oyster",
+        "desc_en": "Increase velocity and slightly surge ahead on a straight. (Sprint/Mile)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&straight_random==1@distance_type==2&straight_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Thinkin' About Tomakomai Food": {
+        "id": 109901111,
+        "name_en": "Thinkin' About Tomakomai Food",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front upon approaching mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_laterhalf_random==0&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -8802,6 +11798,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "To the Ends of the Earth": {
+        "id": 100302211,
+        "name_en": "To the Ends of the Earth",
+        "desc_en": "Recover endurance and slightly increase velocity when moving sideways. (Medium)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&is_move_lane==1&accumulatetime>=10@distance_type==3&is_move_lane==2&accumulatetime>=10",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -8889,6 +11899,20 @@
         "upgrade": null,
         "downgrade": 201272
     },
+    "Top-Class Composure": {
+        "id": 101301211,
+        "name_en": "Top-Class Composure",
+        "desc_en": "Recover endurance and slightly increase velocity when positioned toward the front upon approaching mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_laterhalf_random==0&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Towards the Scenery I Seek": {
         "id": 300031,
         "name_en": "Towards the Scenery I Seek",
@@ -8931,6 +11955,20 @@
         "upgrade": null,
         "downgrade": 201672
     },
+    "Trendsetter": {
+        "id": 104801211,
+        "name_en": "Trendsetter",
+        "desc_en": "Recover endurance and slightly increase velocity mid-race. (Pace/Late)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_random==1@running_style==3&phase_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Trick (Front)": {
         "id": 200771,
         "name_en": "Trick (Front)",
@@ -8956,6 +11994,20 @@
         "precondition": "",
         "inherited": false,
         "community_tier": 2,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Trick and Treat": {
+        "id": 103002211,
+        "name_en": "Trick and Treat",
+        "desc_en": "When positioned toward the front mid-race and a runner behind rushes, reduce that runner's endurance and increase the skill user's own velocity.",
+        "icon_id": 30056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&order_rate<=50&temptation_opponent_count_behind>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -9011,7 +12063,7 @@
         "condition": "distance_rate>=34&distance_rate<=36&order==1&bashin_diff_behind>=1@phase==3&is_activate_other_skill_detail==1",
         "precondition": "",
         "inherited": true,
-        "community_tier": null,
+        "community_tier": 3,
         "upgrade": null,
         "downgrade": null
     },
@@ -9029,6 +12081,20 @@
         "upgrade": null,
         "downgrade": 200652
     },
+    "Turbo's Leadin' the Charge!": {
+        "id": 106601211,
+        "name_en": "Turbo's Leadin' the Charge!",
+        "desc_en": "Greatly increase acceleration in the start dash. (Front Runner)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&phase==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "U=ma2": {
         "id": 100321,
         "name_en": "U=ma2",
@@ -9040,6 +12106,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 1,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Ultimate Uma Simp": {
+        "id": 101901111,
+        "name_en": "Ultimate Uma Simp",
+        "desc_en": "Increase velocity and slightly recover endurance when near several other runners.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "near_count>=3&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -9055,6 +12135,34 @@
         "inherited": false,
         "community_tier": 0,
         "upgrade": 201592,
+        "downgrade": null
+    },
+    "Umadol ♪ Chart Topper!": {
+        "id": 104601211,
+        "name_en": "Umadol ♪ Chart Topper!",
+        "desc_en": "Increase velocity and slightly recover endurance when engaging in a challenge mid-race. (Dirt)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "ground_type==2&phase==1&blocked_side_continuetime>=2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Umadol★Onstage!": {
+        "id": 104601111,
+        "name_en": "Umadol★Onstage!",
+        "desc_en": "Greatly increase navigation for a medium duration early-race.",
+        "icon_id": 20056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase_random==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Unchanging": {
@@ -9093,6 +12201,20 @@
         "cost": 200,
         "eval_pt": 0,
         "condition": "track_id==10008",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Unquestioned Might": {
+        "id": 101701211,
+        "name_en": "Unquestioned Might",
+        "desc_en": "Increase performance on corners, increasing velocity for a medium duration.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "all_corner_random==1",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
@@ -9155,6 +12277,48 @@
         "upgrade": null,
         "downgrade": 202372
     },
+    "Unstoppable Princess": {
+        "id": 103901111,
+        "name_en": "Unstoppable Princess",
+        "desc_en": "Greatly increase acceleration and moderately increase navigation when the way ahead is blocked during the last spurt.",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "infront_near_lane_time>=1&is_lastspurt==1&hp_per>=1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Untouchable Beauty": {
+        "id": 101801211,
+        "name_en": "Untouchable Beauty",
+        "desc_en": "Increase navigation and slightly surge ahead late-race.",
+        "icon_id": 20056,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Unwavering Expression": {
+        "id": 101702111,
+        "name_en": "Unwavering Expression",
+        "desc_en": "Greatly recover endurance when positioned toward the front upon approaching mid-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_laterhalf_random==0&order_rate<=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Unyielding": {
         "id": 200731,
         "name_en": "Unyielding",
@@ -9209,6 +12373,20 @@
         "inherited": false,
         "community_tier": 1,
         "upgrade": 200701,
+        "downgrade": null
+    },
+    "Uplift": {
+        "id": 103601111,
+        "name_en": "Uplift",
+        "desc_en": "Increase velocity and slightly recover endurance when positioned toward the back mid-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1&order_rate>=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
         "downgrade": null
     },
     "Us Girlies Keep Winnin'! ♪": {
@@ -9267,6 +12445,20 @@
         "upgrade": null,
         "downgrade": 201192
     },
+    "Very Important Positioning": {
+        "id": 102302111,
+        "name_en": "Very Important Positioning",
+        "desc_en": "Greatly recover endurance when trying to pass another runner. (Long)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&is_overtake==1&accumulatetime>=5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Victoria por plancha ☆": {
         "id": 100141,
         "name_en": "Victoria por plancha ☆",
@@ -9317,6 +12509,20 @@
         "cost": 190,
         "eval_pt": 508,
         "condition": "running_style==3&order_rate>=40&is_finalcorner_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "WILD, Amirite?": {
+        "id": 106401111,
+        "name_en": "WILD, Amirite?",
+        "desc_en": "Increase velocity for a medium duration when another runner is right behind the skill user for a long time.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "behind_near_lane_time>=3&accumulatetime>=10",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
@@ -9491,6 +12697,34 @@
         "upgrade": null,
         "downgrade": 202132
     },
+    "Wind God's Wrath": {
+        "id": 103101211,
+        "name_en": "Wind God's Wrath",
+        "desc_en": "Slightly decrease the velocity of runners behind and increase own velocity for a medium duration when positioned toward the front mid-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==1&order<=3",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Winning Road": {
+        "id": 103501211,
+        "name_en": "Winning Road",
+        "desc_en": "Increase velocity and slightly recover endurance when positioned midpack or further back mid-race. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&phase_random==1&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Winter Runner ×": {
         "id": 200203,
         "name_en": "Winter Runner ×",
@@ -9543,7 +12777,7 @@
         "condition": "phase_laterhalf_random==2",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": null,
         "downgrade": 210282
     },
@@ -9557,7 +12791,7 @@
         "condition": "phase_firsthalf_random==0",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 3,
         "upgrade": null,
         "downgrade": 210272
     },
@@ -9571,7 +12805,7 @@
         "condition": "phase==1&blocked_side_continuetime>=2",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": null,
         "downgrade": 210262
     },
@@ -9631,6 +12865,34 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Yaeno's Fighting Spirit": {
+        "id": 107201211,
+        "name_en": "Yaeno's Fighting Spirit",
+        "desc_en": "Greatly increase velocity and very slightly increase acceleration when pressured on the final corner or later. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&is_finalcorner==1&overtake_target_time>=2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Yamato Nadeshiko": {
+        "id": 101101111,
+        "name_en": "Yamato Nadeshiko",
+        "desc_en": "Greatly increase velocity late-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Yodo Invicta": {
         "id": 200064,
         "name_en": "Yodo Invicta",
@@ -9645,6 +12907,20 @@
         "upgrade": 200063,
         "downgrade": null
     },
+    "You Can't Handle Me ☆": {
+        "id": 100402111,
+        "name_en": "You Can't Handle Me ☆",
+        "desc_en": "Greatly recover endurance on an uphill. (Front Runner)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==1&slope==1&accumulatetime>=10",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "You and Me! One-on-One!": {
         "id": 100121,
         "name_en": "You and Me! One-on-One!",
@@ -9656,6 +12932,20 @@
         "precondition": "is_finalcorner==1&is_behind_in==1&change_order_onetime<0&order_rate>=40",
         "inherited": true,
         "community_tier": 2,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "You copy?": {
+        "id": 102401111,
+        "name_en": "You copy?",
+        "desc_en": "Greatly recover endurance on a straight mid-race.",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "phase==1&corner==0",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },

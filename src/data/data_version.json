@@ -1,15 +1,15 @@
 {
-    "version": "2026-11-27T20:55:26Z",
-    "label": "2026-11-27",
+    "version": "2026-12-02T08:13:37Z",
+    "label": "Twin Turbo 2026-12-01",
     "minAppVersion": "5.8.8",
     "files": {
-        "characters.json": "6089b3dd8ed633f5801ca7317f856fef",
-        "supports.json": "b739079cff3a53887b176a1b0c17a523",
-        "skills.json": "205a530643cef6c76639dc9ff1ecb0de",
-        "epithets.json": "021e8bd6e2eac3643f1b064a345848fd",
-        "characterPresets.json": "0a35918dbd288f63a61954b64cebe880",
-        "character_objectives.json": "f0caf7d6c2a3316d3bc190c66a3d6143",
-        "traineeCards.json": "cff3918047c0f0a819e96e5eee4d32ff",
-        "supportCards.json": "db15e57575091c878c3ffd9b98712470"
+        "characters.json": "146e457db42010d6f6fbf8d97b2b1b3d",
+        "supports.json": "61f004f1ca3cab7264ddc6f91f267298",
+        "skills.json": "afdda1800ad8bd3af174de03ee5be26d",
+        "epithets.json": "bc80ac42965228153b5ebd815ce8e8af",
+        "characterPresets.json": "f1f90722e53d5df7494910642acb4b7b",
+        "character_objectives.json": "815fc19cfc4a127d44d699729aff5555",
+        "traineeCards.json": "ec07461f18312406ff66c14f674682d3",
+        "supportCards.json": "455186b1f8f540bb288b477819cc0bb4"
     }
 }

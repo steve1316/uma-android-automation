@@ -2115,6 +2115,29 @@
             "wit": 10
         }
     },
+    "105701": {
+        "name": "Mr. C.B.",
+        "title": "[Clear Bliss]",
+        "aptitudes": {
+            "turf": "A",
+            "dirt": "G",
+            "sprint": "G",
+            "mile": "B",
+            "medium": "A",
+            "long": "A",
+            "front": "G",
+            "pace": "E",
+            "late": "A",
+            "end": "A"
+        },
+        "growth": {
+            "speed": 10,
+            "stamina": 10,
+            "power": 0,
+            "guts": 0,
+            "wit": 10
+        }
+    },
     "105801": {
         "name": "Meisho Doto",
         "title": "[Turbulent Blue]",
@@ -2364,6 +2387,29 @@
             "speed": 15,
             "stamina": 0,
             "power": 15,
+            "guts": 0,
+            "wit": 0
+        }
+    },
+    "106601": {
+        "name": "Twin Turbo",
+        "title": "[Turbo Engine! Full Throttle!]",
+        "aptitudes": {
+            "turf": "A",
+            "dirt": "F",
+            "sprint": "G",
+            "mile": "A",
+            "medium": "A",
+            "long": "E",
+            "front": "A",
+            "pace": "G",
+            "late": "G",
+            "end": "G"
+        },
+        "growth": {
+            "speed": 30,
+            "stamina": 0,
+            "power": 0,
             "guts": 0,
             "wit": 0
         }
