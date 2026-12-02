@@ -2,8 +2,8 @@ name: Refresh game data
 
 on:
   schedule:
-    # Just after Global's 22:00 UTC banner rollover. An off-the-hour minute avoids GitHub's top-of-the-hour queue, which delayed runs by up to 19 hours.
-    - cron: "37 22 * * *"
+    # 3 PM PST (4 PM PDT), an hour after Global's 22:00 UTC banner rollover.
+    - cron: "0 23 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
