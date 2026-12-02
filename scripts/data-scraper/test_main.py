@@ -192,3 +192,13 @@ def test_skill_keeps_global_id_when_a_jp_only_skill_shares_its_name(monkeypatch,
     assert data["Overwhelming Pressure"]["downgrade"] == 201212
     # The JP-only id must not survive as a chain link.
     assert data["Pressure Crown"]["downgrade"] is None
+
+
+@pytest.mark.parametrize("granted_first", [False, True])
+def test_skill_keeps_shop_id_when_a_granted_skill_shares_its_name(monkeypatch, granted_first):
+    shop_skill = [_skill(210062, "Glittering Star", versions=[210061]), _skill(210061, "Radiant Star", versions=[210062])]
+    granted_skill = [_skill(100502211, "Glittering Star", cost=None)]
+    data = _scrape_skills(monkeypatch, granted_skill + shop_skill if granted_first else shop_skill + granted_skill)
+    assert data["Glittering Star"]["id"] == 210062
+    assert data["Glittering Star"]["cost"] == 100
+    assert data["Radiant Star"]["downgrade"] == 210062
