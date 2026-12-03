@@ -1,11 +1,11 @@
 {
-    "version": "2026-12-02T08:13:37Z",
-    "label": "Twin Turbo 2026-12-01",
+    "version": "2026-12-03T22:00:30Z",
+    "label": "2026-12-03",
     "minAppVersion": "5.8.8",
     "files": {
         "characters.json": "146e457db42010d6f6fbf8d97b2b1b3d",
         "supports.json": "61f004f1ca3cab7264ddc6f91f267298",
-        "skills.json": "afdda1800ad8bd3af174de03ee5be26d",
+        "skills.json": "ec81d1b4e95a19463dd04c872da84703",
         "epithets.json": "bc80ac42965228153b5ebd815ce8e8af",
         "characterPresets.json": "f1f90722e53d5df7494910642acb4b7b",
         "character_objectives.json": "815fc19cfc4a127d44d699729aff5555",
