@@ -83,9 +83,9 @@
         "upgrade": 201411,
         "downgrade": null
     },
-    "1000% Output!": {
+    "10000000% OUTPUT!": {
         "id": 106601111,
-        "name_en": "1000% Output!",
+        "name_en": "10000000% OUTPUT!",
         "desc_en": "Greatly expend endurance to massively increase velocity in the early part of mid-race. (Front Runner)",
         "icon_id": 20016,
         "cost": 200,
