@@ -77,6 +77,9 @@ private val SCENARIO_DESCRIPTION = intArrayOf(-455, -316, 900, 180)
 /** The "88/100" TP counter in the top bar on Scenario Select, from the screen's header. */
 private val SCENARIO_TP_COUNTER = intArrayOf(279, -219, 135, 47)
 
+/** The current TP left of the slash in that counter. The counter is right-aligned, so the box ends at the slash with room for 3 digits. */
+private val SCENARIO_TP_VALUE = intArrayOf(259, -219, 73, 47)
+
 /** The outfit and name lines of the selected trainee on Trainee Select, from the screen's header. */
 private val TRAINEE_OUTFIT_LINE = intArrayOf(-53, 321, 420, 32)
 private val TRAINEE_NAME_LINE = intArrayOf(-53, 353, 420, 36)
@@ -487,7 +490,9 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
      * @param bitmap The screenshot of Scenario Select.
      */
     private fun checkTp(bitmap: Bitmap) {
-        val tp = parseCounter(ocr(bitmap, anchorOf(LabelCareerStartScenarioSelectHeader, bitmap), SCENARIO_TP_COUNTER, "scenarioTp"))?.first
+        val header = anchorOf(LabelCareerStartScenarioSelectHeader, bitmap)
+        // ML Kit misreads some whole counters, such as "10/100" as "00L/O", but reads the lone value. The whole counter is the fallback.
+        val tp = ocrInt(bitmap, header, SCENARIO_TP_VALUE, "scenarioTp") ?: parseCounter(ocr(bitmap, header, SCENARIO_TP_COUNTER, "scenarioTpCounter"))?.first
         // The event icon only decides whether to stop when TP is under the full cost, so look again there in case it was still fading in.
         val bShortOfFullCost = tp != null && tp < CAREER_TP_COST
         val bHalved = IconCareerStartTpCostHalved.check(game.imageUtils, sourceBitmap = bitmap) || (bShortOfFullCost && IconCareerStartTpCostHalved.check(game.imageUtils, tries = 3))
