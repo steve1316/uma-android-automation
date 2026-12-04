@@ -1029,7 +1029,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
          * which the failure chance checks on a forced pick would take as safe.
          *
          * @param skippedScores Scores of the rejected trainings.
-         * @return The highest scored rejected training with a read failure chance, or null when there is none.
+         * @returns The highest scored rejected training with a read failure chance, or null when there is none.
          */
         fun highestScoredReadableSkip(skippedScores: Map<TrainingOption, Double>): Map.Entry<TrainingOption, Double>? =
             skippedScores.entries.filter { it.key.failureChance >= 0 }.maxByOrNull { it.value }

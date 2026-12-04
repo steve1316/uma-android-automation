@@ -11,6 +11,13 @@ import org.junit.jupiter.api.Test
  */
 @DisplayName("Forced selection from rejected trainings")
 class ForcedSelectionTest {
+    /**
+     * Builds a rejected training with only the fields the forced pick reads. Its skip reason follows the failure chance it carries.
+     *
+     * @param stat The training's facility, which also gets the stat gain.
+     * @param failureChance The failure chance read for it, or -1 when it could not be read.
+     * @returns The rejected training.
+     */
     private fun option(stat: StatName, failureChance: Int) =
         Training.TrainingOption(
             name = stat,
