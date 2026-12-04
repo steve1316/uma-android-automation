@@ -108,7 +108,7 @@ EVENT_STRATEGY_NAMES = {1: "Front Runner", 2: "Pace Chaser", 3: "Late Surger", 4
 EVENT_GRADE_NAMES = {100: "G1", 200: "G2", 300: "G3", 400: "OP", 700: "Pre-OP"}
 EVENT_CLASS_NAMES = {1: "Junior Class", 2: "Classic Class", 3: "Senior Class"}
 # GameTora sometimes renames a support card; map its current name back to our curated one so the card isn't duplicated.
-SUPPORT_CARD_NAME_OVERRIDES = {"The Throne's Assemblage": "Heirs to the Throne"}
+SUPPORT_CARD_NAME_OVERRIDES = {"The Throne's Assemblage": "Heirs to the Throne", "Ancestors & Guides": "Progenitors and Guides"}
 
 
 def run_scraper_with_retry(scraper, retries: int = 2, backoff: float = 5.0):
