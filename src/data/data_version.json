@@ -1,10 +1,10 @@
 {
-    "version": "2026-12-03T22:00:30Z",
-    "label": "2026-12-03",
+    "version": "2026-12-05T04:06:05Z",
+    "label": "2026-12-05",
     "minAppVersion": "5.8.8",
     "files": {
         "characters.json": "146e457db42010d6f6fbf8d97b2b1b3d",
-        "supports.json": "61f004f1ca3cab7264ddc6f91f267298",
+        "supports.json": "120892e5894aed754b0e0f1226ac558c",
         "skills.json": "ec81d1b4e95a19463dd04c872da84703",
         "epithets.json": "bc80ac42965228153b5ebd815ce8e8af",
         "characterPresets.json": "f1f90722e53d5df7494910642acb4b7b",

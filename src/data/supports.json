@@ -1775,6 +1775,74 @@
             "Randomly either\n----------\n\n----------\n\n----------\nSpeed +10\nWit +10\nSkill points +20\nSolid Strike hint +3\nOguri Cap bond +5\n----------\n\n----------\nSpeed +7\nWit +7\nSkill points +15\nSolid Strike hint +1\nOguri Cap bond +5"
         ]
     },
+    "Progenitors and Guides": {
+        "Running with Mother Nature": [
+            "All stats +3\nProgenitors and Guides bond +5",
+            "Skill points +36\nProgenitors and Guides bond +5"
+        ],
+        "Mother Nature's Teachings": [
+            "Ramp Up hint +1\nProgenitors and Guides bond +5",
+            "Energy +19\nProgenitors and Guides bond +5"
+        ],
+        "A Goddess's Love, Vast as the Sea": [
+            "Speed +9\nWit +9\nProgenitors and Guides bond +5",
+            "Mood +2\nProgenitors and Guides bond +5"
+        ],
+        "A Goddess's Love, Deep Yet Stern": [
+            "Sprint Corners ○ hint +1\nProgenitors and Guides bond +5",
+            "Energy +13\nSpeed +12\nProgenitors and Guides bond +5"
+        ],
+        "Watch Closely, Rookie": [
+            "Stamina +6\nPower +6\nGuts +6\nProgenitors and Guides bond +5",
+            "Energy +13\nSkill points +6\nProgenitors and Guides bond +5"
+        ],
+        "Chin Up, Rookie": [
+            "Long Straightaways ○ hint +1\nProgenitors and Guides bond +5",
+            "Power +12\nSkill points +18\nProgenitors and Guides bond +5"
+        ],
+        "Goddess See, Goddess Do": [
+            "All stats +6\nSkill points +12\nGet Pure Passion: Progenitors and Guides status\nProgenitors and Guides bond +5\nCan start dating"
+        ],
+        "The Two I Trust": [
+            "Skill points +24\nCorner Adept ○ hint +1\nProgenitors and Guides bond +5",
+            "Speed +12\nWit +12\nMile Corners ○ hint +1\nProgenitors and Guides bond +5",
+            "Stamina +12\nPower +12\nMedium Corners ○ hint +1\nProgenitors and Guides bond +5"
+        ],
+        "The Goddesses Rest\nAfter first training": [
+            "Energy +7\nAll stats +2\nProgenitors and Guides bond +5"
+        ],
+        "A Change of Pace with the Goddesses\nRandomly after training (repeatable)": [
+            "Skill points +4 / +9\nGain a red fragment\n(random) Get Pure Passion: Progenitors and Guides status\nProgenitors and Guides bond +5",
+            "Speed +4\n(random) Skill points +4\nGain a blue fragment\n(random) Get Pure Passion: Progenitors and Guides status\nProgenitors and Guides bond +5",
+            "Stamina +4\n(random) Skill points +4\nGain a yellow fragment\n(random) Get Pure Passion: Progenitors and Guides status\nProgenitors and Guides bond +5"
+        ],
+        "An Endless Story\nAfter Finals (bond maxed)": [
+            "All stats +12\nSkill points +12"
+        ],
+        "To You Buds Yet to Bloom\nAfter Finals (bond not maxed)": [
+            "All stats +8"
+        ],
+        "The Goddesses' Day Off\nDating before the first New Year's": [
+            "Energy +19\nSkill points +36\nTriple 7s hint +1\nHigh Speed hint +3\nProgenitors and Guides bond +5"
+        ],
+        "A Journey with Greatness\nDarley Arabian": [
+            "Energy +45\nMood +1\nSkill points +24\nStraightaway Adept hint +1\nUma Stan hint +1\nProgenitors and Guides bond +5"
+        ],
+        "Almost like Magic\nGodolphin Barb": [
+            "Energy +32\nMood +1\nSpeed +12\nWit +12\nProductive Plan hint +1\nCountermeasure hint +1\nHeal all negative status effects\nProgenitors and Guides bond +5"
+        ],
+        "The Cyclone's Strength\nByerley Turk": [
+            "Maximum Energy +4\nEnergy +32\nMood +1\nStamina +8\nPower +8\nGuts +8\nDeep Breaths hint +1\nAll I've Got hint +1\nProgenitors and Guides bond +5"
+        ],
+        "From Goddesses to Students": [
+            "Energy +45\nMood +1\nAll stats +9\nProgenitors and Guides bond +5",
+            "Energy +45\nMood +1\nSpeed +24\nWit +24\nProgenitors and Guides bond +5",
+            "Energy +45\nMood +1\nStamina +15\nPower +15\nGuts +15\nProgenitors and Guides bond +5"
+        ],
+        "From Students to You": [
+            "Energy +52\nMood +1\nAll stats +9\nSkill points +36\nDivine Speed hint +3\nGet Pure Passion: Progenitors and Guides status\nProgenitors and Guides bond +5"
+        ]
+    },
     "Rice Shower": {
         "(❯)\nRainy Day, Floating Flowers": [
             "Power +10\nRice Shower bond +5",
