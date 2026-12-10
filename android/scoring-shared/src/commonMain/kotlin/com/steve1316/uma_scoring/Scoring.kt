@@ -46,6 +46,12 @@ fun getScenarioStatCap(scenario: String, statName: StatName): Int =
                 StatName.GUTS -> 1500
                 else -> 1300
             }
+        "Grandmasters" ->
+            when (statName) {
+                StatName.SPEED, StatName.POWER -> 1500
+                StatName.STAMINA -> 1400
+                else -> 1300
+            }
         else -> DEFAULT_STAT_CAP
     }
 
