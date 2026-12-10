@@ -372,6 +372,9 @@ object DialogObjects {
             DialogGiveUp,
             DialogGoalNotReached,
             DialogGoals,
+            DialogGrandmastersAbsorbConfirmation,
+            DialogGrandmastersInsightTree,
+            DialogGrandmastersWisdomAcquired,
             DialogHelpAndGlossary,
             DialogIndependentTraining,
             DialogInfirmary,
@@ -900,6 +903,16 @@ val DialogUmamusumeClass = dialog("umamusume_class", "Umamusume Class", buttons 
 
 /** Career */
 val DialogUmamusumeDetails = dialog("umamusume_details", "Umamusume Details", buttons = listOf(ButtonClose))
+
+/** Career (Grandmasters): the Insight Tree, opened from the home Tree button or the Training screen's Tree pill. */
+val DialogGrandmastersInsightTree = dialog("grandmasters_insight_tree", "Insight Tree", buttons = listOf(ButtonClose, ButtonGrandmastersAbsorb), okButton = ButtonGrandmastersAbsorb)
+
+/** Career (Grandmasters): "Absorb Divine Wisdom and activate its bonuses?", told apart from other Confirmations by its Absorb button. */
+val DialogGrandmastersAbsorbConfirmation =
+    dialog("grandmasters_absorb_confirmation", "Confirmation", buttons = listOf(ButtonClose, ButtonGrandmastersAbsorb), closeButton = ButtonClose, okButton = ButtonGrandmastersAbsorb)
+
+/** Career (Grandmasters): the turn-start popup when a Divine Wisdom is ready. Its Confirm only opens the Insight Tree. */
+val DialogGrandmastersWisdomAcquired = dialog("grandmasters_wisdom_acquired", "Wisdom Acquired!", buttons = listOf(ButtonClose, ButtonConfirm), closeButton = ButtonClose, okButton = ButtonConfirm)
 
 /** Career (Unity Cup) */
 val DialogUnityCupAvailable = dialog("unity_cup_available", "Unity Cup Available", buttons = listOf(ButtonClose))
