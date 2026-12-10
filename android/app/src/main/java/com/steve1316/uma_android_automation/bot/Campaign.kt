@@ -159,13 +159,35 @@ private const val GROUP_PROGRESS_WIDTH = 120
 private const val TRY_AGAIN_DIALOG_CLOSE_ATTEMPTS = 20
 
 /**
- * Whether mood recovery should be skipped because the finale is underway. Recovering mood with at most three turns left wastes one of them, so from the first finale turn (day 73, the
- * same boundary as GameDate.bIsFinaleSeason's day > 72) the bot should train or race instead. Pure so it is unit-testable without a live Campaign.
+ * Whether mood recovery should be skipped because the career is about to end. Recovering mood with at most three training turns left wastes one of them, so the bot should train or
+ * race instead. In the URA Finale that window is the whole finale (turns 73-75). In Grandmasters it is turns 75-77, since turns 73 and 74 still leave enough training to repay it.
+ * Pure so it is unit-testable without a live Campaign.
  *
- * @param day The current turn (1-75).
- * @return True when the finale has started and mood recovery should be skipped.
+ * @param day The current turn.
+ * @param lastTrainingTurn The scenario's last training turn: 75 for the URA Finale, 77 for Grandmasters.
+ * @return True when three or fewer training turns remain and mood recovery should be skipped.
  */
-internal fun shouldSkipMoodRecoveryForFinale(day: Int): Boolean = day >= 73
+internal fun shouldSkipMoodRecoveryForFinale(day: Int, lastTrainingTurn: Int = 75): Boolean = day >= lastTrainingTurn - 2
+
+/**
+ * Whether Stop Before Finals should stop on this turn. Pure so it is unit-testable without a live Campaign.
+ *
+ * @param day The current turn.
+ * @param stopDay The scenario's stop turn: 72 before the URA Finale, 73 in Grandmasters so the SWBC on turn 72 is still played.
+ * @return True when the current turn is the stop turn.
+ */
+internal fun shouldStopBeforeFinals(day: Int, stopDay: Int): Boolean = day == stopDay
+
+/**
+ * Whether the `preFinals` skill plan should run on this turn. Pure so it is unit-testable without a live Campaign.
+ *
+ * @param day The current turn.
+ * @param preFinalsDay The scenario's pre-finals turn: 72 before the URA Finale, 78 on the Grandmasters final race day.
+ * @param bHandled Whether the plan already ran this career.
+ * @param bEnabled Whether the user enabled the plan.
+ * @return True when the plan is enabled, has not run yet, and this is its turn.
+ */
+internal fun isPreFinalsPlanDue(day: Int, preFinalsDay: Int, bHandled: Boolean, bEnabled: Boolean): Boolean = bEnabled && !bHandled && day == preFinalsDay
 
 /**
  * Parses a mood-recovery-floor setting name into a [Mood]. The floor is the mood the trainee must be below before recovery is attempted, so a higher floor recovers more eagerly.
@@ -290,6 +312,24 @@ abstract class Campaign(game: Game) : Task(game) {
 
     /** The career-end Skills button. Overridden per scenario when the button renders at a non-standard size (e.g. Grand Live's three-button end-screen row). */
     open val careerEndSkillsButton: ComponentInterface = ButtonCareerEndSkills
+
+    /** Whether the career ends in the three-turn URA Finale. Gates the finale-only rules: no injury check, no failure-chance limit, Finale race grades and Train Wit During Finale. */
+    open val hasUraFinale: Boolean = true
+
+    /** The turn Stop Before Finals stops on. */
+    open val finalsStopDay: Int = 72
+
+    /** The turn the `preFinals` skill plan runs on. */
+    open val preFinalsDay: Int = 72
+
+    /** The career's last training turn. The bot always trains on it and skips mood recovery in the three turns up to it. */
+    open val lastTrainingTurn: Int = 75
+
+    /** How many turns follow turn 72, shown on the overlay as "Finale 2/3". */
+    open val finalPhaseTurns: Int = 3
+
+    /** The overlay's label for the turns after turn 72. */
+    open val finalPhaseLabel: String = "Finale"
 
     /** Required instance of the TrainingEvent class. */
     protected val trainingEvent: TrainingEvent = TrainingEvent(game, this)
@@ -1280,7 +1320,7 @@ abstract class Campaign(game: Game) : Task(game) {
      */
     open fun shouldRecoverMood(sourceBitmap: Bitmap): Boolean {
         // Finale: recovering mood with at most three turns left wastes a turn, so skip it once the finale starts (mirrors the finale injury-check skip).
-        if (shouldSkipMoodRecoveryForFinale(date.day)) {
+        if (shouldSkipMoodRecoveryForFinale(date.day, lastTrainingTurn)) {
             MessageLog.i(TAG, "[MOOD] Finale underway (day ${date.day}). Skipping mood recovery to preserve the remaining turns for training or racing.")
             return false
         }
@@ -1447,7 +1487,7 @@ abstract class Campaign(game: Game) : Task(game) {
     }
 
     /**
-     * Checks if the bot should stop before the finals on turn 72.
+     * Checks if the bot should stop before the finals on `finalsStopDay`.
      *
      * @return True if the bot should stop, false otherwise.
      */
@@ -1455,22 +1495,22 @@ abstract class Campaign(game: Game) : Task(game) {
         if (!enableStopBeforeFinals) {
             Log.d(TAG, "\n[DEBUG] checkFinalsStop:: Flag is false so skipping Finals check.")
             return false
-        } else if (date.day > 72) {
-            // If already past turn 72, skip the check to prevent re-checking.
-            Log.d(TAG, "\n[DEBUG] checkFinalsStop:: Turn is greater than 72 so skipping Finals check.")
+        } else if (date.day > finalsStopDay) {
+            // If already past the stop turn, skip the check to prevent re-checking.
+            Log.d(TAG, "\n[DEBUG] checkFinalsStop:: Turn is greater than $finalsStopDay so skipping Finals check.")
             return false
         }
 
         MessageLog.i(TAG, "\n[FINALS] Checking if bot should stop before the finals.")
 
-        // Check if turn is 72, but only stop if we progressed to turn 72 during this run.
-        if (date.day == 72 && stopBeforeFinalsInitialTurnNumber != -1) {
-            MessageLog.v(TAG, "\n[END] Detected turn 72. Stopping bot before the finals.")
-            game.notificationMessage = "Stopping bot before the finals on turn 72."
+        // Only stop if the bot progressed to the stop turn during this run.
+        if (shouldStopBeforeFinals(date.day, finalsStopDay) && stopBeforeFinalsInitialTurnNumber != -1) {
+            MessageLog.v(TAG, "\n[END] Detected turn $finalsStopDay. Stopping bot before the finals.")
+            game.notificationMessage = "Stopping bot before the finals on turn $finalsStopDay."
             return true
         }
 
-        // Track initial turn number on first check to avoid stopping if bot starts on turn 72.
+        // Track initial turn number on first check to avoid stopping if bot starts on the stop turn.
         if (stopBeforeFinalsInitialTurnNumber == -1) {
             stopBeforeFinalsInitialTurnNumber = date.day
         }
@@ -1582,12 +1622,12 @@ abstract class Campaign(game: Game) : Task(game) {
     }
 
     /**
-     * Returns whether the trainee is currently in the finale season.
+     * Returns whether the trainee is currently in the URA Finale. A scenario without it (Grandmasters) plays its final turns as ordinary turns.
      *
-     * @return True if in the finale season, false otherwise.
+     * @return True if in the URA Finale, false otherwise.
      */
     open fun checkFinals(): Boolean {
-        return date.bIsFinaleSeason
+        return date.bIsFinaleSeason && hasUraFinale
     }
 
     /**
@@ -2359,7 +2399,7 @@ abstract class Campaign(game: Game) : Task(game) {
             val bRacingPopupThisTurn = bRacingPopupBeforeDateRead
             bRacingPopupBeforeDateRead = false
             // Show the new turn now, so a planned stop in performGlobalChecks() reports this turn and not the last one.
-            DecisionTracer.pushProgress(date.day)
+            DecisionTracer.pushProgress(date.day, finalPhaseTurns, finalPhaseLabel)
             // Once-per-run: log the Smart Race Solver Preview schedule and seed mid-run history
             // recovery now that the date is known, so it appears in logs before shop/items.
             SmartRaceSolverIntegration.runStartupHooks(game = game, currentTurn = date.day, scenario = game.scenario)
@@ -2427,6 +2467,8 @@ abstract class Campaign(game: Game) : Task(game) {
             inventorySnapshot = gatherDecisionInventory(),
             settings = gatherDecisionSettings(),
             extraState = gatherDecisionExtraState(),
+            finalTurns = finalPhaseTurns,
+            finalLabel = finalPhaseLabel,
         )
 
         // Decision-making process.
@@ -2556,22 +2598,30 @@ abstract class Campaign(game: Game) : Task(game) {
     }
 
     /**
+     * Runs the `preFinals` skill plan once, on `preFinalsDay`.
+     *
+     * @return Null when the plan is not due, otherwise whether the skill list was handled.
+     */
+    protected fun runPreFinalsPlanIfDue(): Boolean? {
+        if (!isPreFinalsPlanDue(date.day, preFinalsDay, bHasHandledPreFinalsCheck, skillPlan.skillPlans["preFinals"]?.bIsEnabled ?: false)) return null
+        ButtonSkills.click(game.imageUtils)
+        game.wait(1.0)
+        if (!handleSkillListScreen()) {
+            MessageLog.w(TAG, "[WARN] runPreFinalsPlanIfDue:: handleSkillList() for Pre-Finals failed.")
+            return false
+        }
+        bHasHandledPreFinalsCheck = true
+        return true
+    }
+
+    /**
      * Performs global bot checks such as skill point thresholds and target date stops.
      *
      * @return True if a check was handled, false otherwise.
      */
     open fun performGlobalChecks(): Boolean {
         // Now check if we need to handle skills before finals.
-        if (!bHasHandledPreFinalsCheck && date.day == 72 && skillPlan.skillPlans["preFinals"]?.bIsEnabled ?: false) {
-            ButtonSkills.click(game.imageUtils)
-            game.wait(1.0)
-            if (!handleSkillListScreen()) {
-                MessageLog.w(TAG, "[WARN] performGlobalChecks:: handleSkillList() for Pre-Finals failed.")
-                return false
-            }
-            bHasHandledPreFinalsCheck = true
-            return true
-        }
+        runPreFinalsPlanIfDue()?.let { return it }
 
         // If we haven't already handled the skill point check this run and
         // if the required skill points has been reached,

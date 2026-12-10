@@ -3008,7 +3008,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         if (trainingMap.isEmpty() && skippedTrainingMap.isEmpty()) {
             if (!needsEnergyRecovery) {
                 sb.appendLine("Could not confirm bot is on the Training screen. No analysis performed.")
-            } else if (trainWitDuringFinale && campaign.date.day > 72) {
+            } else if (trainWitDuringFinale && campaign.checkFinals()) {
                 sb.appendLine("Energy recovery needed. No analysis performed. Bot will force Wit training during Finale.")
             } else {
                 sb.appendLine("Energy recovery needed. No analysis performed.")
@@ -3132,12 +3132,13 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             // The hint taps already started their training, so backing out or tapping again would land on its animation.
             if (hintStat == null && trainingMap.isEmpty()) {
                 // Check if we should force Wit training during the Finale instead of recovering energy.
-                // Always force Wit on turn 75 since recovering energy on the very last turn is completely useless.
-                if ((trainWitDuringFinale && campaign.date.day > 72) || campaign.date.day == 75) {
+                // Always force Wit on the last training turn since recovering energy then is completely useless.
+                val bIsLastTrainingTurn = campaign.date.day == campaign.lastTrainingTurn
+                if ((trainWitDuringFinale && campaign.checkFinals()) || bIsLastTrainingTurn) {
                     val finaleReason =
-                        if (campaign.date.day == 75) {
-                            MessageLog.v(TAG, "[TRAINING] It is the final turn. Forcing Wit training instead of recovering energy since resting provides zero benefit now.")
-                            "Finale Turn 75: forcing WIT via direct button click (resting on final turn is wasteful)"
+                        if (bIsLastTrainingTurn) {
+                            MessageLog.v(TAG, "[TRAINING] It is the last training turn. Forcing Wit training instead of recovering energy since resting provides zero benefit now.")
+                            "Last training turn ${campaign.lastTrainingTurn}: forcing WIT via direct button click (resting on the last training turn is wasteful)"
                         } else {
                             MessageLog.v(TAG, "[TRAINING] There is not enough energy for training to be done but the setting to train Wit during the Finale is enabled. Forcing Wit training...")
                             "Finale forced WIT (trainWitDuringFinale enabled and day>72, no other training viable)"

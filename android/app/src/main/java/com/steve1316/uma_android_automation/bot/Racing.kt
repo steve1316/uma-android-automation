@@ -1043,6 +1043,13 @@ class Racing(private val game: Game, private val campaign: Campaign) {
     fun checkEligibilityToStartExtraRacingProcess(): Boolean {
         MessageLog.i(TAG, "\n[RACE] Now determining eligibility to start the extra racing process...")
 
+        // A scenario without the URA Finale (Grandmasters) has no optional races after turn 72, only its final race.
+        if (campaign.date.bIsFinaleSeason && !campaign.hasUraFinale) {
+            MessageLog.i(TAG, "[RACE] The final phase has no optional races. Skipping extra race check.")
+            campaign.decisionTracer.recordRaceEligibility(eligible = false, reason = "Final phase (turn ${campaign.date.day}) - no optional races")
+            return false
+        }
+
         // Don't bother looking for races on Junior Year Early July (Turn 13) since they only start showing up on Turn 14.
         if (campaign.date.day == 13) {
             MessageLog.i(TAG, "[RACE] Junior Year Early July (Turn 13) detected. No races available until Turn 14. Skipping extra race check.")
@@ -2040,7 +2047,7 @@ class Racing(private val game: Game, private val campaign: Campaign) {
         }
 
         // For Finale races, manually set the grade and fans.
-        if (campaign.date.bIsFinaleSeason && (campaign.date.day == 73 || campaign.date.day == 74 || campaign.date.day == 75)) {
+        if (campaign.checkFinals() && (campaign.date.day == 73 || campaign.date.day == 74 || campaign.date.day == 75)) {
             lastRaceGrade = RaceGrade.FINALE
             lastRaceFans = if (campaign.date.day == 75) 30000 else 10000
             // Distance is unknown for Finale races; per-distance strategy will fall back to blanket.

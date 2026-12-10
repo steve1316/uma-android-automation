@@ -24,6 +24,13 @@ class DecisionTracerStatusTest {
     }
 
     @Test
+    fun labelsGrandmastersFinalTurns() {
+        assertEquals("Final 3/6", DecisionTracer.statusLabelFor(75, finalTurns = 6, finalLabel = "Final"))
+        assertEquals("Final 6/6", DecisionTracer.statusLabelFor(78, finalTurns = 6, finalLabel = "Final"))
+        assertEquals("Turn 72/72", DecisionTracer.statusLabelFor(72, finalTurns = 6, finalLabel = "Final"))
+    }
+
+    @Test
     fun pushesTheTurnToTheStatus() {
         DecisionTracer.pushProgress(59)
         val snapshot = BotStatus.snapshot()

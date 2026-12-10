@@ -194,18 +194,23 @@ class DecisionTracer {
         /**
          * Builds the overlay's progress label for a turn.
          *
-         * @param day The turn number, 1 to 72, or 73 to 75 in the Finale.
-         * @return A label such as "Turn 34/72" or "Finale 2/3".
+         * @param day The turn number, 1 to 72, or a final-phase turn after that.
+         * @param finalTurns How many turns follow turn 72: 3 for the URA Finale, 6 for Grandmasters.
+         * @param finalLabel The label for the turns after turn 72: "Finale", or "Final" for Grandmasters.
+         * @return A label such as "Turn 34/72", "Finale 2/3" or "Final 3/6".
          */
-        fun statusLabelFor(day: Int): String = if (day > CAREER_TURNS) "Finale ${(day - CAREER_TURNS).coerceAtMost(FINALE_TURNS)}/$FINALE_TURNS" else "Turn $day/$CAREER_TURNS"
+        fun statusLabelFor(day: Int, finalTurns: Int = FINALE_TURNS, finalLabel: String = "Finale"): String =
+            if (day > CAREER_TURNS) "$finalLabel ${(day - CAREER_TURNS).coerceAtMost(finalTurns)}/$finalTurns" else "Turn $day/$CAREER_TURNS"
 
         /**
          * Shows a turn on the overlay and in the notification.
          *
-         * @param day The turn number, 1 to 72, or 73 to 75 in the Finale.
+         * @param day The turn number, 1 to 72, or a final-phase turn after that.
+         * @param finalTurns How many turns follow turn 72, from the campaign.
+         * @param finalLabel The label for the turns after turn 72, from the campaign.
          */
-        fun pushProgress(day: Int) {
-            BotStatus.setProgress(day, CAREER_TURNS, statusLabelFor(day))
+        fun pushProgress(day: Int, finalTurns: Int = FINALE_TURNS, finalLabel: String = "Finale") {
+            BotStatus.setProgress(day, CAREER_TURNS, statusLabelFor(day, finalTurns, finalLabel))
         }
 
         /**
@@ -238,6 +243,8 @@ class DecisionTracer {
      * @param inventorySnapshot Decision-relevant inventory grouped by category label -> item-name -> count. Both maps preserve insertion order (use `LinkedHashMap`). Pass an empty map when the campaign has no inventory concept.
      * @param settings Settings values that drive decisions this turn.
      * @param extraState Optional map of campaign-specific state values (e.g. Trackblazer's `consecutiveRaceCount`) that the base trainee snapshot does not carry.
+     * @param finalTurns How many turns follow turn 72, for the overlay's progress label.
+     * @param finalLabel The overlay's label for the turns after turn 72.
      */
     fun startTurn(
         date: GameDate,
@@ -245,6 +252,8 @@ class DecisionTracer {
         inventorySnapshot: Map<String, Map<String, Int>> = emptyMap(),
         settings: SettingsSnapshot = SettingsSnapshot(),
         extraState: Map<String, String> = emptyMap(),
+        finalTurns: Int = FINALE_TURNS,
+        finalLabel: String = "Finale",
     ) {
         turnLabel = formatTurnLabel(date)
         turnDate = date
@@ -261,7 +270,7 @@ class DecisionTracer {
         hasEmitted = false
 
         // Show the new turn on the overlay and in the notification.
-        pushProgress(date.day)
+        pushProgress(date.day, finalTurns, finalLabel)
     }
 
     /**
