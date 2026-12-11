@@ -100,6 +100,11 @@ const scenarios = [
         label: "Grand Live",
         disabled: false,
     },
+    {
+        value: "Grandmasters",
+        label: "Grandmasters",
+        disabled: false,
+    },
 ]
 
 /**

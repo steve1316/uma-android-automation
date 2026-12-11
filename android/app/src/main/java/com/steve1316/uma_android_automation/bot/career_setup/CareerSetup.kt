@@ -71,6 +71,7 @@ private val SCENARIO_KEYWORDS: Map<String, String> =
         "Unity Cup" to "unitycup",
         "Trackblazer" to "twinklestar",
         "Grand Live" to "grandconcert",
+        "Grandmasters" to "grandmasters",
     )
 
 /** The scenario description box on Scenario Select, from the Next button. */

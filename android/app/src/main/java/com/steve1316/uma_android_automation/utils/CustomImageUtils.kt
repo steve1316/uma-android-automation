@@ -419,9 +419,9 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
     /** Templates shrunk to half size in gray, by name, size and scale. */
     private val halfTemplates = ConcurrentHashMap<String, Mat>()
 
-    /** Unity Cup and Grand Live add an extra top-left box (spirit / concert countdown) that shifts the date banner and turns box, so their crops differ from the other scenarios.
-     * Lazy because this class is constructed before `game.scenario` is initialized, so an eager read would cache an empty scenario. */
-    private val scenarioHasCompactTopLeftBox: Boolean by lazy { game.scenario == "Unity Cup" || game.scenario == "Grand Live" }
+    /** Unity Cup, Grand Live and Grandmasters add an extra top-left box (spirit / concert / year-end race countdown) that shifts the date banner and turns box, so their
+     * crops differ from the other scenarios. Lazy because this class is constructed before `game.scenario` is initialized, so an eager read would cache an empty scenario. */
+    private val scenarioHasCompactTopLeftBox: Boolean by lazy { game.scenario == "Unity Cup" || game.scenario == "Grand Live" || game.scenario == "Grandmasters" }
 
     /**
      * The last good read of each Main screen number and the crop it came from.
@@ -1219,6 +1219,13 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
                     "Grand Live" -> {
                         listOf(
                             Triple("stat_support_light_hello", "Light Hello", false),
+                            Triple("stat_support_etsuko_otonashi", "Etsuko Otonashi", false),
+                            Triple("stat_support_yayoi_akikawa", "Yayoi Akikawa", false),
+                        )
+                    }
+
+                    "Grandmasters" -> {
+                        listOf(
                             Triple("stat_support_etsuko_otonashi", "Etsuko Otonashi", false),
                             Triple("stat_support_yayoi_akikawa", "Yayoi Akikawa", false),
                         )

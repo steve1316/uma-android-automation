@@ -32,6 +32,9 @@ object RunAnalytics {
     /** Default trainable career length in turns, used as the viewer's progress denominator. */
     private const val DEFAULT_TOTAL_TURNS: Int = 72
 
+    /** Grandmasters career length in turns: 72, then five training turns and the Grandmasters race on turn 78. */
+    private const val GRANDMASTERS_TOTAL_TURNS: Int = 78
+
     /** Subdirectory and filename of the persisted snapshot that survives a pause/restart. */
     private const val PERSIST_SUBDIR: String = "analytics"
     private const val PERSIST_FILE: String = "current_run.json"
@@ -549,7 +552,7 @@ object RunAnalytics {
             .put("scenario", scenarioName)
             .put("currentTurn", currentTurn)
             .put("currentDate", currentDate)
-            .put("totalTurns", DEFAULT_TOTAL_TURNS)
+            .put("totalTurns", if (scenarioName == "Grandmasters") GRANDMASTERS_TOTAL_TURNS else DEFAULT_TOTAL_TURNS)
             .put("trainee", traineeJson ?: JSONObject())
             .put("perTurn", buildPerTurnArray())
             .put("races", buildRacesArray())
