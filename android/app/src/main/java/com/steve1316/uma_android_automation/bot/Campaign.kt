@@ -2268,6 +2268,14 @@ abstract class Campaign(game: Game) : Task(game) {
     open fun onScheduledRacePrepScreen() {}
 
     /**
+     * Picks the option of a scenario event that the event database does not know, such as a Grandmasters goddess choice.
+     *
+     * @param rawTitle The event title as OCR read it.
+     * @return The 0-based option to pick, or null to leave the event to the standard handling.
+     */
+    open fun pickScenarioEventOption(rawTitle: String): Int? = null
+
+    /**
      * Handles the fallback logic when racing fails.
      *
      * This includes checking for mandatory race detection and falling back to training.

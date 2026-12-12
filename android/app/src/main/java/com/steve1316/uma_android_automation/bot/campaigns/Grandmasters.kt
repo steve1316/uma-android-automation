@@ -365,6 +365,14 @@ class Grandmasters(game: Game) : Campaign(game) {
         return super.handleRaceEvents(isScheduledRace)
     }
 
+    override fun pickScenarioEventOption(rawTitle: String): Int? =
+        when {
+            // The tree read before the event can miss the fragment the turn's action just added. A wasted pick only loses a small stat gain.
+            rawTitle.contains("Change of Pace", ignoreCase = true) -> GrandmastersTreePolicy.changeOfPaceOption(treeStateFor(lastSlots, isRaceDay = false))
+            rawTitle.contains("Those Who Ran Before", ignoreCase = true) -> GrandmastersTreePolicy.thoseWhoRanBeforeOption(levels ?: InsightLevels(0, 0, 0))
+            else -> null
+        }
+
     override fun handleDialogs(dialog: DialogInterface?, args: Map<String, Any>): DialogHandlerResult {
         val result: DialogHandlerResult = super.handleDialogs(dialog, args)
         if (result !is DialogHandlerResult.Unhandled) return result
