@@ -2674,6 +2674,13 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
     open fun getExtraLogFields(training: TrainingOption): List<String> = emptyList()
 
     /**
+     * Runs a scenario side-action once the facilities are read, before the pick.
+     *
+     * @return True when the action changed the Training screen, so the facilities must be read again.
+     */
+    open fun onTrainingsAnalyzed(): Boolean = false
+
+    /**
      * Returns the per-mode key factors for the selection explanation. The dispatch is exhaustive so every scoring mode has explanation logic that matches
      * the scorer that produced the score. Override only to add scenario-specific factors on top of the base per-mode set.
      *
@@ -3118,6 +3125,10 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             game.wait(0.5)
             // Acquire the percentages and stat gains for each training.
             analyzeTrainings()
+            // A scenario side-action can change the screen (Grandmasters absorbing a Divine Wisdom), so the facilities are read again.
+            if (hintTrainingExecuted == null && onTrainingsAnalyzed()) {
+                analyzeTrainings()
+            }
             val hintStat = hintTrainingExecuted
             trainingSelected =
                 when {
