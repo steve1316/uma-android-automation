@@ -3,6 +3,10 @@
         "favorites": ["30052", "30028", "30101", "30107"],
         "types": ["Speed", "Wit"]
     },
+    "Grandmasters": {
+        "favorites": ["30137", "30028", "30101"],
+        "types": ["Speed", "Wit"]
+    },
     "Trackblazer": {
         "favorites": ["30028", "30078", "30097", "30054"],
         "types": ["Speed", "Wit"]

@@ -104,6 +104,9 @@ object NameMatching {
 
 /** Matches text read off the screen against the Career Setup catalogs. */
 object CareerCatalog {
+    /** Scenarios whose smart pick hunts a scenario link card, with the fewest list refreshes it gets. Grandmasters leads with Progenitors and Guides. */
+    private val LINK_CARD_REFRESHES = mapOf("Grandmasters" to 10)
+
     /**
      * Finds the card shown on screen, such as the outfit on Trainee Select or a Borrow Card row.
      *
@@ -123,6 +126,17 @@ object CareerCatalog {
      * @returns The wanted type the deck holds the fewest of, or null if the scenario lists no types.
      */
     fun deckGapType(wantedTypes: List<String>, deckCounts: Map<String, Int>): String? = wantedTypes.minByOrNull { deckCounts[it] ?: 0 }
+
+    /**
+     * Picks how many times the Borrow Card list may be refreshed while looking for a wanted card.
+     *
+     * @param scenario The scenario being started, from the Career Setup settings.
+     * @param friendCard The friend card chosen in settings, or empty for the smart pick.
+     * @param setting The `friendMaxRefreshes` setting.
+     * @returns The setting, raised for a smart pick in a scenario that hunts its link card.
+     */
+    fun friendRefreshes(scenario: String, friendCard: String, setting: Int): Int =
+        if (friendCard.isEmpty()) maxOf(setting, LINK_CARD_REFRESHES[scenario] ?: 0) else setting
 
     /** The order of the game's Name sort: plain alphabetical by character name, ignoring case. */
     val gameNameOrder: Comparator<String> = Comparator { a, b -> a.lowercase().compareTo(b.lowercase()) }

@@ -62,6 +62,15 @@ class CareerCatalogTest {
     }
 
     @Test
+    @DisplayName("Grandmasters refreshes at least 10 times for its scenario link card, other scenarios keep the setting")
+    fun testFriendRefreshes() {
+        assertEquals(10, CareerCatalog.friendRefreshes("Grandmasters", "", 3), "smart pick hunts the link card")
+        assertEquals(15, CareerCatalog.friendRefreshes("Grandmasters", "", 15), "a higher setting is kept")
+        assertEquals(3, CareerCatalog.friendRefreshes("Grandmasters", "30028", 3), "a chosen card uses the setting")
+        assertEquals(3, CareerCatalog.friendRefreshes("Unity Cup", "", 3), "other scenarios use the setting")
+    }
+
+    @Test
     @DisplayName("Names compare in the same order as the game's Name sort")
     fun testGameNameOrder() {
         // Read off the device with the Name sort set to descending.
