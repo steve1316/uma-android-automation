@@ -1,15 +1,19 @@
 package com.steve1316.uma_android_automation.bot.campaigns
 
 import android.graphics.Bitmap
+import com.steve1316.automation_library.utils.BotHold
 import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.uma_android_automation.bot.Campaign
 import com.steve1316.uma_android_automation.bot.DialogHandlerResult
 import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.components.ButtonClose
 import com.steve1316.uma_android_automation.components.ButtonGrandmastersAbsorb
+import com.steve1316.uma_android_automation.components.ButtonGrandmastersFinalRace
 import com.steve1316.uma_android_automation.components.ButtonGrandmastersRecreation
 import com.steve1316.uma_android_automation.components.ButtonGrandmastersTree
 import com.steve1316.uma_android_automation.components.ButtonGrandmastersTreeTraining
+import com.steve1316.uma_android_automation.components.ButtonGrandmastersYearEndRace
+import com.steve1316.uma_android_automation.components.ButtonRace
 import com.steve1316.uma_android_automation.components.ButtonRaceDayMini
 import com.steve1316.uma_android_automation.components.ButtonRaces
 import com.steve1316.uma_android_automation.components.ButtonRacesMini
@@ -43,6 +47,19 @@ private const val ADVANCE_TAP_X = 540.0
 /** Baseline y of the absorb banner's text box. */
 private const val ADVANCE_TAP_Y = 1500
 
+// //////////////////////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////////////////////////
+// Helpers
+
+/**
+ * Decides how a lost race is treated. A lost year-end race (GUR, WBC or SWBC) only awards fewer facility points, so it neither ends the
+ * career nor is worth a retry.
+ *
+ * @param inYearEndRace Whether the lost race is a year-end race.
+ * @return Whether the loss can end the career, then whether the standard retry rules apply.
+ */
+internal fun yearEndRaceOutcome(inYearEndRace: Boolean): Pair<Boolean, Boolean> = if (inYearEndRace) false to false else true to true
+
 /**
  * Handles the Grandmasters (Legacies Immortal) scenario: Insight Fragments, the Insight Tree and its Divine Wisdom, the three
  * year-end races, and the five-turn final phase that ends in the Grandmasters race.
@@ -59,8 +76,10 @@ class Grandmasters(game: Game) : Campaign(game) {
     override val racesButton: ComponentInterface
         get() = if (date.isSummer()) ButtonRaces else ButtonRacesMini
 
-    // The race-day bottom row is Skills / Race / Tree, so the Race button is smaller than the standard race-day template.
-    override val raceDayButton: ComponentInterface = ButtonRaceDayMini
+    // The race-day bottom row is Skills / Race / Tree, so the Race button is smaller than the standard race-day template. The final race day
+    // has its own wide button. The year-end race days are entered by `enterYearEndRace` instead.
+    override val raceDayButton: ComponentInterface
+        get() = if (date.day >= preFinalsDay) ButtonGrandmastersFinalRace else ButtonRaceDayMini
 
     // There is no URA Finale. Turns 73-77 are ordinary training turns and turn 78 is the Grandmasters race.
     override val hasUraFinale: Boolean = false
@@ -87,6 +106,9 @@ class Grandmasters(game: Game) : Campaign(game) {
 
     /** Whether `ensureLevelsRead` already tried the tree, so a level OCR that keeps failing does not reopen it every turn. */
     private var bLevelsReadTried: Boolean = false
+
+    /** Whether the race being run is a year-end race. Set when its button is tapped and cleared on the next main screen. */
+    var inYearEndRace: Boolean = false
 
     /** Whether `absorbWisdom` is running, so a stray absorb confirmation outside it is closed instead of confirmed. */
     private var bAbsorbing: Boolean = false
@@ -284,9 +306,49 @@ class Grandmasters(game: Game) : Campaign(game) {
 
     // //////////////////////////////////////////////////////////////////////////////////////////////////
     // //////////////////////////////////////////////////////////////////////////////////////////////////
+    // Year-end races
+
+    /**
+     * Enters the year-end race from its race-day home. Its button opens the race's details without the race list, so the standard race-day
+     * flow does not fit. The main loop's racing-screen check runs the prep screen that follows.
+     *
+     * @return True if the race's details were confirmed.
+     */
+    private fun enterYearEndRace(): Boolean {
+        MessageLog.i(TAG, "[GRANDMASTERS] Entering the year-end race. A loss only costs facility points, so it is never retried.")
+        inYearEndRace = true
+        // The race button and the details' Race button must land together, so a pause waits until both are done.
+        val bConfirmed: Boolean =
+            BotHold.deferPause {
+                ButtonGrandmastersYearEndRace.click(game.imageUtils, tries = 3)
+                game.wait(1.0)
+                ButtonRace.click(game.imageUtils, tries = 10)
+            }
+        if (!bConfirmed) {
+            MessageLog.w(TAG, "[WARN] enterYearEndRace:: Could not confirm the year-end race's details.")
+            return false
+        }
+        game.wait(2.0)
+        game.waitForLoading()
+        return true
+    }
+
+    override fun isRaceLossCareerEnding(): Boolean = yearEndRaceOutcome(inYearEndRace).first
+
+    override fun shouldRetryRace(dialog: DialogInterface, args: Map<String, Any>): Boolean {
+        if (!yearEndRaceOutcome(inYearEndRace).second) {
+            MessageLog.i(TAG, "[GRANDMASTERS] Lost the year-end race. It only costs facility points, so it is not retried.")
+            return false
+        }
+        return super.shouldRetryRace(dialog, args)
+    }
+
+    // //////////////////////////////////////////////////////////////////////////////////////////////////
+    // //////////////////////////////////////////////////////////////////////////////////////////////////
     // Scenario routing
 
     override fun onMainScreenEntry() {
+        inYearEndRace = false
         super.onMainScreenEntry()
         ensureLevelsRead()
         considerAbsorbing(game.imageUtils.getSourceBitmap(), isRaceDay = false)
@@ -295,6 +357,10 @@ class Grandmasters(game: Game) : Campaign(game) {
     override fun handleRaceEvents(isScheduledRace: Boolean): Boolean {
         // A career race-day home skips the main-screen hook, so a ready Wisdom is weighed here before racing. Race days drop no fragments either way.
         val bitmap = game.imageUtils.getSourceBitmap()
+        // The year-end race-day home follows the day's career race, which already had its chance to absorb.
+        if (ButtonGrandmastersYearEndRace.check(game.imageUtils, sourceBitmap = bitmap)) return enterYearEndRace()
+        // The final race-day home has no Training button, so the main-screen checks that run the pre-finals skill plan never see it.
+        if (date.day >= preFinalsDay && runPreFinalsPlanIfDue() == false) return false
         if (IconRaceDayRibbon.check(game.imageUtils, sourceBitmap = bitmap)) considerAbsorbing(bitmap, isRaceDay = true)
         return super.handleRaceEvents(isScheduledRace)
     }
