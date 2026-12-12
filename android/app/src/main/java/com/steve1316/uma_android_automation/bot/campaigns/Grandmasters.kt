@@ -1,12 +1,47 @@
 package com.steve1316.uma_android_automation.bot.campaigns
 
+import android.graphics.Bitmap
+import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.uma_android_automation.bot.Campaign
+import com.steve1316.uma_android_automation.bot.DialogHandlerResult
 import com.steve1316.uma_android_automation.bot.Game
+import com.steve1316.uma_android_automation.components.ButtonClose
+import com.steve1316.uma_android_automation.components.ButtonGrandmastersAbsorb
 import com.steve1316.uma_android_automation.components.ButtonGrandmastersRecreation
+import com.steve1316.uma_android_automation.components.ButtonGrandmastersTree
+import com.steve1316.uma_android_automation.components.ButtonGrandmastersTreeTraining
 import com.steve1316.uma_android_automation.components.ButtonRaceDayMini
 import com.steve1316.uma_android_automation.components.ButtonRaces
 import com.steve1316.uma_android_automation.components.ButtonRacesMini
 import com.steve1316.uma_android_automation.components.ComponentInterface
+import com.steve1316.uma_android_automation.components.DialogGrandmastersAbsorbConfirmation
+import com.steve1316.uma_android_automation.components.DialogGrandmastersInsightTree
+import com.steve1316.uma_android_automation.components.DialogGrandmastersWisdomAcquired
+import com.steve1316.uma_android_automation.components.DialogInterface
+import com.steve1316.uma_android_automation.components.DialogUtils
+import com.steve1316.uma_android_automation.components.IconRaceDayRibbon
+import com.steve1316.uma_android_automation.components.LabelGrandmastersWisdomAcquired
+import com.steve1316.uma_android_automation.components.LabelGrandmastersWisdomReady
+import com.steve1316.uma_android_automation.utils.Anchor
+import com.steve1316.uma_android_automation.utils.Goddess
+import com.steve1316.uma_android_automation.utils.InsightFragmentReader
+import com.steve1316.uma_android_automation.utils.ScreenLayout
+
+// //////////////////////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////////////////////////
+// Constants
+
+/** Taps that advance the "Divine Insight Lvl +1" banner and its text box before the Insight Tree dialog returns. */
+private const val MAX_ABSORB_ADVANCE_TAPS = 10
+
+/** Tries to see a dialog after tapping the button that opens it. */
+private const val DIALOG_WAIT_TRIES = 5
+
+/** Baseline point tapped to advance the absorb banner: the text box under it. */
+private const val ADVANCE_TAP_X = 540.0
+
+/** Baseline y of the absorb banner's text box. */
+private const val ADVANCE_TAP_Y = 1500
 
 /**
  * Handles the Grandmasters (Legacies Immortal) scenario: Insight Fragments, the Insight Tree and its Divine Wisdom, the three
@@ -40,4 +75,252 @@ class Grandmasters(game: Game) : Campaign(game) {
     override val finalPhaseTurns: Int = 6
 
     override val finalPhaseLabel: String = "Final"
+
+    /** The three Insight Levels, read from the Insight Tree once per run and bumped on each absorb. Null until read. */
+    var levels: InsightLevels? = null
+
+    /** The first turn the bot saw a Divine Wisdom ready, cleared on absorb. Counts how long a full tree has waited. */
+    var treeFullSinceDay: Int? = null
+
+    /** The tree's slots as last read on the home or Training screen. Event screens hide the Fragments panel, so event picks use these. */
+    var lastSlots: List<Goddess?> = List(8) { null }
+
+    /** Whether `ensureLevelsRead` already tried the tree, so a level OCR that keeps failing does not reopen it every turn. */
+    private var bLevelsReadTried: Boolean = false
+
+    /** Whether `absorbWisdom` is running, so a stray absorb confirmation outside it is closed instead of confirmed. */
+    private var bAbsorbing: Boolean = false
+
+    // //////////////////////////////////////////////////////////////////////////////////////////////////
+    // //////////////////////////////////////////////////////////////////////////////////////////////////
+    // Insight Tree
+
+    /**
+     * Reads everything the tree policy needs off a screen that shows the Fragments panel.
+     *
+     * @param bitmap A home, race-day home or Training screenshot.
+     * @param isRaceDay Whether this is a career race day, when no fragments drop either way.
+     * @return The current tree state. Unread levels count as 0.
+     */
+    fun readTreeState(bitmap: Bitmap, isRaceDay: Boolean = false): TreeState {
+        lastSlots = InsightFragmentReader.readSlots(bitmap)
+        return treeStateFor(lastSlots, isRaceDay)
+    }
+
+    /**
+     * Builds the tree state from slots already read.
+     *
+     * @param slots Slots 1 to 8, from `InsightFragmentReader.readSlots`.
+     * @param isRaceDay Whether this is a career race day, when no fragments drop either way.
+     * @return The current tree state. Unread levels count as 0.
+     */
+    fun treeStateFor(slots: List<Goddess?>, isRaceDay: Boolean): TreeState {
+        val day = date.day
+        return TreeState(
+            day = day,
+            slots = slots,
+            levels = levels ?: InsightLevels(0, 0, 0),
+            energy = trainee.energy,
+            isRaceDay = isRaceDay,
+            turnsHeld = treeFullSinceDay?.let { day - it } ?: 0,
+        )
+    }
+
+    /**
+     * Opens the Insight Tree, absorbs its Divine Wisdom if the Absorb button is enabled, and closes the tree again. Levels are re-read from the
+     * tree first, then bumped for the absorbed goddess.
+     *
+     * @param wisdom The Wisdom's colour, from `GrandmastersTreePolicy.wisdomColour`, or null when unknown. Unknown makes the next turn re-read the levels.
+     * @param fromTraining Whether the tree is opened from the Training screen's Tree pill instead of the home Tree button.
+     * @return True if the Wisdom was absorbed.
+     */
+    fun absorbWisdom(wisdom: Goddess?, fromTraining: Boolean = false): Boolean {
+        val treeBitmap = openInsightTree(fromTraining) ?: return false
+        readLevels(treeBitmap)?.let { levels = it }
+
+        if (ButtonGrandmastersAbsorb.checkDisabled(game.imageUtils, treeBitmap) != false) {
+            MessageLog.w(TAG, "[GRANDMASTERS] The Absorb button is not enabled, so there is no Divine Wisdom to absorb.")
+            DialogGrandmastersInsightTree.close(game.imageUtils)
+            game.wait(1.0)
+            return false
+        }
+
+        bAbsorbing = true
+        try {
+            ButtonGrandmastersAbsorb.click(game.imageUtils, sourceBitmap = treeBitmap)
+            game.wait(1.0)
+            if (awaitDialog(DialogGrandmastersAbsorbConfirmation) == null) {
+                MessageLog.w(TAG, "[GRANDMASTERS] The absorb confirmation never appeared. Closing the Insight Tree.")
+                closeInsightTreeAfterAbsorb()
+                return false
+            }
+            DialogGrandmastersAbsorbConfirmation.ok(game.imageUtils)
+            game.wait(2.0)
+            closeInsightTreeAfterAbsorb()
+        } finally {
+            bAbsorbing = false
+        }
+
+        val before = levels
+        levels = if (wisdom != null) levels?.bumped(wisdom) else null
+        if (levels == null) bLevelsReadTried = false
+        treeFullSinceDay = null
+        MessageLog.i(TAG, "[GRANDMASTERS] Absorbed the ${wisdom ?: "unknown-colour"} Divine Wisdom on turn ${date.day}. Insight Levels $before -> ${levels ?: "re-read next turn"}.")
+        if (!fromTraining) trainee.updateEnergy(game.imageUtils)
+        return true
+    }
+
+    /**
+     * Decides whether to absorb a ready Divine Wisdom now, and absorbs it if so. Does nothing unless the screen shows the Wisdom Ready badge.
+     *
+     * @param bitmap The current home or race-day home screenshot.
+     * @param isRaceDay Whether this is a career race day.
+     * @param point Where the decision is made.
+     * @param bestSupports Supports on the best facility, for a decision on the Training screen.
+     * @return True if the Wisdom was absorbed.
+     */
+    fun considerAbsorbing(bitmap: Bitmap, isRaceDay: Boolean, point: AbsorbPoint = AbsorbPoint.HOME, bestSupports: Int = 0): Boolean {
+        if (!LabelGrandmastersWisdomReady.check(game.imageUtils, sourceBitmap = bitmap)) return false
+        if (treeFullSinceDay == null) treeFullSinceDay = date.day
+
+        val state = readTreeState(bitmap, isRaceDay)
+        val wisdom = GrandmastersTreePolicy.wisdomColour(state.slots)
+        val absorb = GrandmastersTreePolicy.shouldAbsorb(state, wisdom, point, bestSupports)
+        MessageLog.i(
+            TAG,
+            "[GRANDMASTERS] Divine Wisdom ready (${wisdom ?: "unknown colour"}, held ${state.turnsHeld} turn(s), energy ${state.energy}, levels ${state.levels}): " +
+                if (absorb) "absorbing now." else "holding.",
+        )
+        return absorb && absorbWisdom(wisdom, fromTraining = point == AbsorbPoint.TRAINING)
+    }
+
+    /**
+     * Opens the Insight Tree dialog from the home Tree button or the Training screen's Tree pill.
+     *
+     * @param fromTraining Whether to use the Training screen's Tree pill.
+     * @return A screenshot of the open Insight Tree, or null if it did not open.
+     */
+    private fun openInsightTree(fromTraining: Boolean): Bitmap? {
+        val treeButton = if (fromTraining) ButtonGrandmastersTreeTraining else ButtonGrandmastersTree
+        if (!treeButton.click(game.imageUtils, tries = 3)) {
+            MessageLog.w(TAG, "[GRANDMASTERS] Could not find the Insight Tree button.")
+            return null
+        }
+        game.wait(1.0)
+        val bitmap = awaitDialog(DialogGrandmastersInsightTree)
+        if (bitmap == null) MessageLog.w(TAG, "[GRANDMASTERS] The Insight Tree dialog did not open.")
+        return bitmap
+    }
+
+    /**
+     * Waits for a dialog to show.
+     *
+     * @param dialog The dialog to wait for.
+     * @return A screenshot showing the dialog, or null if it never showed.
+     */
+    private fun awaitDialog(dialog: DialogInterface): Bitmap? {
+        for (attempt in 0 until DIALOG_WAIT_TRIES) {
+            val bitmap = game.imageUtils.getSourceBitmap()
+            if (DialogUtils.getDialogOrNull(game.imageUtils, bitmap)?.name == dialog.name) return bitmap
+            game.wait(0.5)
+        }
+        return null
+    }
+
+    /** Taps through the absorb banner until the Insight Tree dialog is back, then closes it. */
+    private fun closeInsightTreeAfterAbsorb() {
+        for (attempt in 0 until MAX_ABSORB_ADVANCE_TAPS) {
+            val dialog = DialogUtils.getDialogOrNull(game.imageUtils)
+            if (dialog?.name == DialogGrandmastersInsightTree.name) {
+                dialog.close(game.imageUtils)
+                game.wait(1.0)
+                return
+            }
+            game.tap(game.imageUtils.relX(0.0, ADVANCE_TAP_X.toInt()).toDouble(), game.imageUtils.relY(ADVANCE_TAP_Y, Anchor.CENTER).toDouble(), ignoreWaiting = true)
+            game.wait(1.0)
+        }
+        MessageLog.w(TAG, "[GRANDMASTERS] The Insight Tree did not come back after the absorb banner.")
+    }
+
+    /**
+     * Reads the three Insight Levels off an open Insight Tree.
+     *
+     * @param treeBitmap A screenshot of the open Insight Tree.
+     * @return The levels, with an unreadable one counted as 0, or null when none could be read.
+     */
+    private fun readLevels(treeBitmap: Bitmap): InsightLevels? {
+        val read =
+            InsightFragmentReader.LEVEL_REGIONS.mapValues { (goddess, baseline) ->
+                val region = ScreenLayout.region(baseline, Anchor.CENTER)
+                val text =
+                    game.imageUtils.performOCROnRegion(
+                        treeBitmap,
+                        game.imageUtils.relX(0.0, region[0]),
+                        game.imageUtils.relHeight(region[1]),
+                        game.imageUtils.relWidth(region[2]),
+                        game.imageUtils.relHeight(region[3]),
+                        useThreshold = false,
+                        scale = 1.5,
+                        ocrEngine = "mlkit",
+                        debugName = "grandmasters_level_${goddess.name.lowercase()}",
+                    )
+                InsightFragmentReader.parseInsightLevel(text.trim()).also { if (it == null) MessageLog.w(TAG, "[GRANDMASTERS] Could not read the $goddess Insight Level from \"$text\".") }
+            }
+        if (read.values.all { it == null }) return null
+        return InsightLevels(blue = read[Goddess.BLUE] ?: 0, red = read[Goddess.RED] ?: 0, yellow = read[Goddess.YELLOW] ?: 0).also {
+            MessageLog.i(TAG, "[GRANDMASTERS] Insight Levels read from the tree: $it.")
+        }
+    }
+
+    /** Opens the Insight Tree once to read the levels, for a run started mid-career or after an absorb of unknown colour. */
+    private fun ensureLevelsRead() {
+        if (levels != null || bLevelsReadTried) return
+        bLevelsReadTried = true
+        val treeBitmap = openInsightTree(fromTraining = false) ?: return
+        levels = readLevels(treeBitmap)
+        DialogGrandmastersInsightTree.close(game.imageUtils)
+        game.wait(1.0)
+    }
+
+    // //////////////////////////////////////////////////////////////////////////////////////////////////
+    // //////////////////////////////////////////////////////////////////////////////////////////////////
+    // Scenario routing
+
+    override fun onMainScreenEntry() {
+        super.onMainScreenEntry()
+        ensureLevelsRead()
+        considerAbsorbing(game.imageUtils.getSourceBitmap(), isRaceDay = false)
+    }
+
+    override fun handleRaceEvents(isScheduledRace: Boolean): Boolean {
+        // A career race-day home skips the main-screen hook, so a ready Wisdom is weighed here before racing. Race days drop no fragments either way.
+        val bitmap = game.imageUtils.getSourceBitmap()
+        if (IconRaceDayRibbon.check(game.imageUtils, sourceBitmap = bitmap)) considerAbsorbing(bitmap, isRaceDay = true)
+        return super.handleRaceEvents(isScheduledRace)
+    }
+
+    override fun handleDialogs(dialog: DialogInterface?, args: Map<String, Any>): DialogHandlerResult {
+        val result: DialogHandlerResult = super.handleDialogs(dialog, args)
+        if (result !is DialogHandlerResult.Unhandled) return result
+
+        when (result.dialog.name) {
+            // The turn-start popup only offers to open the tree. Whether to absorb is the policy's call on the main screen.
+            DialogGrandmastersWisdomAcquired.name, DialogGrandmastersInsightTree.name -> result.dialog.close(game.imageUtils)
+            DialogGrandmastersAbsorbConfirmation.name -> if (bAbsorbing) result.dialog.ok(game.imageUtils) else result.dialog.close(game.imageUtils)
+            else -> return result
+        }
+        game.wait(1.0)
+        return DialogHandlerResult.Handled(result.dialog)
+    }
+
+    override fun checkCampaignSpecificConditions(): Boolean {
+        // The "Wisdom Acquired!" title is artwork, so its OCR can miss. Close the popup off its label when the dialog handler could not.
+        val bitmap = game.imageUtils.getSourceBitmap()
+        if (LabelGrandmastersWisdomAcquired.check(game.imageUtils, sourceBitmap = bitmap) && ButtonClose.click(game.imageUtils, sourceBitmap = bitmap)) {
+            MessageLog.i(TAG, "[GRANDMASTERS] Closed the Wisdom Acquired popup. The absorb is decided on the main screen.")
+            game.wait(1.0)
+            return true
+        }
+        return false
+    }
 }
