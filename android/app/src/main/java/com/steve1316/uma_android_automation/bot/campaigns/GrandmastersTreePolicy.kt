@@ -244,20 +244,29 @@ object GrandmastersTreePolicy {
      */
     fun changeOfPaceOption(state: TreeState): Int {
         if (state.slots.none { it == null }) return 0
-        return when (targetGoddess(state)) {
-            Goddess.RED -> 0
-            Goddess.BLUE -> 1
-            Goddess.YELLOW -> 2
-        }
+        return optionOf(targetGoddess(state))
     }
 
     /**
-     * Picks the goddess for "Those Who Ran Before": the highest Insight Level, ties blue > red > yellow. Options are 1 blue, 2 red, 3 yellow.
+     * Picks the goddess for "Those Who Ran Before": the highest Insight Level, ties blue > red > yellow. Options are 1 red, 2 blue, 3 yellow.
      *
      * @param levels The three Insight Levels.
      * @return The 0-based option index.
      */
-    fun thoseWhoRanBeforeOption(levels: InsightLevels): Int = STRENGTH_ORDER.indexOf(STRENGTH_ORDER.maxBy { levels.of(it) })
+    fun thoseWhoRanBeforeOption(levels: InsightLevels): Int = optionOf(STRENGTH_ORDER.maxBy { levels.of(it) })
+
+    /**
+     * Gives a goddess's place in the scenario events' option lists, which always run Darley Arabian, Godolphin Barb, Byerley Turk.
+     *
+     * @param goddess The goddess to pick.
+     * @return The 0-based option index.
+     */
+    private fun optionOf(goddess: Goddess): Int =
+        when (goddess) {
+            Goddess.RED -> 0
+            Goddess.BLUE -> 1
+            Goddess.YELLOW -> 2
+        }
 
     /**
      * Picks the strongest goddess still below level 5, ties blue > red > yellow.

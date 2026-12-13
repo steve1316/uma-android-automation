@@ -256,10 +256,11 @@ class GrandmastersTreePolicyTest {
 
         @Test
         fun `Those Who Ran Before picks the highest level, ties blue then red then yellow`() {
-            assertEquals(0, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(5, 3, 3)))
-            assertEquals(1, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(3, 4, 3)))
+            // The options are listed Darley Arabian (red), Godolphin Barb (blue), Byerley Turk (yellow).
+            assertEquals(1, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(5, 3, 3)))
+            assertEquals(0, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(2, 4, 3)))
             assertEquals(2, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(3, 3, 4)))
-            assertEquals(0, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(3, 3, 3)))
+            assertEquals(1, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(3, 3, 3)))
         }
     }
 
