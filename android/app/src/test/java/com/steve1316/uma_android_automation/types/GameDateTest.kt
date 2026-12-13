@@ -567,6 +567,27 @@ class GameDateTest {
     }
 
     @Nested
+    @DisplayName("grandmastersFinalDayOrKeep()")
+    inner class GrandmastersFinalDayOrKeepTests {
+        @Test
+        fun `a good read wins`() {
+            assertEquals(76, GameDate.grandmastersFinalDayOrKeep("2 turn(s) left", previousDay = 74))
+        }
+
+        @Test
+        fun `an unreadable counter keeps a final-phase turn instead of going back to 73`() {
+            assertEquals(77, GameDate.grandmastersFinalDayOrKeep("l turn(s) left", previousDay = 77))
+            assertEquals(78, GameDate.grandmastersFinalDayOrKeep("", previousDay = 78))
+        }
+
+        @Test
+        fun `an unreadable counter right after turn 72 starts the final phase`() {
+            assertEquals(73, GameDate.grandmastersFinalDayOrKeep("", previousDay = 72))
+            assertEquals(73, GameDate.grandmastersFinalDayOrKeep("", previousDay = null))
+        }
+    }
+
+    @Nested
     @DisplayName("Grandmasters final phase date")
     inner class GrandmastersFinalPhaseTests {
         @Test

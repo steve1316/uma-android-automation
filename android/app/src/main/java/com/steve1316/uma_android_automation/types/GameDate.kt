@@ -216,7 +216,7 @@ class GameDate {
             // Special case for Finale season (Turns 73-75) and for date strings that indicate it is the Finale season.
             if (isFinaleString(dayString, scenario)) {
                 // Pass the cached day string to avoid redundant OCR operations.
-                val (finalsDay, _) = getFinalsDay(imageUtils = imageUtils, cachedDayString = dayString, scenario = scenario)
+                val (finalsDay, _) = getFinalsDay(imageUtils = imageUtils, cachedDayString = dayString, scenario = scenario, previousDay = previousDay)
                 if (finalsDay == null) {
                     MessageLog.w(TAG, "[WARN] fromDateString:: Could not determine day in finale season. Defaulting to first day of finale (Turn 73).")
                 }
@@ -344,6 +344,18 @@ class GameDate {
         }
 
         /**
+         * Works out the Grandmasters final-phase turn, keeping the last one when the counter cannot be read so a misread never moves the turn back.
+         *
+         * @param counterText The OCR text of the counter box.
+         * @param previousDay The turn the bot was on before this read, or null on the first read.
+         * @returns The turn, 73 to 78.
+         */
+        fun grandmastersFinalDayOrKeep(counterText: String, previousDay: Int?): Int {
+            parseGrandmastersFinalDay(counterText)?.let { return it }
+            return if (previousDay != null && previousDay in 73..GRANDMASTERS_FINAL_DAY) previousDay else 73
+        }
+
+        /**
          * Determines whether a specific day number falls within the Summer training dates.
          *
          * Summer takes place during July and August in the Classic and Senior years. (Turns 37-40 and 61-64).
@@ -374,9 +386,16 @@ class GameDate {
          * @param cachedDayString Optional cached day string to avoid redundant OCR.
          * @param isOnMainScreen If true, skip the check for the training/race button in OCR.
          * @param scenario The current scenario name for special handling.
+         * @param previousDay The turn the bot was on before this read, which a Grandmasters counter misread keeps. Null on the first read.
          * @return A Pair containing the detected day number (73-75, or 73-78 in Grandmasters) and the day string.
          */
-        fun getFinalsDay(imageUtils: CustomImageUtils, cachedDayString: String? = null, isOnMainScreen: Boolean = false, scenario: String? = null): Pair<Int?, String?> {
+        fun getFinalsDay(
+            imageUtils: CustomImageUtils,
+            cachedDayString: String? = null,
+            isOnMainScreen: Boolean = false,
+            scenario: String? = null,
+            previousDay: Int? = null,
+        ): Pair<Int?, String?> {
             // Get the day string first to check if we're in finals before doing expensive OCR operations.
             val dayString: String = cachedDayString ?: imageUtils.determineDayString(isOnMainScreen)
             if (dayString == null) {
@@ -392,11 +411,10 @@ class GameDate {
             // Grandmasters counts "N turn(s) left" down to the final race on turn 78 in its counter box.
             if (scenario == "Grandmasters") {
                 val counterText = imageUtils.determineTurnsRemainingText() ?: ""
-                val finalDay = parseGrandmastersFinalDay(counterText)
-                if (finalDay == null) {
-                    MessageLog.w(TAG, "[WARN] getFinalsDay:: Grandmasters counter read as \"$counterText\", which the box never shows. Defaulting to turn 73.")
-                    return Pair(73, dayString)
+                if (parseGrandmastersFinalDay(counterText) == null) {
+                    MessageLog.w(TAG, "[WARN] getFinalsDay:: Grandmasters counter read as \"$counterText\", which the box never shows. Keeping the last final-phase turn.")
                 }
+                val finalDay = grandmastersFinalDayOrKeep(counterText, previousDay)
                 MessageLog.i(TAG, "[DATE] Grandmasters final phase (Turn $finalDay).")
                 return Pair(finalDay, dayString)
             }
@@ -562,7 +580,7 @@ class GameDate {
      */
     fun update(imageUtils: CustomImageUtils, scenario: String? = null, isOnMainScreen: Boolean = false): Boolean {
         // First try to detect if we're in the Finale season.
-        val (finalsDay, cachedDayString) = getFinalsDay(imageUtils, isOnMainScreen = isOnMainScreen, scenario = scenario)
+        val (finalsDay, cachedDayString) = getFinalsDay(imageUtils, isOnMainScreen = isOnMainScreen, scenario = scenario, previousDay = day)
         bIsGrandmastersFinal = finalsDay != null && scenario == "Grandmasters"
         if (finalsDay != null) {
             updateDay(finalsDay)
