@@ -333,6 +333,16 @@ class Grandmasters(game: Game) : Campaign(game) {
         return true
     }
 
+    override fun checkMandatoryRacePrepScreen(sourceBitmap: Bitmap?): Boolean {
+        val bitmap = sourceBitmap ?: game.imageUtils.getSourceBitmap()
+        // The year-end race-day home has its own Race Day ribbon art, which the shared ribbon template misses, so its race button marks it instead.
+        if (ButtonGrandmastersYearEndRace.check(game.imageUtils, sourceBitmap = bitmap)) {
+            MessageLog.v(TAG, "[GRANDMASTERS] Bot is at the year-end race-day home.")
+            return true
+        }
+        return super.checkMandatoryRacePrepScreen(bitmap)
+    }
+
     override fun isRaceLossCareerEnding(): Boolean = yearEndRaceOutcome(inYearEndRace).first
 
     override fun shouldRetryRace(dialog: DialogInterface, args: Map<String, Any>): Boolean {
