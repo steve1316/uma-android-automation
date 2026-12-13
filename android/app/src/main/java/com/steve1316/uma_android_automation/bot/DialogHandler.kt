@@ -326,7 +326,11 @@ open class DialogHandler(val game: Game) {
 
             "recreation" -> {
                 Checkbox.click(game.imageUtils)
-                dialog.ok(game.imageUtils)
+                // The partner list version of this popup has no OK button, so cancel it instead of looking for OK forever.
+                if (!dialog.ok(game.imageUtils)) {
+                    MessageLog.i(TAG, "[DIALOG] The Recreation popup has no OK button. Cancelling it.")
+                    dialog.close(game.imageUtils)
+                }
             }
 
             "rest" -> {

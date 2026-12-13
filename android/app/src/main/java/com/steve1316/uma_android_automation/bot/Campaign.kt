@@ -48,6 +48,7 @@ import com.steve1316.uma_android_automation.components.ButtonTraining
 import com.steve1316.uma_android_automation.components.ButtonTryAgain
 import com.steve1316.uma_android_automation.components.ButtonUnityCupRace
 import com.steve1316.uma_android_automation.components.ComponentInterface
+import com.steve1316.uma_android_automation.components.DialogChooseRecreationPartner
 import com.steve1316.uma_android_automation.components.DialogInterface
 import com.steve1316.uma_android_automation.components.DialogUmamusumeDetails
 import com.steve1316.uma_android_automation.components.DialogUtils
@@ -1995,21 +1996,44 @@ abstract class Campaign(game: Game) : Task(game) {
                             MessageLog.i(TAG, "[RECREATION_DATE] Next outing is the final one. Holding it for the Pure Passion turn. Backing out.")
                             cancelPartnerDialog()
                         } else {
-                            // Use the ScrollList processor to find and click the first available date progress label.
-                            val bResult =
-                                ScrollList.processWithFallback(
-                                    game,
-                                    fallbackComponent = ButtonEventProgressChevron,
-                                    bForceComponentDetection = true,
-                                    onEntry = { _, entry ->
-                                        MessageLog.i(TAG, "[INFO] Found entry: $entry at ${entry.bbox.cx}, ${entry.bbox.cy}")
-                                        game.tap(entry.bbox.cx.toDouble(), entry.bbox.cy.toDouble())
-                                        game.waitForLoading()
-                                        true
-                                    },
-                                )
+                            // Use the ScrollList processor to find and click the first available date progress label. It reports success even when it tapped
+                            // nothing, so the callback records whether a row was really tapped.
+                            var dateTapped = false
+                            ScrollList.processWithFallback(
+                                game,
+                                fallbackComponent = ButtonEventProgressChevron,
+                                bForceComponentDetection = true,
+                                onEntry = { _, entry ->
+                                    MessageLog.i(TAG, "[INFO] Found entry: $entry at ${entry.bbox.cx}, ${entry.bbox.cy}")
+                                    game.tap(entry.bbox.cx.toDouble(), entry.bbox.cy.toDouble())
+                                    game.waitForLoading()
+                                    dateTapped = true
+                                    true
+                                },
+                            )
+                            if (!dateTapped) {
+                                // The list box can leave out the top rows, so tap the topmost open chevron anywhere on the screen instead.
+                                val chevron = ButtonEventProgressChevron.findAll(game.imageUtils).minByOrNull { it.y }
+                                if (chevron != null) {
+                                    MessageLog.i(TAG, "[RECREATION_DATE] The partner list missed the open rows. Tapping the topmost chevron at ${chevron.x.toInt()}, ${chevron.y.toInt()}.")
+                                    game.tap(chevron.x, chevron.y)
+                                    game.waitForLoading()
+                                    dateTapped = true
+                                }
+                            }
+                            // A tap on a locked or finished row does nothing and leaves the partner dialog open.
+                            val bResult = dateTapped && DialogUtils.getDialogOrNull(game.imageUtils)?.name != DialogChooseRecreationPartner.name
 
-                            if (bResult) {
+                            if (!bResult && dateTapped) {
+                                MessageLog.w(TAG, "[WARN] handleRecreationDate:: The partner dialog stayed open after the tap, so no date started. Recreating with the trainee instead.")
+                                cancelPartnerDialog()
+                                if (LabelRecreationUmamusume.click(game.imageUtils)) {
+                                    game.waitForLoading()
+                                    true
+                                } else {
+                                    cancelPartnerDialog()
+                                }
+                            } else if (bResult) {
                                 recreationOutingsStarted++
                                 MessageLog.v(TAG, "[RECREATION_DATE] Started a date from the partner selection dialog.")
                                 logRecreationProgress()
