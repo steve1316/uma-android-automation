@@ -185,8 +185,15 @@ class GrandmastersTreePolicyTest {
 
         @Test
         fun `majority bonus once the key slots cannot both match`() {
-            val split = listOf(YELLOW, BLUE, BLUE, BLUE, BLUE) + List(3) { null }
+            val split = listOf(RED, BLUE, BLUE, BLUE, BLUE) + List(3) { null }
             assertEquals(0.04, GrandmastersTreePolicy.steeringBonus(split, RED, gem(RED)), 1e-9)
+        }
+
+        @Test
+        fun `no majority bonus for a colour that holds neither key slot`() {
+            // Only the colours of slots 1 and 5 can win, so more red fragments cannot make a red Wisdom here.
+            val split = listOf(YELLOW, BLUE, BLUE, BLUE, BLUE) + List(3) { null }
+            assertEquals(0.0, GrandmastersTreePolicy.steeringBonus(split, RED, gem(RED)), 1e-9)
         }
 
         @Test
@@ -213,6 +220,17 @@ class GrandmastersTreePolicyTest {
         @Test
         fun `otherwise the majority wins`() {
             assertEquals(BLUE, GrandmastersTreePolicy.wisdomColour(listOf(BLUE, BLUE, BLUE, BLUE, YELLOW, YELLOW, YELLOW, RED)))
+        }
+
+        @Test
+        fun `only the colours of slots 1 and 5 can win`() {
+            // The turn-11 tree on device: blue held the most fragments, but the Wisdom came out red.
+            assertEquals(RED, GrandmastersTreePolicy.wisdomColour(listOf(YELLOW, BLUE, BLUE, RED, RED, BLUE, RED, BLUE)))
+        }
+
+        @Test
+        fun `a tie between the key colours is unknown`() {
+            assertNull(GrandmastersTreePolicy.wisdomColour(listOf(YELLOW, BLUE, BLUE, BLUE, RED, BLUE, BLUE, BLUE)))
         }
 
         @Test

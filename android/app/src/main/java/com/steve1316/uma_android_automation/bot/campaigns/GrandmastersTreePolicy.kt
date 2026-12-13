@@ -161,15 +161,23 @@ object GrandmastersTreePolicy {
     }
 
     /**
-     * Names the colour a full tree's Divine Wisdom will have: slots 1 and 5 when they match, else the majority.
+     * Names the colour a full tree's Divine Wisdom will have. Only the colours of slots 1 and 5 can win, and the one with more fragments in the tree
+     * does. Slots 1 and 5 of one colour lock it.
      *
      * @param slots Slots 1 to 8, from `InsightFragmentReader.readSlots`.
-     * @return The colour, or null on a tie or an empty tree.
+     * @return The colour, or null on a tie or when a key slot is empty.
      */
     fun wisdomColour(slots: List<Goddess?>): Goddess? {
-        val first = slots.getOrNull(0)
-        if (first != null && first == slots.getOrNull(4)) return first
-        return InsightFragmentReader.majorityGoddess(slots.filterNotNull().groupingBy { it }.eachCount(), minPixels = 1)
+        val first = slots.getOrNull(0) ?: return null
+        val fifth = slots.getOrNull(4) ?: return null
+        if (first == fifth) return first
+        val firstCount = slots.count { it == first }
+        val fifthCount = slots.count { it == fifth }
+        return when {
+            firstCount > fifthCount -> first
+            fifthCount > firstCount -> fifth
+            else -> null
+        }
     }
 
     /**
@@ -190,6 +198,8 @@ object GrandmastersTreePolicy {
         if (slots[0] != null && slots[0] == slots[4]) return doubleBonus
 
         val keyReachable = KEY_SLOTS.all { slots[it] == null || slots[it] == target }
+        // With the key slots split, only their two colours can win, so more fragments only help a target that holds one of them.
+        val targetHoldsKey = KEY_SLOTS.any { slots[it] == target }
         val landings = if (gem.isDouble) listOf(next, next + 1) else listOf(next)
         return doubleBonus +
             landings
@@ -197,7 +207,7 @@ object GrandmastersTreePolicy {
                 .sumOf { index ->
                     when {
                         index in KEY_SLOTS -> if (gem.goddess == target) KEY_SLOT_BONUS else -KEY_SLOT_PENALTY
-                        !keyReachable && gem.goddess == target -> MAJORITY_BONUS
+                        !keyReachable && targetHoldsKey && gem.goddess == target -> MAJORITY_BONUS
                         else -> 0.0
                     }
                 }
