@@ -3126,7 +3126,9 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             // Acquire the percentages and stat gains for each training.
             analyzeTrainings()
             // A scenario side-action can change the screen (Grandmasters absorbing a Divine Wisdom), so the facilities are read again.
+            // The cache holds this turn's pre-absorb reads, so it is cleared first or the re-read would just return it.
             if (hintTrainingExecuted == null && onTrainingsAnalyzed()) {
+                clearAnalysisCache()
                 analyzeTrainings()
             }
             val hintStat = hintTrainingExecuted

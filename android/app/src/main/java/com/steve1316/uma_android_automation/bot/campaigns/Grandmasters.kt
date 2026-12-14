@@ -249,19 +249,23 @@ class Grandmasters(game: Game) : Campaign(game) {
         return null
     }
 
-    /** Taps through the absorb banner until the Insight Tree dialog is back, then closes it. */
+    /** Taps through the absorb banner until the Insight Tree dialog is back, then closes it and checks that it is gone. */
     private fun closeInsightTreeAfterAbsorb() {
+        var closeTapped = false
         for (attempt in 0 until MAX_ABSORB_ADVANCE_TAPS) {
             val dialog = DialogUtils.getDialogOrNull(game.imageUtils)
-            if (dialog?.name == DialogGrandmastersInsightTree.name) {
-                dialog.close(game.imageUtils)
-                game.wait(1.0)
-                return
+            when {
+                // The tree's Active! animation can swallow a Close tap, so the next pass checks again.
+                dialog?.name == DialogGrandmastersInsightTree.name -> {
+                    dialog.close(game.imageUtils)
+                    closeTapped = true
+                }
+                closeTapped -> return
+                else -> game.tap(game.imageUtils.relX(0.0, ADVANCE_TAP_X.toInt()).toDouble(), game.imageUtils.relY(ADVANCE_TAP_Y, Anchor.CENTER).toDouble(), ignoreWaiting = true)
             }
-            game.tap(game.imageUtils.relX(0.0, ADVANCE_TAP_X.toInt()).toDouble(), game.imageUtils.relY(ADVANCE_TAP_Y, Anchor.CENTER).toDouble(), ignoreWaiting = true)
             game.wait(1.0)
         }
-        MessageLog.w(TAG, "[GRANDMASTERS] The Insight Tree did not come back after the absorb banner.")
+        MessageLog.w(TAG, "[GRANDMASTERS] The Insight Tree did not close after the absorb.")
     }
 
     /**
