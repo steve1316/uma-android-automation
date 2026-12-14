@@ -227,6 +227,14 @@ internal fun parseFanCount(text: String): Int? {
 }
 
 /**
+ * Fix the one known misread of the turns-remaining box. OCR reads the box's stylized 3 as a lone "m", which no label in the box ever shows.
+ *
+ * @param text Raw OCR text of the turns-remaining box.
+ * @return "3" for a lone "m", otherwise the text unchanged.
+ */
+internal fun normalizeTurnsRemainingText(text: String): String = if (text.trim().equals("m", ignoreCase = true)) "3" else text
+
+/**
  * Parse the turns-remaining countdown from OCR text. A read with no digits means the box shows a label like "Race Day" or "GOAL" instead, which means 0 turns remain.
  *
  * @param text Raw OCR text of the turns-remaining box.
@@ -2856,7 +2864,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
                     debugName = "DayForExtraRace",
                 )
 
-            return detectedText
+            return normalizeTurnsRemainingText(detectedText)
         }
 
         return null
