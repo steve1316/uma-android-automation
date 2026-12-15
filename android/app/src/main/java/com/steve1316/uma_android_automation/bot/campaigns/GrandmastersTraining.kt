@@ -53,6 +53,13 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
         return listOf("Fragment: ${gem.goddess} $type${if (gem.isDouble) " x2" else ""}, steering ${"%+.0f".format(steeringBonus(training.name) * 100)}%")
     }
 
+    override fun skipSkillHintPriority(): Boolean {
+        // The Training screen's own slot read has not happened yet, so this uses the home screen's read of the same turn.
+        val skip = GrandmastersTreePolicy.shouldSkipSkillHint(grandmasters.treeStateFor(grandmasters.lastSlots, isRaceDay = false))
+        if (skip) MessageLog.i(TAG, "[GRANDMASTERS] A red-reserved tree needs its next key slot. Scoring the trainings instead of taking the skill hint.")
+        return skip
+    }
+
     override fun onTrainingsAnalyzed(): Boolean {
         val bestSupports = trainingMap.values.maxOfOrNull { it.relationshipBars.size } ?: 0
         val absorbed = grandmasters.considerAbsorbing(game.imageUtils.getSourceBitmap(), isRaceDay = false, point = AbsorbPoint.TRAINING, bestSupports = bestSupports)
@@ -95,7 +102,7 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
     private fun steeringBonus(stat: StatName): Double {
         val currentSlots = slots ?: return 0.0
         val gem = gems[stat] ?: return 0.0
-        val target = GrandmastersTreePolicy.targetGoddess(grandmasters.treeStateFor(currentSlots, isRaceDay = false))
-        return GrandmastersTreePolicy.steeringBonus(currentSlots, target, gem)
+        val state = grandmasters.treeStateFor(currentSlots, isRaceDay = false)
+        return GrandmastersTreePolicy.steeringBonus(currentSlots, GrandmastersTreePolicy.targetGoddess(state), gem, GrandmastersTreePolicy.isRedReserved(state))
     }
 }

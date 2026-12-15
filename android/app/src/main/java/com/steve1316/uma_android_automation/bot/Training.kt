@@ -1859,7 +1859,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
 
         // Early skill hint detection: If prioritization is enabled, scan for skill hints before analyzing trainings.
         // This ensures skill hints are detected even if some trainings are blacklisted.
-        if (!test && enablePrioritizeSkillHints) {
+        if (!test && enablePrioritizeSkillHints && !skipSkillHintPriority()) {
             val isFinals = campaign.checkFinals()
             MessageLog.v(TAG, "[TRAINING] Skill hint prioritization is enabled. Scanning for skill hints before training analysis...")
             val hintSourceBitmap = game.imageUtils.getSourceBitmap()
@@ -2672,6 +2672,13 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
      * @return A list of log line strings, or empty if none.
      */
     open fun getExtraLogFields(training: TrainingOption): List<String> = emptyList()
+
+    /**
+     * Lets a scenario turn off the skill hint shortcut for this turn, so every facility is scored instead.
+     *
+     * @return True to skip the shortcut this turn.
+     */
+    open fun skipSkillHintPriority(): Boolean = false
 
     /**
      * Runs a scenario side-action once the facilities are read, before the pick.

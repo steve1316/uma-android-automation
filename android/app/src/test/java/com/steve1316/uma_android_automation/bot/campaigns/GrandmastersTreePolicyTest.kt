@@ -103,6 +103,24 @@ class GrandmastersTreePolicyTest {
         fun `too late for turn 48 targets the next gate`() {
             assertEquals(BLUE, GrandmastersTreePolicy.targetGoddess(state(45, 2, 2, 2)))
         }
+
+        @Test
+        fun `isRedReserved is true only inside the window`() {
+            assertTrue(GrandmastersTreePolicy.isRedReserved(state(36, 2, 1, 2)))
+            assertTrue(GrandmastersTreePolicy.isRedReserved(state(61, 3, 2, 2)))
+            assertFalse(GrandmastersTreePolicy.isRedReserved(state(35, 2, 1, 2)))
+            assertFalse(GrandmastersTreePolicy.isRedReserved(state(45, 2, 2, 2)))
+            assertFalse(GrandmastersTreePolicy.isRedReserved(state(74, 4, 3, 3)))
+        }
+
+        @Test
+        fun `a reserved red tree skips the skill hint while a key slot is next`() {
+            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(36, 2, 1, 2)), "slot 1 is next")
+            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(64, 3, 2, 2, slots = listOf(RED, BLUE, BLUE, YELLOW))), "slot 5 is next")
+            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(63, 3, 2, 2, slots = listOf(RED, BLUE))), "slot 3 is not a key slot")
+            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(20, 1, 0, 1)), "no red reserved")
+            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(36, 2, 1, 2, slots = FULL_BLUE)), "full tree")
+        }
     }
 
     @Nested
@@ -146,6 +164,16 @@ class GrandmastersTreePolicyTest {
         fun `always absorbs on turns 77 and 78`() {
             assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(77, slots = FULL_BLUE), BLUE, AbsorbPoint.HOME))
             assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(78, slots = FULL_BLUE), YELLOW, AbsorbPoint.HOME))
+        }
+
+        @Test
+        fun `a blue or yellow in the run-up to a red race day is used at once`() {
+            // Holding it would leave the next tree, the red one, too little time before the race day.
+            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(66, slots = FULL_BLUE), BLUE, AbsorbPoint.HOME))
+            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(35, slots = FULL_BLUE), null, AbsorbPoint.HOME))
+            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(60, slots = List(8) { YELLOW }), YELLOW, AbsorbPoint.HOME))
+            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(34, slots = FULL_BLUE), BLUE, AbsorbPoint.HOME))
+            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(52, slots = FULL_BLUE), BLUE, AbsorbPoint.HOME))
         }
 
         @Test
@@ -200,6 +228,13 @@ class GrandmastersTreePolicyTest {
         fun `a double counts both landing slots and its own bonus`() {
             val started = listOf(RED, BLUE, YELLOW) + List(5) { null }
             assertEquals(0.13, GrandmastersTreePolicy.steeringBonus(started, RED, gem(RED, isDouble = true)), 1e-9)
+        }
+
+        @Test
+        fun `a reserved red raises the key slot stakes`() {
+            assertEquals(0.25, GrandmastersTreePolicy.steeringBonus(EMPTY, RED, gem(RED), redReserved = true), 1e-9)
+            assertEquals(-0.10, GrandmastersTreePolicy.steeringBonus(EMPTY, RED, gem(BLUE), redReserved = true), 1e-9)
+            assertEquals(0.0, GrandmastersTreePolicy.steeringBonus(listOf(RED, BLUE) + List(6) { null }, RED, gem(RED), redReserved = true), 1e-9)
         }
 
         @Test

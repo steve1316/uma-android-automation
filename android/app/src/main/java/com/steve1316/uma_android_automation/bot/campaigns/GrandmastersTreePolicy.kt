@@ -48,6 +48,12 @@ private const val KEY_SLOT_BONUS = 0.10
 /** Steering penalty for another colour landing in slot 1 or 5. */
 private const val KEY_SLOT_PENALTY = 0.05
 
+/** `KEY_SLOT_BONUS` while red is reserved for a Late December race day. Missing that red costs the year-end race's +35%, so it outweighs most picks. */
+private const val RESERVED_KEY_SLOT_BONUS = 0.25
+
+/** `KEY_SLOT_PENALTY` while red is reserved for a Late December race day. */
+private const val RESERVED_KEY_SLOT_PENALTY = 0.10
+
 /** Steering bonus for a target-coloured fragment once slots 1 and 5 can no longer both hold the target. */
 private const val MAJORITY_BONUS = 0.04
 
@@ -147,18 +153,34 @@ object GrandmastersTreePolicy {
      */
     fun targetGoddess(state: TreeState): Goddess {
         if (state.day >= FINAL_PHASE_START) return strongestBelowMax(state.levels)
-
-        // Red is reserved when this tree is the last one that can be absorbed by the next Late December race day.
-        val redGate = RED_GATES.firstOrNull { state.day <= it }
-        if (redGate != null) {
-            val absorbDay = estimatedAbsorbDay(state)
-            if (absorbDay <= redGate && absorbDay + NEXT_TREE_TURNS > redGate) return Goddess.RED
-        }
+        if (isRedReserved(state)) return Goddess.RED
 
         // Otherwise fill the next year-end gate. Red counts one level ahead before a red gate, since its reserved Wisdom will cover it.
         val (gate, need) = GATES.firstOrNull { state.day <= it.first } ?: return GATE_ORDER.first()
         return GATE_ORDER.firstOrNull { goddess -> state.levels.of(goddess) + (if (goddess == Goddess.RED && gate in RED_GATES) 1 else 0) < need } ?: GATE_ORDER.first()
     }
+
+    /**
+     * Whether this tree is reserved for red: it is the last tree that can be absorbed by the next Late December race day.
+     *
+     * @param state The current tree state.
+     * @return True when the tree should become a red Wisdom.
+     */
+    fun isRedReserved(state: TreeState): Boolean {
+        if (state.day >= FINAL_PHASE_START) return false
+        val redGate = RED_GATES.firstOrNull { state.day <= it } ?: return false
+        val absorbDay = estimatedAbsorbDay(state)
+        return absorbDay <= redGate && absorbDay + NEXT_TREE_TURNS > redGate
+    }
+
+    /**
+     * Whether the skill hint shortcut should step aside this turn, so the trainings are scored with the tree steering. That is the case while the
+     * tree is reserved for red and the next fragment lands in slot 1 or 5.
+     *
+     * @param state The current tree state.
+     * @return True to skip the skill hint shortcut.
+     */
+    fun shouldSkipSkillHint(state: TreeState): Boolean = isRedReserved(state) && state.slots.indexOfFirst { it == null } in KEY_SLOTS
 
     /**
      * Names the colour a full tree's Divine Wisdom will have. Only the colours of slots 1 and 5 can win, and the one with more fragments in the tree
@@ -187,11 +209,15 @@ object GrandmastersTreePolicy {
      * @param slots Slots 1 to 8, from `InsightFragmentReader.readSlots`.
      * @param target The target goddess, from `targetGoddess`.
      * @param gem The action's gem, or null when it shows none.
+     * @param redReserved Whether the tree is reserved for red, from `isRedReserved`. A red target then weighs the key slots more.
      * @return The bonus, negative when the fragment would spoil a key slot.
      */
-    fun steeringBonus(slots: List<Goddess?>, target: Goddess, gem: FragmentGem?): Double {
+    fun steeringBonus(slots: List<Goddess?>, target: Goddess, gem: FragmentGem?, redReserved: Boolean = false): Double {
         val next = slots.indexOfFirst { it == null }
         if (gem == null || next == -1) return 0.0
+        val highStakes = redReserved && target == Goddess.RED
+        val keyBonus = if (highStakes) RESERVED_KEY_SLOT_BONUS else KEY_SLOT_BONUS
+        val keyPenalty = if (highStakes) RESERVED_KEY_SLOT_PENALTY else KEY_SLOT_PENALTY
 
         val doubleBonus = if (gem.isDouble) DOUBLE_BONUS else 0.0
         // Once slots 1 and 5 match, the colour is locked and only the fill speed matters.
@@ -206,7 +232,7 @@ object GrandmastersTreePolicy {
                 .filter { it < TREE_SLOTS }
                 .sumOf { index ->
                     when {
-                        index in KEY_SLOTS -> if (gem.goddess == target) KEY_SLOT_BONUS else -KEY_SLOT_PENALTY
+                        index in KEY_SLOTS -> if (gem.goddess == target) keyBonus else -keyPenalty
                         !keyReachable && targetHoldsKey && gem.goddess == target -> MAJORITY_BONUS
                         else -> 0.0
                     }
@@ -233,7 +259,9 @@ object GrandmastersTreePolicy {
             return state.energy <= RED_ENERGY_MAX || state.isRaceDay || heldTooLong
         }
 
-        return state.isRaceDay || heldTooLong || (point == AbsorbPoint.TRAINING && bestSupports >= GOOD_SUPPORTS)
+        // In the two trees before a red race day, holding a blue or yellow eats the turns the red tree after it needs.
+        val redRunUp = RED_GATES.any { state.day < it && it - state.day < 2 * NEXT_TREE_TURNS }
+        return redRunUp || state.isRaceDay || heldTooLong || (point == AbsorbPoint.TRAINING && bestSupports >= GOOD_SUPPORTS)
     }
 
     /**
