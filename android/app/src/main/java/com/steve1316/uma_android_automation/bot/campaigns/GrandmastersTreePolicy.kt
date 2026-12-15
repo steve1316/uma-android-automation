@@ -3,6 +3,8 @@ package com.steve1316.uma_android_automation.bot.campaigns
 import com.steve1316.uma_android_automation.utils.FragmentGem
 import com.steve1316.uma_android_automation.utils.Goddess
 import com.steve1316.uma_android_automation.utils.InsightFragmentReader
+import net.ricecode.similarity.LevenshteinDistanceStrategy
+import net.ricecode.similarity.StringSimilarityServiceImpl
 import kotlin.math.ceil
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -68,6 +70,26 @@ private val STRENGTH_ORDER = listOf(Goddess.BLUE, Goddess.RED, Goddess.YELLOW)
 
 /** Priority among goddesses short of a year-end gate, and the default target. */
 private val GATE_ORDER = listOf(Goddess.BLUE, Goddess.YELLOW, Goddess.RED)
+
+/** Row order of "Those Who Ran Before", seen on device 2026-12-02: Godolphin Barb, Darley Arabian, Byerley Turk. Used when OCR reads no row. */
+private val THOSE_WHO_RAN_BEFORE_ORDER = listOf(Goddess.BLUE, Goddess.RED, Goddess.YELLOW)
+
+/** The words of each goddess's name in event option labels. */
+private val GODDESS_NAME_WORDS =
+    mapOf(
+        "GODOLPHIN" to Goddess.BLUE,
+        "BARB" to Goddess.BLUE,
+        "DARLEY" to Goddess.RED,
+        "ARABIAN" to Goddess.RED,
+        "BYERLEY" to Goddess.YELLOW,
+        "TURK" to Goddess.YELLOW,
+    )
+
+/** OCR words this long may be one letter off a name word. Shorter ones like "BARB" must match exactly, or "TURN" would read as "TURK". */
+private const val FUZZY_WORD_LENGTH = 6
+
+/** Edit-distance similarity for OCR'd name words. */
+private val WORD_SIMILARITY = StringSimilarityServiceImpl(LevenshteinDistanceStrategy())
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -276,15 +298,42 @@ object GrandmastersTreePolicy {
     }
 
     /**
-     * Picks the goddess for "Those Who Ran Before": the highest Insight Level, ties blue > red > yellow. Options are 1 red, 2 blue, 3 yellow.
+     * Names the goddess an event option label refers to, allowing one wrong letter in the longer name words.
      *
+     * @param text The OCR'd option label.
+     * @return The goddess, or null when the label names none.
+     */
+    fun goddessFromOptionLabel(text: String): Goddess? {
+        val words = text.uppercase().split(Regex("\\s+")).map { word -> word.filter { it.isLetterOrDigit() } }.filter { it.isNotEmpty() }
+        for (word in words) {
+            for ((name, goddess) in GODDESS_NAME_WORDS) {
+                if (word == name) return goddess
+                if (word.length >= FUZZY_WORD_LENGTH && WORD_SIMILARITY.score(word, name) >= 1.0 - 1.0 / maxOf(word.length, name.length)) return goddess
+            }
+        }
+        return null
+    }
+
+    /**
+     * Picks the row for "Those Who Ran Before": the goddess with the highest Insight Level, ties blue > red > yellow. When exactly one row is
+     * unreadable, it holds the goddess no other row names. When the target is still not found, the row order seen on device is assumed.
+     *
+     * @param rows Each option row's goddess from top to bottom, from `goddessFromOptionLabel`, null where OCR read no name.
      * @param levels The three Insight Levels.
      * @return The 0-based option index.
      */
-    fun thoseWhoRanBeforeOption(levels: InsightLevels): Int = optionOf(STRENGTH_ORDER.maxBy { levels.of(it) })
+    fun thoseWhoRanBeforeOption(rows: List<Goddess?>, levels: InsightLevels): Int {
+        val target = STRENGTH_ORDER.maxBy { levels.of(it) }
+        val named = rows.indexOf(target)
+        if (named >= 0) return named
+        val unread = rows.indices.filter { rows[it] == null }
+        if (unread.size == 1 && rows.size == THOSE_WHO_RAN_BEFORE_ORDER.size) return unread.single()
+        val assumed = THOSE_WHO_RAN_BEFORE_ORDER.indexOf(target)
+        return if (rows.isEmpty()) assumed else minOf(assumed, rows.size - 1)
+    }
 
     /**
-     * Gives a goddess's place in the scenario events' option lists, which always run Darley Arabian, Godolphin Barb, Byerley Turk.
+     * Gives a goddess's place in "A Change of Pace with the Goddesses", whose options run Darley Arabian, Godolphin Barb, Byerley Turk.
      *
      * @param goddess The goddess to pick.
      * @return The 0-based option index.

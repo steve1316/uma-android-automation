@@ -290,12 +290,29 @@ class GrandmastersTreePolicyTest {
         }
 
         @Test
-        fun `Those Who Ran Before picks the highest level, ties blue then red then yellow`() {
-            // The options are listed Darley Arabian (red), Godolphin Barb (blue), Byerley Turk (yellow).
-            assertEquals(1, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(5, 3, 3)))
-            assertEquals(0, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(2, 4, 3)))
-            assertEquals(2, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(3, 3, 4)))
-            assertEquals(1, GrandmastersTreePolicy.thoseWhoRanBeforeOption(InsightLevels(3, 3, 3)))
+        fun `option labels name their goddess`() {
+            assertEquals(BLUE, GrandmastersTreePolicy.goddessFromOptionLabel("Godolphin Barb"))
+            assertEquals(RED, GrandmastersTreePolicy.goddessFromOptionLabel("Darley Arabian"))
+            assertEquals(YELLOW, GrandmastersTreePolicy.goddessFromOptionLabel("Byer1ey Turk"))
+            assertNull(GrandmastersTreePolicy.goddessFromOptionLabel("In return, we must"))
+        }
+
+        @Test
+        fun `Those Who Ran Before taps the row of the highest goddess`() {
+            val levels = InsightLevels(blue = 4, red = 3, yellow = 3)
+            assertEquals(0, GrandmastersTreePolicy.thoseWhoRanBeforeOption(listOf(BLUE, RED, YELLOW), levels))
+            assertEquals(1, GrandmastersTreePolicy.thoseWhoRanBeforeOption(listOf(RED, BLUE, YELLOW), levels))
+        }
+
+        @Test
+        fun `one unreadable row is the goddess left over`() {
+            assertEquals(1, GrandmastersTreePolicy.thoseWhoRanBeforeOption(listOf(BLUE, null, YELLOW), InsightLevels(2, 4, 2)))
+        }
+
+        @Test
+        fun `unreadable rows fall back to the order seen on device`() {
+            assertEquals(1, GrandmastersTreePolicy.thoseWhoRanBeforeOption(listOf(null, null, null), InsightLevels(2, 4, 2)))
+            assertEquals(0, GrandmastersTreePolicy.thoseWhoRanBeforeOption(emptyList(), InsightLevels(4, 2, 2)))
         }
     }
 

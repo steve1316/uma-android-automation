@@ -24,6 +24,7 @@ import com.steve1316.uma_android_automation.components.DialogGrandmastersWisdomA
 import com.steve1316.uma_android_automation.components.DialogInterface
 import com.steve1316.uma_android_automation.components.DialogUtils
 import com.steve1316.uma_android_automation.components.IconRaceDayRibbon
+import com.steve1316.uma_android_automation.components.IconTrainingEventHorseshoe
 import com.steve1316.uma_android_automation.components.LabelGrandmastersWisdomAcquired
 import com.steve1316.uma_android_automation.components.LabelGrandmastersWisdomReady
 import com.steve1316.uma_android_automation.utils.Anchor
@@ -46,6 +47,15 @@ private const val ADVANCE_TAP_X = 540.0
 
 /** Baseline y of the absorb banner's text box. */
 private const val ADVANCE_TAP_Y = 1500
+
+/** Gap from an event option's horseshoe icon to the start of its label, from the 2026-12-02 "Those Who Ran Before" frame. */
+private const val OPTION_LABEL_OFFSET_X = 50
+
+/** Width of an event option label's OCR box, enough for "Godolphin Barb". */
+private const val OPTION_LABEL_WIDTH = 520
+
+/** Height of an event option label's OCR box, one line of text. */
+private const val OPTION_LABEL_HEIGHT = 70
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -383,9 +393,40 @@ class Grandmasters(game: Game) : Campaign(game) {
         when {
             // The tree read before the event can miss the fragment the turn's action just added. A wasted pick only loses a small stat gain.
             rawTitle.contains("Change of Pace", ignoreCase = true) -> GrandmastersTreePolicy.changeOfPaceOption(treeStateFor(lastSlots, isRaceDay = false))
-            rawTitle.contains("Those Who Ran Before", ignoreCase = true) -> GrandmastersTreePolicy.thoseWhoRanBeforeOption(levels ?: InsightLevels(0, 0, 0))
+            rawTitle.contains("Those Who Ran Before", ignoreCase = true) -> pickThoseWhoRanBefore()
             else -> null
         }
+
+    /**
+     * Picks the "Those Who Ran Before" row of the strongest goddess by reading the name on each row. The rows do not follow the order of the
+     * other scenario events.
+     *
+     * @return The 0-based option index.
+     */
+    private fun pickThoseWhoRanBefore(): Int {
+        val bitmap = game.imageUtils.getSourceBitmap()
+        val rows =
+            IconTrainingEventHorseshoe.findAll(game.imageUtils, sourceBitmap = bitmap).sortedBy { it.y }.map { icon ->
+                val text =
+                    game.imageUtils.performOCROnRegion(
+                        bitmap,
+                        icon.x.toInt() + OPTION_LABEL_OFFSET_X,
+                        icon.y.toInt() - OPTION_LABEL_HEIGHT / 2,
+                        OPTION_LABEL_WIDTH,
+                        OPTION_LABEL_HEIGHT,
+                        useThreshold = false,
+                        scale = 1.5,
+                        ocrEngine = "mlkit",
+                        debugName = "GrandmastersThoseWhoRanBefore",
+                    )
+                GrandmastersTreePolicy.goddessFromOptionLabel(text)
+            }
+        val current = levels ?: InsightLevels(0, 0, 0)
+        val option = GrandmastersTreePolicy.thoseWhoRanBeforeOption(rows, current)
+        val goddess = rows.getOrNull(option)
+        MessageLog.i(TAG, "[GRANDMASTERS] Those Who Ran Before rows: $rows. Picking row ${option + 1} (${goddess ?: "assumed"}, Insight Levels $current).")
+        return option
+    }
 
     override fun handleDialogs(dialog: DialogInterface?, args: Map<String, Any>): DialogHandlerResult {
         val result: DialogHandlerResult = super.handleDialogs(dialog, args)
