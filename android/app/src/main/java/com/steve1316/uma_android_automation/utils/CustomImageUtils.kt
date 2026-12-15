@@ -1818,10 +1818,11 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
 
         val runs = segmentRuns(sums, minColumnPixels, minRunWidth)
         if (runs.isEmpty()) {
-            MessageLog.w(
+            // Group cards such as Team Sirius show "Group Event Progress X/Y" text here instead of chevrons, and the caller reads that next.
+            MessageLog.d(
                 TAG,
-                "[WARN] countEventProgressChevrons:: Found the Event Progress pill at (${pill.x.toInt()}, ${pill.y.toInt()}) but segmented no chevrons in row " +
-                    "[$rowStartX, $rowStartY, $rowWidth, $rowHeight]. Falling back to the per-run counter. Enable debugMode to dump the debug_eventProgressRow crop.",
+                "[DEBUG] countEventProgressChevrons:: Found the Event Progress pill at (${pill.x.toInt()}, ${pill.y.toInt()}) but segmented no chevrons in row " +
+                    "[$rowStartX, $rowStartY, $rowWidth, $rowHeight]. Enable debugMode to dump the debug_eventProgressRow crop.",
             )
             return null
         }

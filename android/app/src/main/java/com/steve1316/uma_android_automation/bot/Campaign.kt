@@ -1843,11 +1843,12 @@ abstract class Campaign(game: Game) : Task(game) {
     }
 
     /**
-     * Reads the in-game "Group Event Progress X/Y" (e.g. "3/4") from the open Choose Recreation Partner dialog by OCR-ing just to the right of the [LabelEventProgress] label.
+     * Reads the in-game "Group Event Progress X/Y" (e.g. "3/4") from the Recreation popup or the Choose Recreation Partner dialog by OCR-ing just to the right of the
+     * [LabelEventProgress] label.
      * This is the authoritative chain position - unlike the per-run counter it survives a bot restart and any dates done manually. The offset region is display-dependent,
      * so it may need on-device calibration. The debugName dumps the cropped region for tuning.
      *
-     * @param sourceBitmap The current screen capture with the partner dialog open.
+     * @param sourceBitmap The current screen capture with the Recreation popup or the partner dialog open.
      * @return The (completed, total) outing counts, or null when the label or the numbers could not be read.
      */
     open fun getGroupEventProgress(sourceBitmap: Bitmap): Pair<Int, Int>? {
@@ -1966,7 +1967,13 @@ abstract class Campaign(game: Game) : Task(game) {
             } else {
                 // Read the chain position from the Event Progress chevron row on the base recreation popup (blue = done, gray = pending). This is the primary signal - it works for the
                 // chevron-only dates that show no "X/Y" text and covers both the group-dialog and legacy paths below. The per-run counter is still incremented after the date is started.
-                applyChainProgress("chevrons", game.imageUtils.countEventProgressChevrons(popupBitmap))
+                // Group cards such as Team Sirius show "Group Event Progress X/Y" text on this popup instead of chevrons, so that text is read next.
+                val chevronProgress = game.imageUtils.countEventProgressChevrons(popupBitmap)
+                if (chevronProgress != null) {
+                    applyChainProgress("chevrons", chevronProgress)
+                } else {
+                    applyChainProgress("the popup's X/Y text", getGroupEventProgress(popupBitmap))
+                }
                 // If not complete, handle both regular support dates and Group Support Card dates.
                 // Group Support Cards open a "Choose Recreation Partner" dialog.
                 if (IconRecreationDateOpen.click(game.imageUtils)) {
