@@ -8,7 +8,6 @@ import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.bot.Training
 import com.steve1316.uma_android_automation.types.StatName
 import com.steve1316.uma_android_automation.utils.FragmentGem
-import com.steve1316.uma_android_automation.utils.Goddess
 import com.steve1316.uma_android_automation.utils.InsightFragmentReader
 import java.util.Collections
 
@@ -27,10 +26,7 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
     /** Each facility's gem this turn. A facility's gem is only readable while another facility is raised, so it fills in across the analyses. */
     private val gems: MutableMap<StatName, FragmentGem?> = Collections.synchronizedMap(mutableMapOf())
 
-    /** The tree's slots 1 to 8 as read on the Training screen this turn, or null before the first analysis. */
-    @Volatile private var slots: List<Goddess?>? = null
-
-    /** The turn `gems` and `slots` belong to. */
+    /** The turn `gems` belongs to. */
     @Volatile private var readDay: Int = -1
 
     override fun runExtraTrainingAnalysis(result: TrainingAnalysisResult, sourceBitmap: Bitmap, singleTraining: Boolean) {
@@ -54,8 +50,9 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
     }
 
     override fun skipSkillHintPriority(): Boolean {
-        // The Training screen's own slot read has not happened yet, so this uses the home screen's read of the same turn.
-        val skip = GrandmastersTreePolicy.shouldSkipSkillHint(grandmasters.treeStateFor(grandmasters.lastSlots, isRaceDay = false))
+        // The home screen only reads the tree on some turns, so this reads it off the Training screen when the turn has no read yet.
+        val slots = grandmasters.slotCache.slotsFor(campaign.date.day) { InsightFragmentReader.readSlots(game.imageUtils.getSourceBitmap()) }
+        val skip = GrandmastersTreePolicy.shouldSkipSkillHint(grandmasters.treeStateFor(slots, isRaceDay = false))
         if (skip) MessageLog.i(TAG, "[GRANDMASTERS] A red-reserved tree needs its next key slot. Scoring the trainings instead of taking the skill hint.")
         return skip
     }
@@ -72,7 +69,7 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
     }
 
     /**
-     * Reads every facility's gem except the raised one, whose colour ring catches the blue Failure bubble, plus the tree slots on the first read.
+     * Reads every facility's gem except the raised one, whose colour ring catches the blue Failure bubble, plus the tree slots once per turn.
      *
      * @param raised The facility being analyzed, which is raised on this screenshot.
      * @param sourceBitmap The Training screen with `raised` selected.
@@ -82,10 +79,9 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
             val day = campaign.date.day
             if (day != readDay) {
                 gems.clear()
-                slots = null
                 readDay = day
             }
-            if (slots == null) slots = InsightFragmentReader.readSlots(sourceBitmap).also { grandmasters.lastSlots = it }
+            grandmasters.slotCache.slotsFor(day) { InsightFragmentReader.readSlots(sourceBitmap) }
             for ((stat, window) in InsightFragmentReader.TRAINING_GEM_WINDOWS) {
                 if (stat == raised || gems.containsKey(stat)) continue
                 gems[stat] = InsightFragmentReader.readGem(game.myContext, sourceBitmap, window)
@@ -97,11 +93,11 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
      * Values a facility's gem for steering the tree toward the target goddess.
      *
      * @param stat The facility.
-     * @return The bonus as a fraction of the training score, 0 when the gem or the slots are unknown.
+     * @return The bonus as a fraction of the training score, 0 when the gem is unknown.
      */
     private fun steeringBonus(stat: StatName): Double {
-        val currentSlots = slots ?: return 0.0
         val gem = gems[stat] ?: return 0.0
+        val currentSlots = grandmasters.slotCache.last
         val state = grandmasters.treeStateFor(currentSlots, isRaceDay = false)
         return GrandmastersTreePolicy.steeringBonus(currentSlots, GrandmastersTreePolicy.targetGoddess(state), gem, GrandmastersTreePolicy.isRedReserved(state))
     }

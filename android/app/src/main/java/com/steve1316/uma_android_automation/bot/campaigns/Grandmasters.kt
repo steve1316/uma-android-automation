@@ -112,7 +112,7 @@ class Grandmasters(game: Game) : Campaign(game) {
     var treeFullSinceDay: Int? = null
 
     /** The tree's slots as last read on the home or Training screen. Event screens hide the Fragments panel, so event picks use these. */
-    var lastSlots: List<Goddess?> = List(8) { null }
+    internal val slotCache = TreeSlotCache()
 
     /** Whether `ensureLevelsRead` already tried the tree, so a level OCR that keeps failing does not reopen it every turn. */
     private var bLevelsReadTried: Boolean = false
@@ -135,8 +135,9 @@ class Grandmasters(game: Game) : Campaign(game) {
      * @return The current tree state. Unread levels count as 0.
      */
     fun readTreeState(bitmap: Bitmap, isRaceDay: Boolean = false): TreeState {
-        lastSlots = InsightFragmentReader.readSlots(bitmap)
-        return treeStateFor(lastSlots, isRaceDay)
+        val slots = InsightFragmentReader.readSlots(bitmap)
+        slotCache.store(date.day, slots)
+        return treeStateFor(slots, isRaceDay)
     }
 
     /**
@@ -197,6 +198,7 @@ class Grandmasters(game: Game) : Campaign(game) {
         levels = if (wisdom != null) levels?.bumped(wisdom) else null
         if (levels == null) bLevelsReadTried = false
         treeFullSinceDay = null
+        slotCache.emptied()
         MessageLog.i(TAG, "[GRANDMASTERS] Absorbed the ${wisdom ?: "unknown-colour"} Divine Wisdom on turn ${date.day}. Insight Levels $before -> ${levels ?: "re-read next turn"}.")
         if (!fromTraining) trainee.updateEnergy(game.imageUtils)
         return true
@@ -392,7 +394,7 @@ class Grandmasters(game: Game) : Campaign(game) {
     override fun pickScenarioEventOption(rawTitle: String): Int? =
         when {
             // The tree read before the event can miss the fragment the turn's action just added. A wasted pick only loses a small stat gain.
-            rawTitle.contains("Change of Pace", ignoreCase = true) -> GrandmastersTreePolicy.changeOfPaceOption(treeStateFor(lastSlots, isRaceDay = false))
+            rawTitle.contains("Change of Pace", ignoreCase = true) -> GrandmastersTreePolicy.changeOfPaceOption(treeStateFor(slotCache.last, isRaceDay = false))
             rawTitle.contains("Those Who Ran Before", ignoreCase = true) -> pickThoseWhoRanBefore()
             else -> null
         }
