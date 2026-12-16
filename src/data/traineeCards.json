@@ -2621,6 +2621,29 @@
             "wit": 10
         }
     },
+    "108501": {
+        "name": "Daiichi Ruby",
+        "title": "[Opulent Gem]",
+        "aptitudes": {
+            "turf": "A",
+            "dirt": "G",
+            "sprint": "A",
+            "mile": "A",
+            "medium": "C",
+            "long": "G",
+            "front": "E",
+            "pace": "B",
+            "late": "A",
+            "end": "A"
+        },
+        "growth": {
+            "speed": 0,
+            "stamina": 0,
+            "power": 20,
+            "guts": 0,
+            "wit": 10
+        }
+    },
     "108701": {
         "name": "Aston Machan",
         "title": "[Flare]",

@@ -531,6 +531,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Always the Most Brilliant": {
+        "id": 108501211,
+        "name_en": "Always the Most Brilliant",
+        "desc_en": "Increase acceleration and slightly intimidate runners ahead when trying to pass from toward the back late-race. (Sprint/Mile)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase>=2&order_rate>=50&is_overtake==1@distance_type==2&phase>=2&order_rate>=50&is_overtake==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Ambition to Surpass the Sakura": {
         "id": 100691,
         "name_en": "Ambition to Surpass the Sakura",
@@ -2127,6 +2141,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Creeping Pressure": {
+        "id": 202542,
+        "name_en": "Creeping Pressure",
+        "desc_en": "When positioned midpack or further back on the final corner, minimally decrease the velocity of 3 runners ahead and 3 behind. Slightly increase skill user's velocity. (Late Surger)",
+        "icon_id": 20011,
+        "cost": 190,
+        "eval_pt": 217,
+        "condition": "running_style==3&order_rate>=40&is_finalcorner_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": 202541,
+        "downgrade": null
+    },
     "Crescent Gale": {
         "id": 201253,
         "name_en": "Crescent Gale",
@@ -3020,6 +3048,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 2,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Ever Graceful": {
+        "id": 108501111,
+        "name_en": "Ever Graceful",
+        "desc_en": "When positioned midpack or further back on the final corner, slightly decrease the velocity of 3 runners ahead and 3 behind. Greatly increase own velocity. (Late Surger)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==3&order_rate>=40&is_finalcorner_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -7138,6 +7180,20 @@
         "community_tier": 0,
         "upgrade": null,
         "downgrade": 201032
+    },
+    "Miracle for My Future": {
+        "id": 202571,
+        "name_en": "Miracle for My Future",
+        "desc_en": "Increase acceleration late-race to pull off a miracle. (Sprint)",
+        "icon_id": 20042,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==1&phase_random==2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Miraculous Step": {
         "id": 201141,
@@ -12513,7 +12569,7 @@
         "inherited": false,
         "community_tier": null,
         "upgrade": null,
-        "downgrade": null
+        "downgrade": 202542
     },
     "WILD, Amirite?": {
         "id": 106401111,

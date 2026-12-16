@@ -1,4 +1,31 @@
 {
+    "A Grand Scion": {
+        "name": "A Grand Scion",
+        "bullet_points": [
+            "Daiichi Ruby only",
+            "Inherit memories from parents that won the Oka Sho and Queen Elizabeth II Cup",
+            "Win the Yasuda Kinen (Senior)",
+            "Win the Sprinters Stakes (Senior)"
+        ],
+        "scenarios": [],
+        "characters": [
+            "Daiichi Ruby"
+        ],
+        "matchers": [
+            {
+                "type": "winRace",
+                "name": "Yasuda Kinen",
+                "atClass": "Senior",
+                "displayLabel": "Win the Yasuda Kinen"
+            },
+            {
+                "type": "winRace",
+                "name": "Sprinters Stakes",
+                "atClass": "Senior",
+                "displayLabel": "Win the Sprinters Stakes"
+            }
+        ]
+    },
     "A Polished Talent": {
         "name": "A Polished Talent",
         "bullet_points": [
