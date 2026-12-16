@@ -71,6 +71,33 @@ private const val OPTION_LABEL_HEIGHT = 70
 internal fun yearEndRaceOutcome(inYearEndRace: Boolean): Pair<Boolean, Boolean> = if (inYearEndRace) false to false else true to true
 
 /**
+ * Returns the Insight Levels after an absorb. An unknown colour keeps the levels read before it, which are one level short at most, so an event
+ * that fires before the next re-read still picks from real levels.
+ *
+ * @param before The levels read off the Insight Tree just before the absorb, or null when none were read.
+ * @param wisdom The absorbed Wisdom's colour, or null when unknown.
+ * @return The levels to keep.
+ */
+internal fun levelsAfterAbsorb(before: InsightLevels?, wisdom: Goddess?): InsightLevels? = if (wisdom != null) before?.bumped(wisdom) else before
+
+/**
+ * Updates the first turn a Divine Wisdom was seen ready. The home screen without the Wisdom Ready badge proves the tree is not full, so the count
+ * clears there. A miss on the Training screen keeps it, since a popup can cover the badge.
+ *
+ * @param current The first ready turn so far, or null.
+ * @param badgeShown Whether the screen shows the Wisdom Ready badge.
+ * @param point Where the badge was checked.
+ * @param day The current turn.
+ * @return The first ready turn, or null when the tree is not full.
+ */
+internal fun treeFullSince(current: Int?, badgeShown: Boolean, point: AbsorbPoint, day: Int): Int? =
+    when {
+        badgeShown -> current ?: day
+        point == AbsorbPoint.HOME -> null
+        else -> current
+    }
+
+/**
  * Handles the Grandmasters (Legacies Immortal) scenario: Insight Fragments, the Insight Tree and its Divine Wisdom, the three
  * year-end races, and the five-turn final phase that ends in the Grandmasters race.
  *
@@ -116,6 +143,9 @@ class Grandmasters(game: Game) : Campaign(game) {
 
     /** Whether `ensureLevelsRead` already tried the tree, so a level OCR that keeps failing does not reopen it every turn. */
     private var bLevelsReadTried: Boolean = false
+
+    /** Whether `levels` predates an absorb of unknown colour, so `ensureLevelsRead` reads them again while event picks still use them. */
+    private var bLevelsStale: Boolean = false
 
     /** Whether the race being run is a year-end race. Set when its button is tapped and cleared on the next main screen. */
     var inYearEndRace: Boolean = false
@@ -173,6 +203,7 @@ class Grandmasters(game: Game) : Campaign(game) {
 
         if (ButtonGrandmastersAbsorb.checkDisabled(game.imageUtils, treeBitmap) != false) {
             MessageLog.w(TAG, "[GRANDMASTERS] The Absorb button is not enabled, so there is no Divine Wisdom to absorb.")
+            treeFullSinceDay = null
             DialogGrandmastersInsightTree.close(game.imageUtils)
             game.wait(1.0)
             return false
@@ -195,11 +226,14 @@ class Grandmasters(game: Game) : Campaign(game) {
         }
 
         val before = levels
-        levels = if (wisdom != null) levels?.bumped(wisdom) else null
-        if (levels == null) bLevelsReadTried = false
+        levels = levelsAfterAbsorb(levels, wisdom)
+        if (wisdom == null) {
+            bLevelsStale = true
+            bLevelsReadTried = false
+        }
         treeFullSinceDay = null
         slotCache.emptied()
-        MessageLog.i(TAG, "[GRANDMASTERS] Absorbed the ${wisdom ?: "unknown-colour"} Divine Wisdom on turn ${date.day}. Insight Levels $before -> ${levels ?: "re-read next turn"}.")
+        MessageLog.i(TAG, "[GRANDMASTERS] Absorbed the ${wisdom ?: "unknown-colour"} Divine Wisdom on turn ${date.day}. Insight Levels $before -> ${if (bLevelsStale) "re-read next turn" else levels}.")
         if (!fromTraining) trainee.updateEnergy(game.imageUtils)
         return true
     }
@@ -214,8 +248,9 @@ class Grandmasters(game: Game) : Campaign(game) {
      * @return True if the Wisdom was absorbed.
      */
     fun considerAbsorbing(bitmap: Bitmap, isRaceDay: Boolean, point: AbsorbPoint = AbsorbPoint.HOME, bestSupports: Int = 0): Boolean {
-        if (!LabelGrandmastersWisdomReady.check(game.imageUtils, sourceBitmap = bitmap)) return false
-        if (treeFullSinceDay == null) treeFullSinceDay = date.day
+        val badgeShown = LabelGrandmastersWisdomReady.check(game.imageUtils, sourceBitmap = bitmap)
+        treeFullSinceDay = treeFullSince(treeFullSinceDay, badgeShown, point, date.day)
+        if (!badgeShown) return false
 
         val state = readTreeState(bitmap, isRaceDay)
         val wisdom = GrandmastersTreePolicy.wisdomColour(state.slots)
@@ -312,10 +347,13 @@ class Grandmasters(game: Game) : Campaign(game) {
 
     /** Opens the Insight Tree once to read the levels, for a run started mid-career or after an absorb of unknown colour. */
     private fun ensureLevelsRead() {
-        if (levels != null || bLevelsReadTried) return
+        if ((levels != null && !bLevelsStale) || bLevelsReadTried) return
         bLevelsReadTried = true
         val treeBitmap = openInsightTree(fromTraining = false) ?: return
-        levels = readLevels(treeBitmap)
+        readLevels(treeBitmap)?.let {
+            levels = it
+            bLevelsStale = false
+        }
         DialogGrandmastersInsightTree.close(game.imageUtils)
         game.wait(1.0)
     }
