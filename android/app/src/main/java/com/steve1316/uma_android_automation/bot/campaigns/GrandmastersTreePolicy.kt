@@ -271,7 +271,7 @@ object GrandmastersTreePolicy {
      * Decides whether to absorb the ready Divine Wisdom now. Call it only while a Wisdom is ready.
      *
      * @param state The current tree state.
-     * @param wisdom The Wisdom's colour, from `wisdomColour`, or null when unknown. An unknown colour is treated like blue.
+     * @param wisdom The Wisdom's colour, from `wisdomColour`, or null when unknown. An unknown colour may be red, so it goes when a red would not be wasted or in a red run-up.
      * @param point Where the decision is made.
      * @param bestSupports Supports on the best facility, for a decision on the Training screen.
      * @return True to absorb now.
@@ -279,16 +279,21 @@ object GrandmastersTreePolicy {
     fun shouldAbsorb(state: TreeState, wisdom: Goddess?, point: AbsorbPoint, bestSupports: Int = 0): Boolean {
         if (state.day >= ALWAYS_ABSORB_DAY) return true
         val heldTooLong = state.turnsHeld >= MAX_HOLD
+        val redNotWasted = state.energy <= RED_ENERGY_MAX || state.isRaceDay || heldTooLong
+
+        // In the two trees before a red race day, holding a blue or yellow eats the turns the red tree after it needs.
+        val redRunUp = RED_GATES.any { state.day < it && it - state.day < 2 * NEXT_TREE_TURNS }
+
+        // The red-gate wait is skipped, since the colour may as well be blue. The run-up still wins, since a late red tree costs more than energy.
+        if (wisdom == null) return redNotWasted || redRunUp
 
         if (wisdom == Goddess.RED) {
             // A reserved red waits for its Late December race day, or the turn before when that day has no career race.
             val gate = RED_GATES.firstOrNull { state.day <= it && it - state.day <= NEXT_TREE_TURNS }
             if (gate != null) return state.day >= (if (state.lateDecHasCareerRace) gate else gate - 1)
-            return state.energy <= RED_ENERGY_MAX || state.isRaceDay || heldTooLong
+            return redNotWasted
         }
 
-        // In the two trees before a red race day, holding a blue or yellow eats the turns the red tree after it needs.
-        val redRunUp = RED_GATES.any { state.day < it && it - state.day < 2 * NEXT_TREE_TURNS }
         return redRunUp || state.isRaceDay || heldTooLong || (point == AbsorbPoint.TRAINING && bestSupports >= GOOD_SUPPORTS)
     }
 

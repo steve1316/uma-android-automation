@@ -156,8 +156,17 @@ class GrandmastersTreePolicyTest {
         }
 
         @Test
-        fun `absorbs an unknown-colour tree like blue`() {
+        fun `an unknown colour is held while energy would waste a red`() {
+            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(19, slots = FULL_BLUE, energy = 78), null, AbsorbPoint.HOME))
+            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(19, slots = FULL_BLUE, energy = 78), null, AbsorbPoint.TRAINING, bestSupports = 4))
+        }
+
+        @Test
+        fun `an unknown colour is absorbed at low energy, on a race day, after two turns, or at the end`() {
+            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(19, slots = FULL_BLUE, energy = 50), null, AbsorbPoint.HOME))
             assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(20, slots = FULL_BLUE, isRaceDay = true), null, AbsorbPoint.HOME))
+            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(20, slots = FULL_BLUE, turnsHeld = 2), null, AbsorbPoint.HOME))
+            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(77, slots = FULL_BLUE, energy = 90), null, AbsorbPoint.HOME))
         }
 
         @Test
