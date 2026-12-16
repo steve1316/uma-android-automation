@@ -135,7 +135,7 @@ def character_label(card: dict) -> str:
 
 
 def support_label(card: dict) -> str:
-    """Names a support card by its character, using the scraper's curated name overrides.
+    """Names a support card by its character, preferring its official Global name.
 
     Args:
         card (dict): A GameTora `support-cards` entry.
@@ -143,7 +143,7 @@ def support_label(card: dict) -> str:
     Returns:
         The character name the data files key the card under.
     """
-    return scraper.SUPPORT_CARD_NAME_OVERRIDES.get(card["char_name"], card["char_name"])
+    return scraper.support_card_name(card)
 
 
 def build_label(fresh: Dict[str, List[dict]], today: str) -> str:
@@ -447,6 +447,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.command == "check":
         old = _load_data(at_head=True)
+        # The scrape moves a renamed support card's events to its new name, so the same move keeps the shrink gate from flagging it.
+        if old.get("supports.json"):
+            scraper.move_renamed_events(old["supports.json"], _released(today)["support"])
         problems = find_problems(old, _load_data(at_head=False), _fresh_cards(today))
         # An unreadable HEAD copy would turn the shrink gate off for that file, so fail instead.
         problems += [f"{name}: could not read the HEAD copy" for name in UPDATABLE_FILES if old.get(name) is None]

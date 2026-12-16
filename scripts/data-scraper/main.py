@@ -107,8 +107,6 @@ EVENT_ACADEMY_CHAR = 9002  # Yayoi Akikawa, the bond target for the `bo_ch` rewa
 EVENT_STRATEGY_NAMES = {1: "Front Runner", 2: "Pace Chaser", 3: "Late Surger", 4: "End Closer"}
 EVENT_GRADE_NAMES = {100: "G1", 200: "G2", 300: "G3", 400: "OP", 700: "Pre-OP"}
 EVENT_CLASS_NAMES = {1: "Junior Class", 2: "Classic Class", 3: "Senior Class"}
-# GameTora sometimes renames a support card; map its current name back to our curated one so the card isn't duplicated.
-SUPPORT_CARD_NAME_OVERRIDES = {"The Throne's Assemblage": "Heirs to the Throne", "Ancestors & Guides": "Progenitors and Guides"}
 
 
 def run_scraper_with_retry(scraper, retries: int = 2, backoff: float = 5.0):
@@ -218,6 +216,36 @@ def is_global_release(card: Dict[str, Any], today: Optional[str] = None) -> bool
     """
     release_en = card.get("release_en")
     return bool(release_en) and release_en <= (today or date.today().isoformat())
+
+
+def support_card_name(card: Dict[str, Any]) -> str:
+    """Names a support card the way the Global game does. GameTora only fills in `name_en_gl` when that differs from its own `char_name`.
+
+    Args:
+        card (Dict[str, Any]): A GameTora `support-cards` entry.
+
+    Returns:
+        The official Global name when GameTora has one, else its own name.
+    """
+    return card.get("name_en_gl") or card["char_name"]
+
+
+def move_renamed_events(data: Dict[str, Any], cards: List[Dict[str, Any]]):
+    """Moves events saved under GameTora's own name for a support card to the card's official Global name.
+
+    Args:
+        data (Dict[str, Any]): The `supports.json` contents, mutated in place.
+        cards (List[Dict[str, Any]]): The Global-released `support-cards` entries.
+    """
+    names = {support_card_name(card) for card in cards}
+    for card in cards:
+        old_name, new_name = card["char_name"], support_card_name(card)
+        # Another card can still go by the old name, so its events stay.
+        if old_name in names or old_name not in data:
+            continue
+        # The reward text names the character too. Events already under the new name win.
+        moved = {event: [option.replace(old_name, new_name) for option in options] for event, options in data.pop(old_name).items()}
+        data[new_name] = {**moved, **data.get(new_name, {})}
 
 
 def fetch_gametora_manifest_index() -> Dict[str, str]:
@@ -755,7 +783,7 @@ class TrainingEventScraper(BaseScraper):
             _event_skill_names = {s["id"]: (s.get("name_en") or s.get("enname")) for s in fetch_gametora_manifest_data("skills")}
             char_names = {c["char_id"]: character_name(c) for c in fetch_gametora_manifest_data("characters")}
             for card in fetch_gametora_manifest_data("support-cards"):
-                char_names.setdefault(card["char_id"], card["char_name"])  # Support-only characters (NPCs) aren't in `characters`.
+                char_names.setdefault(card["char_id"], support_card_name(card))  # Support-only characters (NPCs) aren't in `characters`.
             _event_char_names = char_names
             _event_status_names = {s["id"]: s.get("name_en") for s in fetch_gametora_manifest_data("status-effects")}
             _event_race_names = {r["id"]: r["name_en"] for r in fetch_gametora_manifest_data("races")}
@@ -1158,6 +1186,7 @@ class SupportCardScraper(TrainingEventScraper):
         self.data = self._read_existing()
         # Oldest card first so its version wins on shared events.
         cards = sorted(fetch_gametora_manifest_data("support-cards"), key=lambda c: c["support_id"])
+        move_renamed_events(self.data, [card for card in cards if is_global_release(card)])
         for index, card in enumerate(cards):
             if not is_global_release(card):
                 continue
@@ -1167,7 +1196,7 @@ class SupportCardScraper(TrainingEventScraper):
                 logging.warning(f"Skipping support card {card['url_name']} ({exc.__class__.__name__}).")
                 _run_failures.append(f"support card {card['url_name']}: {exc.__class__.__name__}: {exc}")
                 continue
-            char_name = SUPPORT_CARD_NAME_OVERRIDES.get(card["char_name"], card["char_name"])
+            char_name = support_card_name(card)
             energy_mult, stat_mult = self._event_multipliers(card)
             card_events = self.data.setdefault(char_name, {})
             self._ingest_events(card_events, events.items(), char_name, energy_mult, stat_mult)
@@ -2298,20 +2327,23 @@ class SupportCardCatalogScraper(BaseScraper):
         super().__init__("https://gametora.com/umamusume/supports", "supportCards.json")
 
     def start(self):
-        """Adds every Global-released support card to the catalog, keeping existing entries untouched."""
+        """Adds every Global-released support card to the catalog. Existing entries only change to take an official Global name."""
         self.data = self._read_existing()
         for card in fetch_gametora_manifest_data("support-cards"):
             if not is_global_release(card):
                 continue
-            self.data.setdefault(
+            entry = self.data.setdefault(
                 str(card["support_id"]),
                 {
-                    "name": SUPPORT_CARD_NAME_OVERRIDES.get(card["char_name"], card["char_name"]),
+                    "name": support_card_name(card),
                     "title": card.get("title_en") or "",
                     "type": self.TYPE_NAMES.get(card.get("type"), str(card.get("type")).title()),
                     "rarity": self.RARITY_NAMES.get(card.get("rarity"), "R"),
                 },
             )
+            # GameTora can add the official name after the card was saved.
+            if card.get("name_en_gl"):
+                entry["name"] = card["name_en_gl"]
         logging.info(f"supportCards.json now has {len(self.data)} cards.")
         self.save_data()
 
