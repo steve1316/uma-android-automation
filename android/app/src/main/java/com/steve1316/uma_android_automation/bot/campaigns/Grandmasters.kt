@@ -450,8 +450,8 @@ class Grandmasters(game: Game) : Campaign(game) {
                 val text =
                     game.imageUtils.performOCROnRegion(
                         bitmap,
-                        icon.x.toInt() + OPTION_LABEL_OFFSET_X,
-                        icon.y.toInt() - OPTION_LABEL_HEIGHT / 2,
+                        game.imageUtils.relX(icon.x, OPTION_LABEL_OFFSET_X),
+                        game.imageUtils.relY(icon.y, -OPTION_LABEL_HEIGHT / 2),
                         OPTION_LABEL_WIDTH,
                         OPTION_LABEL_HEIGHT,
                         useThreshold = false,
