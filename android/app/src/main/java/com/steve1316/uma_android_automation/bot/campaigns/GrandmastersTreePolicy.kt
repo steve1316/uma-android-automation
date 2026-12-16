@@ -23,14 +23,26 @@ private val NEXT_TREE_TURNS = 1 + ceil(TREE_SLOTS / FRAGMENTS_PER_TURN).toInt()
 /** Year-end gates: the Late December turn and the Insight Level every goddess needs by then for its year-end reward. */
 private val GATES = listOf(24 to 1, 48 to 2, 72 to 3)
 
-/** Late December race days of Classic and Senior, where a red Wisdom's race bonus lifts the year-end race rewards. */
-private val RED_GATES = listOf(48, 72)
+/**
+ * Late December race days of Classic and Senior, where a red Wisdom's race bonus lifts the year-end race rewards, each with the most turns a red may
+ * wait for it. A full tree blocks new fragments, and a new tree fills in about 6 turns, so a longer wait costs a whole Wisdom.
+ */
+private val RED_GATES = mapOf(48 to 3, 72 to 5)
 
 /** First turn of the final phase. */
 private const val FINAL_PHASE_START = 73
 
-/** From this turn every Wisdom is absorbed: turn 77's level counts for Those Who Ran Before, and turn 78 is the final. */
+/** The final race day, where a red Wisdom's race bonus lifts the final's rewards. */
+private const val FINAL_DAY = 78
+
+/** From this turn every Wisdom except a red saved for the final is absorbed, since turn 77's level counts for Those Who Ran Before. */
 private const val ALWAYS_ABSORB_DAY = 77
+
+/** Most fragments one turn can give, a double. */
+private const val MAX_FRAGMENTS_PER_TURN = 2
+
+/** The Insight Level that turns the Those Who Ran Before skill hint gold. */
+private const val GOLD_HINT_LEVEL = 4
 
 /** Turns a full tree may wait before it is absorbed anyway. */
 private const val MAX_HOLD = 2
@@ -53,7 +65,7 @@ private const val KEY_SLOT_PENALTY = 0.05
 /** `KEY_SLOT_BONUS` while red is reserved for a Late December race day. Missing that red costs the year-end race's +35%, so it outweighs most picks. */
 private const val RESERVED_KEY_SLOT_BONUS = 0.25
 
-/** `KEY_SLOT_PENALTY` while red is reserved for a Late December race day. */
+/** `KEY_SLOT_PENALTY` while red is reserved for a Late December race day or the final. */
 private const val RESERVED_KEY_SLOT_PENALTY = 0.10
 
 /** Steering bonus for a target-coloured fragment once slots 1 and 5 can no longer both hold the target. */
@@ -174,8 +186,8 @@ object GrandmastersTreePolicy {
      * @return The target goddess.
      */
     fun targetGoddess(state: TreeState): Goddess {
-        if (state.day >= FINAL_PHASE_START) return strongestBelowMax(state.levels)
         if (isRedReserved(state)) return Goddess.RED
+        if (state.day >= FINAL_PHASE_START || isGoldHintTree(state)) return strongestBelowMax(state.levels)
 
         // Otherwise fill the next year-end gate. Red counts one level ahead before a red gate, since its reserved Wisdom will cover it.
         val (gate, need) = GATES.firstOrNull { state.day <= it.first } ?: return GATE_ORDER.first()
@@ -183,16 +195,15 @@ object GrandmastersTreePolicy {
     }
 
     /**
-     * Whether this tree is reserved for red: it is the last tree that can be absorbed by the next Late December race day.
+     * Whether this tree is reserved for red: it should fill close enough to a Late December race day to wait for it, or in time for the final race.
      *
      * @param state The current tree state.
      * @return True when the tree should become a red Wisdom.
      */
     fun isRedReserved(state: TreeState): Boolean {
-        if (state.day >= FINAL_PHASE_START) return false
-        val redGate = RED_GATES.firstOrNull { state.day <= it } ?: return false
         val absorbDay = estimatedAbsorbDay(state)
-        return absorbDay <= redGate && absorbDay + NEXT_TREE_TURNS > redGate
+        if (RED_GATES.any { (gate, maxHold) -> state.day <= gate && absorbDay in (gate - maxHold)..gate }) return true
+        return canFillForFinal(state) && !isGoldHintTree(state)
     }
 
     /**
@@ -277,21 +288,28 @@ object GrandmastersTreePolicy {
      * @return True to absorb now.
      */
     fun shouldAbsorb(state: TreeState, wisdom: Goddess?, point: AbsorbPoint, bestSupports: Int = 0): Boolean {
-        if (state.day >= ALWAYS_ABSORB_DAY) return true
         val heldTooLong = state.turnsHeld >= MAX_HOLD
         val redNotWasted = state.energy <= RED_ENERGY_MAX || state.isRaceDay || heldTooLong
 
+        // A red in the final phase waits for the final race, unless it brings the first goddess to the gold hint level.
+        if (wisdom == Goddess.RED && state.day >= FINAL_PHASE_START) {
+            val reachesGoldHint = state.levels.red == GOLD_HINT_LEVEL - 1 && maxOf(state.levels.blue, state.levels.yellow) < GOLD_HINT_LEVEL
+            return state.day >= FINAL_DAY || (reachesGoldHint && (redNotWasted || state.day >= ALWAYS_ABSORB_DAY))
+        }
+        if (state.day >= ALWAYS_ABSORB_DAY) return true
+
         // In the two trees before a red race day, holding a blue or yellow eats the turns the red tree after it needs.
-        val redRunUp = RED_GATES.any { state.day < it && it - state.day < 2 * NEXT_TREE_TURNS }
+        val redRunUp = RED_GATES.keys.any { state.day < it && it - state.day < 2 * NEXT_TREE_TURNS }
 
         // The red-gate wait is skipped, since the colour may as well be blue. The run-up still wins, since a late red tree costs more than energy.
         if (wisdom == null) return redNotWasted || redRunUp
 
         if (wisdom == Goddess.RED) {
-            // A reserved red waits for its Late December race day, or the turn before when that day has no career race.
-            val gate = RED_GATES.firstOrNull { state.day <= it && it - state.day <= NEXT_TREE_TURNS }
-            if (gate != null) return state.day >= (if (state.lateDecHasCareerRace) gate else gate - 1)
-            return redNotWasted
+            // A red waits for its Late December race day, or the turn before when that day has no career race. The wait counts from the turn the
+            // tree was seen full, so a red that filled too early never drifts into the window.
+            val readyDay = state.day - state.turnsHeld
+            val gate = RED_GATES.entries.firstOrNull { (gate, maxHold) -> state.day <= gate && gate - readyDay <= maxHold }?.key ?: return redNotWasted
+            return state.day >= (if (state.lateDecHasCareerRace) gate else gate - 1)
         }
 
         return redRunUp || state.isRaceDay || heldTooLong || (point == AbsorbPoint.TRAINING && bestSupports >= GOOD_SUPPORTS)
@@ -363,6 +381,32 @@ object GrandmastersTreePolicy {
      * @return The goddess, or blue when all three are maxed.
      */
     private fun strongestBelowMax(levels: InsightLevels): Goddess = STRENGTH_ORDER.filter { levels.of(it) < MAX_LEVEL }.maxByOrNull { levels.of(it) } ?: Goddess.BLUE
+
+    /**
+     * Whether the current tree can still be full for the final race. From turn 73 the average fill rate is too strict, since trees started then have
+     * filled in time with a few doubles, so the fastest rate is used.
+     *
+     * @param state The current tree state.
+     * @return True when the tree can serve the final race.
+     */
+    private fun canFillForFinal(state: TreeState): Boolean =
+        if (state.day < FINAL_PHASE_START) {
+            estimatedAbsorbDay(state) in FINAL_PHASE_START..FINAL_DAY
+        } else {
+            state.slots.count { it == null } <= MAX_FRAGMENTS_PER_TURN * (FINAL_DAY - state.day)
+        }
+
+    /**
+     * Whether the current tree should bring the first goddess to the gold hint level before Those Who Ran Before, rather than be red for the final.
+     * Red one level short is left out, since a red tree then serves both.
+     *
+     * @param state The current tree state.
+     * @return True when the tree should go to the strongest goddess.
+     */
+    private fun isGoldHintTree(state: TreeState): Boolean =
+        estimatedAbsorbDay(state) in FINAL_PHASE_START..ALWAYS_ABSORB_DAY &&
+            maxOf(state.levels.blue, state.levels.yellow) == GOLD_HINT_LEVEL - 1 &&
+            state.levels.red < GOLD_HINT_LEVEL - 1
 
     /**
      * Estimates the turn the current tree can be absorbed: it fills at 1.5 fragments a turn and is absorbable the turn after.
