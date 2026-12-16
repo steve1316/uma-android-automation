@@ -1433,7 +1433,7 @@ Red and race-day absorbs happen from the home screen. Blue and yellow are absorb
 
 - **Turns 73-78** are read from the top-left counter ("N turns left", then "GOAL"). Turns 73-77 are ordinary training turns with no optional races, and there is no URA Finals flow. **Stop Before Finals** stops on turn 73 here, after the SWBC is played, instead of turn 72.
 - **Year-end races** (GUR, WBC, SWBC) have their own race-day home with only Skills and the race button. A loss is not a game over, so the bot never retries them and never spends an Alarm Clock. It closes the "TROPHY WON!" splash and taps through the rewards.
-- **The final** runs on turn 78: the `preFinals` skill plan runs first, a full tree is absorbed, and then the bot races.
+- **The final** runs on turn 78: a full tree is absorbed first, then the `preFinals` skill plan runs, and then the bot races.
 
 ### 13.4 Scenario Events
 

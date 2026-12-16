@@ -427,9 +427,10 @@ class Grandmasters(game: Game) : Campaign(game) {
         val bitmap = game.imageUtils.getSourceBitmap()
         // The year-end race-day home follows the day's career race, which already had its chance to absorb.
         if (ButtonGrandmastersYearEndRace.check(game.imageUtils, sourceBitmap = bitmap)) return enterYearEndRace()
+        // The absorb goes first, while the bitmap still matches the screen. The skill list can stay up for a moment after the skill plan is done.
+        if (IconRaceDayRibbon.check(game.imageUtils, sourceBitmap = bitmap)) considerAbsorbing(bitmap, isRaceDay = true)
         // The final race-day home has no Training button, so the main-screen checks that run the pre-finals skill plan never see it.
         if (date.day >= preFinalsDay && runPreFinalsPlanIfDue() == false) return false
-        if (IconRaceDayRibbon.check(game.imageUtils, sourceBitmap = bitmap)) considerAbsorbing(bitmap, isRaceDay = true)
         return super.handleRaceEvents(isScheduledRace)
     }
 
