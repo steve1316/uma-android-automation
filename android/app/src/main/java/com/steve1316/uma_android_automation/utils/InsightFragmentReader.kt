@@ -236,14 +236,14 @@ object InsightFragmentReader {
      * Reads the colour of each of the eight fragment slots. A pale "ghost" of the next fragment is unsaturated, so it reads as empty.
      *
      * @param bitmap The home or Training screenshot.
-     * @param anchor The edge the Fragments panel is pinned to on a tall screen.
      * @returns Slots 1 to 8, each a goddess or null when empty.
      */
-    fun readSlots(bitmap: Bitmap, anchor: Anchor = Anchor.TOP): List<Goddess?> {
+    fun readSlots(bitmap: Bitmap): List<Goddess?> {
         val left = SLOT_CENTRES.minOf { it.first } - SLOT_HALF
         val top = SLOT_CENTRES.minOf { it.second } - SLOT_HALF
         val panel = intArrayOf(left, top, SLOT_CENTRES.maxOf { it.first } + SLOT_HALF - left, SLOT_CENTRES.maxOf { it.second } + SLOT_HALF - top)
-        val hsv = cropHsv(bitmap, ScreenLayout.region(panel, anchor)) ?: return List(SLOT_CENTRES.size) { null }
+        // The Fragments panel is pinned to the top edge on a tall screen.
+        val hsv = cropHsv(bitmap, ScreenLayout.region(panel, Anchor.TOP)) ?: return List(SLOT_CENTRES.size) { null }
         val pixels = hsvBytes(hsv)
         val width = hsv.cols()
         val height = hsv.rows()
@@ -262,13 +262,13 @@ object InsightFragmentReader {
      * @param context The context whose assets hold the glyph templates, from `Game.myContext`.
      * @param bitmap The screenshot.
      * @param window The search window, one of this object's `*_GEM_WINDOW(S)`.
-     * @param anchor The edge the button is pinned to on a tall screen.
      * @returns The gem, or null when the window holds none (turns 1-2, a full tree, the absorb turn) or its colour cannot be read.
      */
-    fun readGem(context: Context, bitmap: Bitmap, window: IntArray, anchor: Anchor = Anchor.BOTTOM): FragmentGem? {
+    fun readGem(context: Context, bitmap: Bitmap, window: IntArray): FragmentGem? {
         val glyphs = loadTemplates(context) ?: return null
         val badge = x2Badge ?: return null
-        val rgb = cropRgb(bitmap, ScreenLayout.region(window, anchor)) ?: return null
+        // The action buttons are pinned to the bottom edge on a tall screen.
+        val rgb = cropRgb(bitmap, ScreenLayout.region(window, Anchor.BOTTOM)) ?: return null
         val hsv = Mat()
         val mask = Mat()
         val gray = Mat()
