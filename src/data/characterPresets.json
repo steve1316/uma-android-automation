@@ -129,6 +129,19 @@
             "Dirt": "F"
         }
     },
+    "Daiichi Ruby": {
+        "name": "Daiichi Ruby",
+        "distanceAptitudes": {
+            "Sprint": "A",
+            "Mile": "A",
+            "Medium": "C",
+            "Long": "G"
+        },
+        "surfaceAptitudes": {
+            "Turf": "A",
+            "Dirt": "G"
+        }
+    },
     "Daitaku Helios": {
         "name": "Daitaku Helios",
         "distanceAptitudes": {
