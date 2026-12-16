@@ -9,6 +9,7 @@ import com.steve1316.uma_android_automation.components.IconCareerStartSupportSsr
 import com.steve1316.uma_android_automation.components.IconCareerStartSupportTypes
 import com.steve1316.uma_android_automation.components.LabelCareerStartDuplicateSupport
 import com.steve1316.uma_android_automation.components.LabelCareerStartLastLogin
+import com.steve1316.uma_android_automation.components.LabelCareerStartTraineeSupport
 import com.steve1316.uma_android_automation.utils.ScrollList
 import com.steve1316.uma_android_automation.utils.createDialogScrollList
 import org.opencv.core.Point
@@ -20,10 +21,13 @@ import org.opencv.core.Point
 /** Each field as dx, dy, width and height. */
 private val TITLE_LINE = intArrayOf(-107, -110, 620, 40)
 private val NAME_LINE = intArrayOf(-107, -67, 620, 42)
-private val DUPLICATE_TAG = intArrayOf(-310, -225, 300, 55)
+private val BLOCKED_TAG = intArrayOf(-310, -225, 300, 55)
 private val LEVEL_TEXT = intArrayOf(-215, -18, 85, 34)
 private val SSR_BADGE = intArrayOf(-285, -182, 60, 45)
 private val TYPE_ICON = intArrayOf(-185, -185, 50, 50)
+
+/** The red tags on cards that cannot be used: a card the deck already holds, and a card of the selected trainee. */
+private val BLOCKED_LABELS = listOf(LabelCareerStartDuplicateSupport, LabelCareerStartTraineeSupport)
 
 /** Where to tap a row, on its title text. */
 private const val TAP_DX = 150
@@ -56,7 +60,7 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
         val type: String?,
         val isSsr: Boolean,
         val level: Int,
-        val isDuplicate: Boolean,
+        val isBlocked: Boolean,
     ) {
         /** The row as it reads in the log. The title is empty when it was not read. */
         val label: String get() = "$title $name".trim()
@@ -89,15 +93,15 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
             scroll = list
             val startMs = System.currentTimeMillis()
             // The most wanted target ends the scan early. A lesser one is only taken once the whole list has been read.
-            rows = scan(list, type) { !it.isDuplicate && it.card?.id == targets.firstOrNull() }
+            rows = scan(list, type) { !it.isBlocked && it.card?.id == targets.firstOrNull() }
             MessageLog.i(TAG, "[CAREER SETUP] Read ${rows.size} friend cards in ${"%.1f".format((System.currentTimeMillis() - startMs) / 1000.0)}s.")
-            val best = targets.firstNotNullOfOrNull { id -> rows.firstOrNull { !it.isDuplicate && it.card?.id == id } }
+            val best = targets.firstNotNullOfOrNull { id -> rows.firstOrNull { !it.isBlocked && it.card?.id == id } }
             // The list tracks where the card is, so it is scrolled to from wherever the scan stopped instead of from the top.
             if (best != null) return borrow(list, best)
         }
 
         MessageLog.i(TAG, "[CAREER SETUP] Deck holds $deckCounts. Looking for a ${type ?: "card of any type"}.")
-        val fallback = rows.filter { !it.isDuplicate && (type == null || it.type == type) }.maxWithOrNull(compareBy({ it.isSsr }, { it.level }))
+        val fallback = rows.filter { !it.isBlocked && (type == null || it.type == type) }.maxWithOrNull(compareBy({ it.isSsr }, { it.level }))
         if (fallback == null) {
             MessageLog.w(TAG, "[CAREER SETUP] No borrowable ${type ?: ""} support card in the list.")
             return false
@@ -151,7 +155,7 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * @returns The pill centers from top to bottom.
      */
     private fun anchors(bitmap: Bitmap, scroll: ScrollList): List<Point> {
-        val top = scroll.readRegion[1] + game.imageUtils.relHeight(-DUPLICATE_TAG[1])
+        val top = scroll.readRegion[1] + game.imageUtils.relHeight(-BLOCKED_TAG[1])
         val bottom = scroll.readBottom - game.imageUtils.relHeight(40)
         return LabelCareerStartLastLogin.findAll(game.imageUtils, region = scroll.readRegion, sourceBitmap = bitmap).filter { it.y.toInt() in top..bottom }.sortedBy { it.y }
     }
@@ -166,9 +170,10 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * @returns The row. Its level is 0 when it was not read.
      */
     private fun readRow(bitmap: Bitmap, anchor: Point, contentY: Int, fallbackType: String?): Row {
-        // A card the deck already holds can never be borrowed, so it is not read any further.
-        if (LabelCareerStartDuplicateSupport.check(game.imageUtils, region = field(anchor, DUPLICATE_TAG), sourceBitmap = bitmap)) {
-            return Row(contentY, anchor.x.toInt(), null, "", "", null, isSsr = false, level = 0, isDuplicate = true)
+        // A card the deck already holds or one of the trainee's own cards cannot start a career, so it is not read any further.
+        val tagRegion = field(anchor, BLOCKED_TAG)
+        if (BLOCKED_LABELS.any { it.check(game.imageUtils, region = tagRegion, sourceBitmap = bitmap) }) {
+            return Row(contentY, anchor.x.toInt(), null, "", "", null, isSsr = false, level = 0, isBlocked = true)
         }
         val name = ocr(bitmap, anchor, NAME_LINE, "friendName")
         // The title only tells a target card apart from other cards of the same character, so it is read only when the name is a target's.
@@ -180,7 +185,7 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
         // The level only ranks fallback cards, so it is read only for a card of the fallback type.
         val level = if (fallbackType == null || type == fallbackType) NameMatching.parseLevel(ocr(bitmap, anchor, LEVEL_TEXT, "friendLevel")) ?: 0 else 0
         MessageLog.d(TAG, "[DEBUG] readRow:: $title $name card=${card?.id} type=$type ssr=$isSsr lvl=$level")
-        return Row(contentY, anchor.x.toInt(), card, title, name, type, isSsr, level, isDuplicate = false)
+        return Row(contentY, anchor.x.toInt(), card, title, name, type, isSsr, level, isBlocked = false)
     }
 
     /**
@@ -191,7 +196,7 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * @returns True if the row was tapped.
      */
     private fun borrow(scroll: ScrollList, row: Row): Boolean {
-        val screenY = scroll.bringIntoView(row.contentY, margin = game.imageUtils.relHeight(-DUPLICATE_TAG[1])) ?: return false
+        val screenY = scroll.bringIntoView(row.contentY, margin = game.imageUtils.relHeight(-BLOCKED_TAG[1])) ?: return false
         MessageLog.i(TAG, "[CAREER SETUP] Borrowing ${row.label}.")
         tapAnchored(game, Point(row.anchorX.toDouble(), screenY.toDouble()), TAP_DX, TAP_DY)
         game.wait(1.5)
