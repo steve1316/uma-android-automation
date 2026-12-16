@@ -196,13 +196,19 @@ object GrandmastersTreePolicy {
     }
 
     /**
-     * Whether the skill hint shortcut should step aside this turn, so the trainings are scored with the tree steering. That is the case while the
-     * tree is reserved for red and the next fragment lands in slot 1 or 5.
+     * Whether the skill hint shortcut should step aside this turn, so the trainings are scored with the tree steering. That is the case while a
+     * Divine Wisdom waits, since the Training-screen absorb check only runs after the scoring. It is also the case while the tree is reserved for
+     * red and the next fragment, or a double from slot 4, lands in slot 1 or 5.
      *
      * @param state The current tree state.
+     * @param wisdomPending Whether a Divine Wisdom is ready and waiting to be absorbed.
      * @return True to skip the skill hint shortcut.
      */
-    fun shouldSkipSkillHint(state: TreeState): Boolean = isRedReserved(state) && state.slots.indexOfFirst { it == null } in KEY_SLOTS
+    fun shouldSkipSkillHint(state: TreeState, wisdomPending: Boolean = false): Boolean {
+        if (wisdomPending) return true
+        val next = state.slots.indexOfFirst { it == null }
+        return next >= 0 && isRedReserved(state) && (next in KEY_SLOTS || next + 1 in KEY_SLOTS)
+    }
 
     /**
      * Names the colour a full tree's Divine Wisdom will have. Only the colours of slots 1 and 5 can win, and the one with more fragments in the tree

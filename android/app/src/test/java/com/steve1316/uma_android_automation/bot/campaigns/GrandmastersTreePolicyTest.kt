@@ -121,6 +121,22 @@ class GrandmastersTreePolicyTest {
             assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(20, 1, 0, 1)), "no red reserved")
             assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(36, 2, 1, 2, slots = FULL_BLUE)), "full tree")
         }
+
+        @Test
+        fun `a pending Wisdom skips the skill hint so the Training absorb check runs`() {
+            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(74, 4, 3, 2, slots = FULL_BLUE), wisdomPending = true))
+            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(20, 1, 0, 1, slots = FULL_BLUE), wisdomPending = true))
+        }
+
+        @Test
+        fun `a double from slot 4 can reach slot 5 on a reserved red tree`() {
+            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(64, 3, 2, 2, slots = listOf(RED, BLUE, BLUE))))
+        }
+
+        @Test
+        fun `a full reserved tree has no next slot to guard`() {
+            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(44, 2, 1, 2, slots = FULL_BLUE)))
+        }
     }
 
     @Nested

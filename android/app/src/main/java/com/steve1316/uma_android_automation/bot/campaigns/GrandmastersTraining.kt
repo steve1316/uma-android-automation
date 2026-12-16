@@ -52,8 +52,13 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
     override fun skipSkillHintPriority(): Boolean {
         // The home screen only reads the tree on some turns, so this reads it off the Training screen when the turn has no read yet.
         val slots = grandmasters.slotCache.slotsFor(campaign.date.day) { InsightFragmentReader.readSlots(game.imageUtils.getSourceBitmap()) }
-        val skip = GrandmastersTreePolicy.shouldSkipSkillHint(grandmasters.treeStateFor(slots, isRaceDay = false))
-        if (skip) MessageLog.i(TAG, "[GRANDMASTERS] A red-reserved tree needs its next key slot. Scoring the trainings instead of taking the skill hint.")
+        val wisdomPending = grandmasters.treeFullSinceDay != null
+        val skip = GrandmastersTreePolicy.shouldSkipSkillHint(grandmasters.treeStateFor(slots, isRaceDay = false), wisdomPending)
+        if (skip && wisdomPending) {
+            MessageLog.i(TAG, "[GRANDMASTERS] A Divine Wisdom is waiting. Scoring the trainings so the absorb check runs.")
+        } else if (skip) {
+            MessageLog.i(TAG, "[GRANDMASTERS] A red-reserved tree needs its next key slot. Scoring the trainings instead of taking the skill hint.")
+        }
         return skip
     }
 
