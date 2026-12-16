@@ -8,8 +8,20 @@ import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.bot.Training
 import com.steve1316.uma_android_automation.types.StatName
 import com.steve1316.uma_android_automation.utils.FragmentGem
+import com.steve1316.uma_android_automation.utils.Goddess
 import com.steve1316.uma_android_automation.utils.InsightFragmentReader
 import java.util.Collections
+
+/**
+ * Whether a facility's gem still needs reading on this frame. A failed read is tried again on the next frame, since another raised facility
+ * can leave its gem readable.
+ *
+ * @param stat The facility whose gem may be read.
+ * @param raised The facility raised on this frame, whose own gem is hidden behind its Failure bubble.
+ * @param gems The gems read so far this turn, null for a failed read.
+ * @return True to read the gem on this frame.
+ */
+internal fun gemNeedsRead(stat: StatName, raised: StatName, gems: Map<StatName, FragmentGem?>): Boolean = stat != raised && gems[stat] == null
 
 /**
  * Grandmasters-specific Training subclass. The standard facility buttons match this scenario's Training screen, so only the
@@ -51,7 +63,7 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
 
     override fun skipSkillHintPriority(): Boolean {
         // The home screen only reads the tree on some turns, so this reads it off the Training screen when the turn has no read yet.
-        val slots = grandmasters.slotCache.slotsFor(campaign.date.day) { InsightFragmentReader.readSlots(game.imageUtils.getSourceBitmap()) }
+        val slots = turnSlots { game.imageUtils.getSourceBitmap() }
         val wisdomPending = grandmasters.treeFullSinceDay != null
         val skip = GrandmastersTreePolicy.shouldSkipSkillHint(grandmasters.treeStateFor(slots, isRaceDay = false), wisdomPending)
         if (skip && wisdomPending) {
@@ -74,6 +86,14 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
     }
 
     /**
+     * Returns this turn's tree slots, reading them off the Training screen only when the turn has no read yet.
+     *
+     * @param screen Supplies the Training screen, only called when a read is needed.
+     * @return The slots 1 to 8.
+     */
+    private fun turnSlots(screen: () -> Bitmap): List<Goddess?> = grandmasters.slotCache.slotsFor(campaign.date.day) { InsightFragmentReader.readSlots(screen()) }
+
+    /**
      * Reads every facility's gem except the raised one, whose colour ring catches the blue Failure bubble, plus the tree slots once per turn.
      *
      * @param raised The facility being analyzed, which is raised on this screenshot.
@@ -86,9 +106,9 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
                 gems.clear()
                 readDay = day
             }
-            grandmasters.slotCache.slotsFor(day) { InsightFragmentReader.readSlots(sourceBitmap) }
+            turnSlots { sourceBitmap }
             for ((stat, window) in InsightFragmentReader.TRAINING_GEM_WINDOWS) {
-                if (stat == raised || gems.containsKey(stat)) continue
+                if (!gemNeedsRead(stat, raised, gems)) continue
                 gems[stat] = InsightFragmentReader.readGem(game.myContext, sourceBitmap, window)
             }
         }

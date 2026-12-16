@@ -1,13 +1,27 @@
 package com.steve1316.uma_android_automation.bot.campaigns
 
+import com.steve1316.uma_android_automation.types.StatName
+import com.steve1316.uma_android_automation.utils.FragmentGem
 import com.steve1316.uma_android_automation.utils.Goddess
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
-/** Tests the levels kept over an unknown-colour absorb and the full-tree counter reset. */
+/** Tests the gem re-read, the levels kept over an unknown-colour absorb, and the full-tree counter reset. */
 class GrandmastersReviewFixesTest {
+    @Test
+    @DisplayName("a facility whose gem read failed is read again on the next frame")
+    fun failedGemReadIsRetried() {
+        val gems = mapOf<StatName, FragmentGem?>(StatName.POWER to null, StatName.WIT to FragmentGem(Goddess.RED, null, false))
+        assertTrue(gemNeedsRead(StatName.POWER, raised = StatName.SPEED, gems = gems))
+        assertTrue(gemNeedsRead(StatName.GUTS, raised = StatName.SPEED, gems = gems))
+        assertFalse(gemNeedsRead(StatName.WIT, raised = StatName.SPEED, gems = gems))
+        assertFalse(gemNeedsRead(StatName.SPEED, raised = StatName.SPEED, gems = gems))
+    }
+
     @Test
     @DisplayName("an unknown-colour absorb keeps the levels read before it instead of dropping them")
     fun unknownAbsorbKeepsTheLevels() {
