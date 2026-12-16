@@ -141,6 +141,9 @@ val LabelCareerStartLegacy1Tag = label("career_start_legacy_1_tag", confidence =
 /** The pink "Free once per day!" banner above a guest's Monies Required, shown only while the daily free borrow is unused. */
 val LabelCareerStartLegacyFreeBorrow = label("career_start_legacy_free_borrow", Region.topHalf, confidence = 0.85)
 val LabelCareerStartDuplicateSupport = label("career_start_duplicate_support", confidence = 0.85)
+
+/** The red "Trainee" tag on support cards of the selected trainee. The game blocks Start Career! while one is in the deck. */
+val LabelCareerStartTraineeSupport = label("career_start_trainee_support", confidence = 0.85)
 val LabelCareerStartLastLogin = label("career_start_last_login", confidence = 0.9)
 
 /** The "TRAINING COMPLETE!" label on the Independent Training dialog. While training it shows "Training..." instead. */
