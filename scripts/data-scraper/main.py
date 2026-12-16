@@ -45,6 +45,9 @@ FLARESOLVERR_TIMEOUT_MS = 90_000
 # does not recognize, and the real page only loads once that script has run.
 FLARESOLVERR_WAIT_SECONDS = 10
 
+# Part of the title of the page Game8 serves instead of its content when it takes the scraper for a bot.
+GAME8_BOT_CHECK_TITLE = "confirm you are human"
+
 # Module-level run state: the GameTora manifest index and per-dataset manifest data, each fetched once per run and reused across scrapers.
 _manifest_index_cache = None
 _manifest_data_cache = {}
@@ -504,8 +507,11 @@ class SkillScraper(BaseScraper):
     def scrape_skill_tier_list(self):
         """Scrapes Game8's skill tier list, reading rank from each table's preceding header since the tables lack IDs.
 
+        When Game8 serves its bot check page instead, the tiers already in `skills.json` are kept so the rest of the refresh can still ship.
+        Any other page without tiers still counts as a failure, since it usually means the layout changed.
+
         Returns:
-            A dict mapping skill name to tier (see `tier_letter_map`).
+            A dict mapping skill name to tier (see `tier_letter_map`). Empty when the page had no tiers.
         """
         soup = fetch_soup("https://game8.co/games/Umamusume-Pretty-Derby/archives/536805")
 
@@ -551,7 +557,11 @@ class SkillScraper(BaseScraper):
 
         if not res:
             # Show what was served instead, since some networks get a different page with no tier headers.
-            title = soup.title.get_text(strip=True) if soup.title else None
+            title = soup.title.get_text(strip=True) if soup.title else ""
+            if GAME8_BOT_CHECK_TITLE in title.lower():
+                saved = {name: skill["community_tier"] for name, skill in self._read_existing().items() if skill.get("community_tier") is not None}
+                logging.warning(f"Game8 served a bot check page, so the {len(saved)} saved skill tiers were kept.")
+                return saved
             headers = [h.get_text(strip=True) for h in soup.find_all(["h1", "h2", "h3"])][:5]
             logging.error(f"Game8 tier list page had no tier headers. Title: {title!r}, size: {len(str(soup))} chars, first headers: {headers}")
 

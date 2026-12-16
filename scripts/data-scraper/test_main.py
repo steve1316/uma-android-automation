@@ -195,6 +195,16 @@ def test_fetch_soup_raises_when_flaresolverr_page_fails(monkeypatch):
         main.fetch_soup("https://game8.co/page")
 
 
+def test_tier_list_keeps_saved_tiers_only_on_the_bot_check_page(monkeypatch):
+    saved = {"Ranked": {"community_tier": 0}, "Unranked": {"community_tier": None}}
+    monkeypatch.setattr(main.SkillScraper, "_read_existing", lambda self: saved)
+    pages = {"blocked": "<title>Let's confirm you are human</title>", "changed": "<title>Skill Tier List</title><h2>New layout</h2>"}
+    monkeypatch.setattr(main, "fetch_soup", lambda url: main.BeautifulSoup(pages["blocked"], "lxml"))
+    assert main.SkillScraper().scrape_skill_tier_list() == {"Ranked": 0}
+    monkeypatch.setattr(main, "fetch_soup", lambda url: main.BeautifulSoup(pages["changed"], "lxml"))
+    assert main.SkillScraper().scrape_skill_tier_list() == {}
+
+
 def test_empty_source_page_is_recorded_as_a_failure():
     main._run_failures.clear()
     assert main.record_if_empty("Game8 skill tier list", {}) == {}
