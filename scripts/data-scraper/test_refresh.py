@@ -15,7 +15,7 @@ CHAR_CARDS = [
 SUPPORT_CARDS = [
     {"support_id": 30120, "char_name": "Yaeno Muteki", "release_en": "2026-09-07"},
     {"support_id": 30125, "char_name": "Sakura Laurel", "release_en": "2026-09-28"},
-    {"support_id": 30999, "char_name": "The Throne's Assemblage", "release_en": "2026-09-29"},
+    {"support_id": 30999, "char_name": "The Throne's Assemblage", "name_en_gl": "Heirs to the Throne", "release_en": "2026-09-29"},
 ]
 
 
@@ -39,7 +39,7 @@ def test_character_label_maps_outfit_codes():
     assert refresh.character_label({"name_en": "X", "version": "summer_camp"}) == "X (Summer Camp)"
 
 
-def test_support_label_applies_name_overrides():
+def test_support_label_prefers_the_global_name():
     assert refresh.support_label(SUPPORT_CARDS[2]) == "Heirs to the Throne"
 
 
@@ -215,6 +215,25 @@ def test_check_fails_when_head_copy_is_unreadable(monkeypatch, capsys):
     monkeypatch.setattr(refresh, "_fresh_cards", lambda today, included=None: {"character": [], "support": []})
     assert refresh.main(["check"]) == 1
     assert "supports.json: could not read the HEAD copy" in capsys.readouterr().out
+
+
+def test_check_allows_a_renamed_support_card_but_not_a_lost_one(monkeypatch, capsys):
+    def fake_load(at_head):
+        data = {name: json.loads(json.dumps(GOOD.get(name, {}))) for name in refresh.UPDATABLE_FILES}
+        data["supports.json"]["Heirs to the Throne"] = {"Event D": ["Speed +5"]}
+        if at_head:
+            data["supports.json"]["The Throne's Assemblage"] = {"Event D": ["Speed +5"]}
+            data["supports.json"].update(lost)
+        return data
+
+    lost = {}
+    monkeypatch.setattr(refresh, "_load_data", fake_load)
+    monkeypatch.setattr(refresh, "_released", lambda today: {"character": [], "support": SUPPORT_CARDS})
+    monkeypatch.setattr(refresh, "_fresh_cards", lambda today, included=None: {"character": [], "support": []})
+    assert refresh.main(["check"]) == 0
+    lost["Yaeno Muteki"] = {"Event E": ["Power +5"]}
+    assert refresh.main(["check"]) == 1
+    assert "supports.json: entry count dropped from 3 to 2" in capsys.readouterr().out
 
 
 def test_find_problems_flags_emptied_epithet_restrictions():

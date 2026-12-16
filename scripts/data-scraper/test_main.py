@@ -107,7 +107,7 @@ def test_support_cards_keep_title_type_and_rarity(monkeypatch):
     datasets = {
         "support-cards": [
             {"support_id": 30107, "char_name": "Maruzensky", "title_en": "[Sentimental Flare ♪]", "type": "speed", "rarity": 3, "release_en": "2025-01-01"},
-            {"support_id": 30999, "char_name": "The Throne's Assemblage", "title_en": "[Group Card]", "type": "group", "rarity": 3, "release_en": "2025-01-01"},
+            {"support_id": 30999, "char_name": "The Throne's Assemblage", "name_en_gl": "Heirs to the Throne", "title_en": "[Group Card]", "type": "group", "rarity": 3, "release_en": "2025-01-01"},
             {"support_id": 31000, "char_name": "Future Girl", "title_en": "[Not Yet]", "type": "wit", "rarity": 3, "release_en": None},
         ],
     }
@@ -119,6 +119,45 @@ def test_support_cards_keep_title_type_and_rarity(monkeypatch):
     assert sorted(scraper.data) == ["30107", "30999"]
     assert scraper.data["30107"] == {"name": "Maruzensky", "title": "[Sentimental Flare ♪]", "type": "Speed", "rarity": "SSR"}
     assert scraper.data["30999"]["name"] == "Heirs to the Throne" and scraper.data["30999"]["type"] == "Group"
+
+
+def test_support_cards_take_a_global_name_added_after_they_were_saved(monkeypatch):
+    existing = {
+        "30137": {"name": "Ancestors & Guides", "title": "[Curated Title]", "type": "Group", "rarity": "SSR"},
+        "30107": {"name": "Curated Name", "title": "[Sentimental Flare]", "type": "Speed", "rarity": "SSR"},
+    }
+    cards = [
+        {"support_id": 30137, "char_name": "Ancestors & Guides", "name_en_gl": "Progenitors and Guides", "type": "group", "rarity": 3, "release_en": "2025-01-01"},
+        {"support_id": 30107, "char_name": "Maruzensky", "type": "speed", "rarity": 3, "release_en": "2025-01-01"},
+    ]
+    monkeypatch.setattr(main, "fetch_gametora_manifest_data", lambda name: cards)
+    monkeypatch.setattr(main.SupportCardCatalogScraper, "_read_existing", lambda self: existing)
+    monkeypatch.setattr(main.SupportCardCatalogScraper, "save_data", lambda self: None)
+    scraper = main.SupportCardCatalogScraper()
+    scraper.start()
+    assert scraper.data["30137"] == {"name": "Progenitors and Guides", "title": "[Curated Title]", "type": "Group", "rarity": "SSR"}
+    assert scraper.data["30107"]["name"] == "Curated Name"
+
+
+def test_move_renamed_events_merges_under_the_global_name():
+    cards = [{"char_name": "Ancestors & Guides", "name_en_gl": "Progenitors and Guides"}, {"char_name": "Maruzensky"}]
+    data = {
+        "Ancestors & Guides": {"Event A": ["Old"], "Event B": ["Ancestors & Guides bond +5"]},
+        "Progenitors and Guides": {"Event A": ["Curated"]},
+        "Maruzensky": {"Event C": ["Speed +5"]},
+    }
+    main.move_renamed_events(data, cards)
+    assert data == {
+        "Progenitors and Guides": {"Event A": ["Curated"], "Event B": ["Progenitors and Guides bond +5"]},
+        "Maruzensky": {"Event C": ["Speed +5"]},
+    }
+
+
+def test_move_renamed_events_keeps_a_name_another_card_still_uses():
+    cards = [{"char_name": "Shared", "name_en_gl": "Official"}, {"char_name": "Shared"}]
+    data = {"Shared": {"Event A": ["Speed +5"]}}
+    main.move_renamed_events(data, cards)
+    assert data == {"Shared": {"Event A": ["Speed +5"]}}
 
 
 class _FakeResponse:
