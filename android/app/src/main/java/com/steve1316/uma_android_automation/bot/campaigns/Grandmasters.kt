@@ -138,6 +138,9 @@ class Grandmasters(game: Game) : Campaign(game) {
     /** The first turn the bot saw a Divine Wisdom ready, cleared on absorb. Counts how long a full tree has waited. */
     var treeFullSinceDay: Int? = null
 
+    /** The last turn a Divine Wisdom was absorbed, or null. Its effect lasts for that turn only. */
+    var lastAbsorbDay: Int? = null
+
     /** The tree's slots as last read on the home or Training screen. Event screens hide the Fragments panel, so event picks use these. */
     internal val slotCache = TreeSlotCache()
 
@@ -232,6 +235,7 @@ class Grandmasters(game: Game) : Campaign(game) {
             bLevelsReadTried = false
         }
         treeFullSinceDay = null
+        lastAbsorbDay = date.day
         slotCache.emptied()
         MessageLog.i(TAG, "[GRANDMASTERS] Absorbed the ${wisdom ?: "unknown-colour"} Divine Wisdom on turn ${date.day}. Insight Levels $before -> ${if (bLevelsStale) "re-read next turn" else levels}.")
         if (!fromTraining) trainee.updateEnergy(game.imageUtils)

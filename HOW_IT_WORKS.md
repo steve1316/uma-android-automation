@@ -1427,6 +1427,8 @@ A full tree blocks new fragments, so a red that filled earlier than that is not 
 
 Red and race-day absorbs happen from the home screen. Blue and yellow are absorbed from the Training screen's Tree pill after the facilities are read, and the facilities are read again before the pick, since yellow turns every support into Friendship Training and red lifts facilities past Lv5.
 
+**Skill hints:** the Skill Hint Prioritization shortcut passes over hints on blacklisted trainings here (the blacklist is off in Junior Year, as always). It is also skipped while a Wisdom waits, on the turn a Wisdom is absorbed, and while a tree reserved for red needs slot 1 or 5.
+
 ### 13.3 Turn Model and Races
 
 - **Turns 73-78** are read from the top-left counter ("N turns left", then "GOAL"). Turns 73-77 are ordinary training turns with no optional races, and there is no URA Finals flow. **Stop Before Finals** stops on turn 73 here, after the SWBC is played, instead of turn 72.

@@ -209,14 +209,16 @@ object GrandmastersTreePolicy {
     /**
      * Whether the skill hint shortcut should step aside this turn, so the trainings are scored with the tree steering. That is the case while a
      * Divine Wisdom waits, since the Training-screen absorb check only runs after the scoring. It is also the case while the tree is reserved for
-     * red and the next fragment, or a double from slot 4, lands in slot 1 or 5.
+     * red and the next fragment, or a double from slot 4, lands in slot 1 or 5. The last case is the turn a Wisdom was absorbed, when the best
+     * training pays the most.
      *
      * @param state The current tree state.
      * @param wisdomPending Whether a Divine Wisdom is ready and waiting to be absorbed.
+     * @param absorbedToday Whether a Divine Wisdom was absorbed this turn.
      * @return True to skip the skill hint shortcut.
      */
-    fun shouldSkipSkillHint(state: TreeState, wisdomPending: Boolean = false): Boolean {
-        if (wisdomPending) return true
+    fun shouldSkipSkillHint(state: TreeState, wisdomPending: Boolean = false, absorbedToday: Boolean = false): Boolean {
+        if (wisdomPending || absorbedToday) return true
         val next = state.slots.indexOfFirst { it == null }
         return next >= 0 && isRedReserved(state) && (next in KEY_SLOTS || next + 1 in KEY_SLOTS)
     }
