@@ -125,6 +125,16 @@ internal fun isStaminaFloorActive(stamina: Int, turnsToGoal: Int?): Boolean = tu
  */
 internal fun staminaFirst(priority: List<StatName>): List<StatName> = listOf(StatName.STAMINA) + (priority - StatName.STAMINA)
 
+/**
+ * Picks the skill hint the hint shortcut takes: the first one that is not on a skipped training. A hint that matched no training button counts as
+ * usable, so the caller still reports it.
+ *
+ * @param hintStats Each hint's training in screen order, null when it matched no training button.
+ * @param skipped The trainings whose hints are passed over.
+ * @return The index of the hint to take, or null when every hint is on a skipped training.
+ */
+internal fun firstUsableHint(hintStats: List<StatName?>, skipped: Collection<StatName?>): Int? = hintStats.indices.firstOrNull { hintStats[it] == null || hintStats[it] !in skipped }
+
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // Training tab switch
@@ -1885,28 +1895,33 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         }
 
         // Early skill hint detection: If prioritization is enabled, scan for skill hints before analyzing trainings.
-        // This ensures skill hints are detected even if some trainings are blacklisted.
+        // This ensures skill hints are detected even if some trainings are blacklisted, unless the scenario makes hints obey the blacklist.
         if (!test && enablePrioritizeSkillHints && !skipSkillHintPriority()) {
             val isFinals = campaign.checkFinals()
             MessageLog.v(TAG, "[TRAINING] Skill hint prioritization is enabled. Scanning for skill hints before training analysis...")
             val hintSourceBitmap = game.imageUtils.getSourceBitmap()
             val skillHintLocations: ArrayList<Point> = IconStatSkillHint.findAll(game.imageUtils, sourceBitmap = hintSourceBitmap, region = game.imageUtils.regionBottomHalf)
             if (skillHintLocations.isNotEmpty()) {
-                val firstHint = skillHintLocations.first()
+                // Map each hint icon to the nearest training button to learn which stat it belongs to.
+                val buttonLocations: List<Pair<StatName, Point>> =
+                    trainingButtons.entries.mapNotNull { (statName, button) ->
+                        button.findImageWithBitmap(game.imageUtils, hintSourceBitmap, region = game.imageUtils.regionBottomHalf)?.let { statName to it }
+                    }
+                val hintStats: List<StatName?> =
+                    skillHintLocations.map { hint ->
+                        buttonLocations
+                            .minByOrNull { (_, button) ->
+                                val dx = button.x - hint.x
+                                val dy = button.y - hint.y
+                                dx * dx + dy * dy
+                            }?.first
+                    }
+                val hintIndex: Int? = firstUsableHint(hintStats, if (skillHintsObeyBlacklist()) effectiveBlacklist() else emptyList())
+                val hintStat: StatName? = hintIndex?.let { hintStats[it] }
 
-                // Map the hint icon to the nearest training button to learn which stat it belongs to.
-                val hintStat: StatName? =
-                    trainingButtons.entries
-                        .mapNotNull { (statName, button) ->
-                            val buttonLocation = button.findImageWithBitmap(game.imageUtils, hintSourceBitmap, region = game.imageUtils.regionBottomHalf) ?: return@mapNotNull null
-                            val dx = buttonLocation.x - firstHint.x
-                            val dy = buttonLocation.y - firstHint.y
-                            statName to (dx * dx + dy * dy)
-                        }
-                        .minByOrNull { it.second }
-                        ?.first
-
-                if (hintStat == null) {
+                if (hintIndex == null) {
+                    MessageLog.i(TAG, "[TRAINING] Every skill hint is on a blacklisted training. Proceeding with normal training analysis.")
+                } else if (hintStat == null) {
                     MessageLog.w(
                         TAG,
                         "[WARN] analyzeTrainings:: Found ${skillHintLocations.size} skill hint(s) but could not map any to a training button. Falling back to normal training analysis.",
@@ -1934,7 +1949,8 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                                 "its failure chance ($hintFailureChance%) is within the threshold ($effectiveFailureChance%)"
                             }
                         MessageLog.i(TAG, "[TRAINING] Tapping skill hint on $hintStat training because $reason. Skipping further training analysis.")
-                        game.tap(firstHint.x, firstHint.y, IconStatSkillHint.template.path, taps = 3)
+                        val hintLocation = skillHintLocations[hintIndex]
+                        game.tap(hintLocation.x, hintLocation.y, IconStatSkillHint.template.path, taps = 3)
                         hintTrainingExecuted = hintStat
                         hintTrainingFailureChance = hintFailureChance
                         game.waitForLoading()
@@ -2706,6 +2722,13 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
      * @return True to skip the shortcut this turn.
      */
     open fun skipSkillHintPriority(): Boolean = false
+
+    /**
+     * Lets a scenario make the skill hint shortcut pass over hints on blacklisted trainings.
+     *
+     * @return True to pass over them. By default every hint counts, blacklisted or not.
+     */
+    open fun skillHintsObeyBlacklist(): Boolean = false
 
     /**
      * Runs a scenario side-action once the facilities are read, before the pick.

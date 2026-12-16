@@ -74,6 +74,8 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
         return skip
     }
 
+    override fun skillHintsObeyBlacklist(): Boolean = true
+
     override fun onTrainingsAnalyzed(): Boolean {
         val bestSupports = trainingMap.values.maxOfOrNull { it.relationshipBars.size } ?: 0
         val absorbed = grandmasters.considerAbsorbing(game.imageUtils.getSourceBitmap(), isRaceDay = false, point = AbsorbPoint.TRAINING, bestSupports = bestSupports)
