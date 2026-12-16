@@ -133,11 +133,13 @@ internal fun staminaFirst(priority: List<StatName>): List<StatName> = listOf(Sta
  * Taps a training button and waits for its header, tapping again only after the header had [headerWaitMs] to show.
  *
  * A tap on the training that is already selected starts it, so a header that is merely slow must not lead to a second tap. A tap that did not land is still
- * retried, so one dropped tap does not cost the switch.
+ * retried, so one dropped tap does not cost the switch. A tap also needs another training's header on screen. When no header matches, the selected
+ * training is unknown and may be this one, so the attempt only waits.
  *
  * @param tap Finds and taps the button. False when the button was not found, so nothing was tapped and it is safe to look again.
  * @param headerShown Whether the training's header shows.
  * @param pause Waits between looks.
+ * @param elsewhere Whether another training's header shows, which makes a tap safe.
  * @param onMiss Runs after each attempt that did not show the header, like forgetting a saved tap spot so the button is matched again.
  * @param headerWaitMs How long to wait for the header after each tap before tapping again.
  * @param nowMs The current time in milliseconds.
@@ -147,12 +149,14 @@ internal fun switchTrainingTab(
     tap: () -> Boolean,
     headerShown: () -> Boolean,
     pause: () -> Unit,
+    elsewhere: () -> Boolean = { true },
     onMiss: () -> Unit = {},
     headerWaitMs: Long = 1000L,
     nowMs: () -> Long = System::currentTimeMillis,
 ): Boolean {
     repeat(TAB_SWITCH_ATTEMPTS) {
-        if (tap()) {
+        if (!elsewhere() || tap()) {
+            // After a tap, or with no header known, wait the full header time. Without a known header nothing is tapped.
             val deadline = nowMs() + headerWaitMs
             do {
                 if (headerShown()) return true
@@ -1517,19 +1521,42 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
     }
 
     /**
-     * Switches the Training screen to a facility that is not selected, checking its header after each tap.
+     * Whether another facility's header shows, which proves `statName` is not selected and a tap on its button cannot start it.
+     *
+     * @param statName The facility about to be tapped.
+     * @return True if one of the other four headers matches the current screen.
+     */
+    private fun otherHeaderShown(statName: StatName): Boolean {
+        val bitmap = game.imageUtils.getSourceBitmap()
+        return iconTrainingHeaders.any { (stat, header) -> stat != statName && header.check(game.imageUtils, sourceBitmap = bitmap) }
+    }
+
+    /**
+     * Switches the Training screen to a facility that is not selected, checking its header after each tap. A tap needs another facility's header
+     * on screen first, since a tap on the selected facility trains it.
      *
      * @param statName The facility to switch to.
+     * @param knownElsewhere Whether the caller just confirmed another facility's header, which spares the first check.
      * @return True once the facility's header shows.
      */
-    private fun switchToFacility(statName: StatName): Boolean {
+    private fun switchToFacility(statName: StatName, knownElsewhere: Boolean = false): Boolean {
         val header: ComponentInterface = iconTrainingHeaders[statName]!!
+        var confirmed = knownElsewhere
         // A miss means the tap at the saved spot did not land, so the next tap matches the button again.
         if (
             switchTrainingTab(
                 { tapUnselectedTrainingButton(statName) },
                 { header.check(game.imageUtils) },
                 { game.wait(0.2, skipWaitingForLoading = true) },
+                elsewhere = {
+                    // The caller's confirmation covers the first tap only. Later taps need a fresh look.
+                    if (confirmed) {
+                        confirmed = false
+                        true
+                    } else {
+                        otherHeaderShown(statName)
+                    }
+                },
                 onMiss = { unselectedButtonLocations.remove(statName) },
             )
         ) {
@@ -1730,7 +1757,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
 
             // If this option isn't enabled, then we just do a fast lazy validation.
             if (!enableTrainingAnalysisValidation) {
-                return switchToFacility(statName)
+                return switchToFacility(statName, knownElsewhere = selectedStat != null)
             }
 
             // Perform full validation.
