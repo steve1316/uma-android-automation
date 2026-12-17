@@ -13,6 +13,7 @@ import com.steve1316.automation_library.utils.MediaProjectionService
 import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.automation_library.utils.MyAccessibilityService
 import com.steve1316.automation_library.utils.SQLiteSettingsManager
+import com.steve1316.automation_library.utils.StopSource
 import com.steve1316.uma_android_automation.bot.Campaign
 import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.bot.RunAnalytics
@@ -347,6 +348,7 @@ object DevMcpServer {
         val context = requireContext()
         if (!MediaProjectionService.isRunning) return "Screen capture is not running, so the bot is already stopped."
         // Stopping the capture stops BotService and posts the "Not Running" event the app's UI listens for.
+        BotService.stopSource = StopSource.DEV_SERVER
         context.startService(MediaProjectionService.getStopIntent(context))
         return "Stop requested."
     }

@@ -29,6 +29,7 @@ import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.automation_library.utils.MyAccessibilityService
 import com.steve1316.automation_library.utils.RunReport
 import com.steve1316.automation_library.utils.SettingsHelper
+import com.steve1316.automation_library.utils.StopSource
 import com.steve1316.uma_android_automation.bot.BotStopException
 import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.bot.RunAnalytics
@@ -200,6 +201,7 @@ class StartModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     /** This is called when the Stop button is pressed and will begin stopping the MediaProjection service. */
     @ReactMethod
     fun stop() {
+        BotService.stopSource = StopSource.APP
         stopProjection()
     }
 

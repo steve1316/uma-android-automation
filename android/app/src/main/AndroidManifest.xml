@@ -93,8 +93,7 @@
         <!--Receiver that will send the "STOP" Intent to MediaProjection Service when the action button on the Notification is tapped.-->
         <receiver
             android:name="com.steve1316.automation_library.utils.StopServiceReceiver"
-            android:enabled="true"
-            android:process=":remote" />
+            android:enabled="true" />
     </application>
 
 </manifest>
