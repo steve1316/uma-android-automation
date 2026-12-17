@@ -87,4 +87,35 @@ class CareerSetupTest {
             assertFalse(wantsEventBoost(tp = 66, spend = null, bTicked = true))
         }
     }
+
+    @Nested
+    @DisplayName("Reading TP from the Scenario Select counter")
+    inner class TpCounter {
+        @Test
+        @DisplayName("Reads the current TP from a counter that ends in /100")
+        fun reads() {
+            assertEquals(89, tpFromCounter("89/100"))
+            assertEquals(100, tpFromCounter("100 / 100"))
+            assertEquals(5, tpFromCounter("5/100"))
+            assertEquals(130, tpFromCounter("130/100"))
+        }
+
+        @Test
+        @DisplayName("Rejects a counter ML Kit read upside down")
+        fun upsideDown() {
+            // "89/100" and "10/100" turned 180 degrees, as read on device.
+            assertEquals(null, tpFromCounter("00L/68"))
+            assertEquals(null, tpFromCounter("00L/O"))
+            assertEquals(null, tpFromCounter("68"))
+        }
+
+        @Test
+        @DisplayName("Rejects a counter with a clipped or leading-zero value")
+        fun clipped() {
+            assertEquals(null, tpFromCounter("00/100"))
+            assertEquals(null, tpFromCounter("/100"))
+            assertEquals(null, tpFromCounter("89/1000"))
+            assertEquals(null, tpFromCounter(""))
+        }
+    }
 }

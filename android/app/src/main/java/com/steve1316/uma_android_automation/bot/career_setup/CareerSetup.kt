@@ -7,7 +7,6 @@ import com.steve1316.uma_android_automation.MainActivity
 import com.steve1316.uma_android_automation.bot.CampaignBreakpointException
 import com.steve1316.uma_android_automation.bot.DialogHandlerResult
 import com.steve1316.uma_android_automation.bot.Game
-import com.steve1316.uma_android_automation.bot.dailies.parseCounter
 import com.steve1316.uma_android_automation.bot.solver.MandatoryRaces
 import com.steve1316.uma_android_automation.components.ButtonAutoSelect
 import com.steve1316.uma_android_automation.components.ButtonBack
@@ -75,11 +74,14 @@ private val SCENARIO_KEYWORDS: Map<String, String> =
 /** The scenario description box on Scenario Select, from the Next button. */
 private val SCENARIO_DESCRIPTION = intArrayOf(-455, -316, 900, 180)
 
-/** The "88/100" TP counter in the top bar on Scenario Select, from the screen's header. */
-private val SCENARIO_TP_COUNTER = intArrayOf(279, -219, 135, 47)
+/**
+ * Crops of the "88/100" TP counter in the top bar on Scenario Select, from the screen's header, tried in order. ML Kit reads some crops upside
+ * down, such as "89/100" as "00L/68", so a second, wider crop backs up the first. The wider one also fits the 1 of "100/100".
+ */
+private val SCENARIO_TP_COUNTERS = listOf(intArrayOf(279, -219, 135, 47), intArrayOf(257, -219, 157, 47))
 
-/** The current TP left of the slash in that counter. The counter is right-aligned, so the box ends at the slash with room for 3 digits. */
-private val SCENARIO_TP_VALUE = intArrayOf(259, -219, 73, 47)
+/** The current TP in a "current/100" counter. An upside-down read never ends in "/100", so it never matches. */
+private val TP_COUNTER = Regex("""(\d{1,3})\s*/\s*100(?!\d)""")
 
 /** The outfit and name lines of the selected trainee on Trainee Select, from the screen's header. */
 private val TRAINEE_OUTFIT_LINE = intArrayOf(-53, 321, 420, 32)
@@ -208,6 +210,19 @@ internal fun emptyLegacySlots(plusXs: List<Double>, screenWidth: Int): List<Int>
  * @returns 1 for the left slot, 2 for the right one.
  */
 internal fun legacySlotOf(x: Double, screenWidth: Int): Int = if (x < screenWidth / 2) 1 else 2
+
+/**
+ * Reads the current TP from the text of the Scenario Select TP counter.
+ *
+ * @param text The OCR text of one crop of the counter.
+ * @returns The current TP, or null when the text is not a clean "current/100" counter.
+ */
+internal fun tpFromCounter(text: String): Int? {
+    val digits = TP_COUNTER.find(text)?.groupValues?.get(1) ?: return null
+    // A clipped counter can lose the 1 of "100", so a value with a leading zero is a misread.
+    if (digits.length > 1 && digits.startsWith('0')) return null
+    return digits.toInt()
+}
 
 /**
  * Decides whether to tick Event Boost on Final Confirmation, which doubles the TP a career costs.
@@ -505,8 +520,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
      */
     private fun checkTp(bitmap: Bitmap) {
         val header = anchorOf(LabelCareerStartScenarioSelectHeader, bitmap)
-        // ML Kit misreads some whole counters, such as "10/100" as "00L/O", but reads the lone value. The whole counter is the fallback.
-        val tp = ocrInt(bitmap, header, SCENARIO_TP_VALUE, "scenarioTp") ?: parseCounter(ocr(bitmap, header, SCENARIO_TP_COUNTER, "scenarioTpCounter"))?.first
+        val tp = SCENARIO_TP_COUNTERS.withIndex().firstNotNullOfOrNull { (i, crop) -> tpFromCounter(ocr(bitmap, header, crop, "scenarioTpCounter$i")) }
         // The event icon only decides whether to stop when TP is under the full cost, so look again there in case it was still fading in.
         val bShortOfFullCost = tp != null && tp < CAREER_TP_COST
         val bHalved = IconCareerStartTpCostHalved.check(game.imageUtils, sourceBitmap = bitmap) || (bShortOfFullCost && IconCareerStartTpCostHalved.check(game.imageUtils, tries = 3))
@@ -1058,7 +1072,12 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
      * @param anchor The template's center on screen.
      * @param offsets The region as dx, dy, width and height from the anchor.
      * @param debugName Name for debug images.
-     * @returns The first number read, or null when there is none.
+     * @returns The first number read, or null when there is none. A number with a leading zero, such as "00", is a misread and also gives null.
      */
-    private fun ocrInt(bitmap: Bitmap, anchor: Point, offsets: IntArray, debugName: String): Int? = FIRST_NUMBER.find(ocr(bitmap, anchor, offsets, debugName))?.value?.toIntOrNull()
+    private fun ocrInt(bitmap: Bitmap, anchor: Point, offsets: IntArray, debugName: String): Int? {
+        val digits = FIRST_NUMBER.find(ocr(bitmap, anchor, offsets, debugName))?.value ?: return null
+        // No count on these screens is shown with a leading zero. ML Kit can read a crop upside down, which turns "100" into "00L".
+        if (digits.length > 1 && digits.startsWith('0')) return null
+        return digits.toIntOrNull()
+    }
 }
