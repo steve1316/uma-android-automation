@@ -140,4 +140,9 @@ describe("buildSettingsBanner", () => {
         const careerSetup = { usePreselectedTrainee: true, legacyMode: "keep", sparkWishList: [], deckNumber: 0, startNextCareerWhenDone: true, evolveSkillsOnCompletion: true }
         expect(buildSettingsBanner(withSlices({ dailies: DAILIES, careerSetup }))).toContain("🧬 Evolve Skills On Completion: ✅")
     })
+
+    it("shows the list filter switch in the career setup options", () => {
+        const careerSetup = { usePreselectedTrainee: true, legacyMode: "keep", sparkWishList: [], deckNumber: 0, restoreListFilters: true }
+        expect(buildSettingsBanner(withSlices({ dailies: DAILIES, careerSetup }))).toContain("🔍 Restore List Filters: ✅")
+    })
 })

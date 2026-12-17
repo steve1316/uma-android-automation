@@ -338,6 +338,16 @@ const CareerSetupSettings = () => {
                                 />
                             </View>
                         </Section>
+
+                        <Section label="Game Filters">
+                            <ToggleSetting
+                                id="career-setup-restore-list-filters"
+                                title="Restore List Filters"
+                                description="The bot filters the game's Legacy and Borrow Card lists to pick faster and leaves those filters on. Turn this on to put your own filters back afterwards, which adds about 15 seconds to each setup."
+                                checked={settings.restoreListFilters}
+                                onCheckedChange={(checked) => updateCareerSetup({ restoreListFilters: checked })}
+                            />
+                        </Section>
                     </View>
                 </ScrollView>
             </SearchPageProvider>

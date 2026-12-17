@@ -85,6 +85,7 @@ export interface Settings {
         friendMaxRefreshes: number
         evolveSkillsOnCompletion: boolean
         startNextCareerWhenDone: boolean
+        restoreListFilters: boolean
     }
 
     // Racing settings
@@ -366,6 +367,7 @@ export const defaultSettings: Settings = {
         friendMaxRefreshes: 3,
         evolveSkillsOnCompletion: true,
         startNextCareerWhenDone: false,
+        restoreListFilters: false,
     },
     racing: {
         ignoreConsecutiveRaceWarning: false,
