@@ -10,6 +10,7 @@ import com.steve1316.uma_android_automation.components.IconCareerStartSupportTyp
 import com.steve1316.uma_android_automation.components.LabelCareerStartDuplicateSupport
 import com.steve1316.uma_android_automation.components.LabelCareerStartLastLogin
 import com.steve1316.uma_android_automation.components.LabelCareerStartTraineeSupport
+import com.steve1316.uma_android_automation.types.BoundingBox
 import com.steve1316.uma_android_automation.utils.ScrollList
 import com.steve1316.uma_android_automation.utils.createDialogScrollList
 import org.opencv.core.Point
@@ -36,11 +37,19 @@ private const val TAP_DY = -90
 /** Rows lower than this are covered by the Filters / Rarity pill bar. Measured from the Refresh button. */
 private const val READ_BOTTOM_DY = 73
 
+/** Center of the list's sort button, which opens Display Settings. Measured from the Refresh button. */
+private const val SORT_PILL_DX = -248
+private const val SORT_PILL_DY = 114
+
+/** The level of a fully uncapped SSR card, which no other fallback card can beat. */
+private const val MAX_CARD_LEVEL = 50
+
 /** Scroll pages allowed per pass, as a guard against a list that never reports its bottom. */
 private const val MAX_PAGES = 30
 
 /**
- * Picks the friend support card on the Borrow Card dialog.
+ * Picks the friend support card on the Borrow Card dialog. The game's own filter cuts the list down to the wanted kinds of card first, since scrolling
+ * through every friend's card is slow and repeats after each refresh.
  *
  * @property game Reference to the bot's [Game] instance.
  * @property settings The Career Setup settings.
@@ -70,44 +79,95 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
     private val targets: List<String> =
         settings.friendCard.takeIf { it.isNotEmpty() }?.let { listOf(it) } ?: settings.friendFavorites[settings.scenario]?.favorites.orEmpty()
 
+    /** The target cards in the catalog. */
+    private val targetCards: List<SupportCard> = targets.mapNotNull { settings.supportCards[it] }
+
     /** The character names of the target cards. */
-    private val targetNames: List<String> = targets.mapNotNull { settings.supportCards[it]?.name }.distinct()
+    private val targetNames: List<String> = targetCards.map { it.name }.distinct()
+
+    /** The list's rarity and type filter. */
+    private val filter = DisplayFilter(game, SUPPORT_CARD_BOXES)
+
+    /** True while the list is filtered differently than the picker found it. */
+    val bFilterChanged: Boolean get() = filter.bChanged
+
+    /** The Refresh button, which the list's pill bar is measured from. Found once the dialog is open. */
+    private val refreshAt: Point? by lazy { ButtonCareerStartFriendRefresh.findImageWithBitmap(game.imageUtils, game.imageUtils.getSourceBitmap()) }
+
+    /** The list's sort button. */
+    private val sortPill: Point?
+        get() = refreshAt?.let { Point(game.imageUtils.relX(it.x, SORT_PILL_DX).toDouble(), game.imageUtils.relY(it.y, SORT_PILL_DY).toDouble()) }
+
+    /** The list's place on screen. Found once, since a short filtered list keeps the same frame. */
+    private val listBox: BoundingBox? by lazy { createDialogScrollList(game)?.listBoundingBox }
 
     /**
-     * Borrows the most wanted target card, refreshing the list when none is there, then falls back to the best card of the type the deck lacks.
+     * Borrows the most wanted target card, refreshing the list when none is there. Then falls back to the best card of the type the deck lacks, and last
+     * to the best card of any type.
      *
      * @param deckCounts How many cards of each type the deck holds, read on Support Formation.
      * @returns True once a card was borrowed.
      */
-    fun pick(deckCounts: Map<String, Int>): Boolean {
-        val type = fallbackType(deckCounts)
-        var rows: List<Row> = emptyList()
-        var scroll: ScrollList? = null
-        for (attempt in 0..(if (targets.isEmpty()) 0 else settings.friendMaxRefreshes)) {
+    fun pick(deckCounts: Map<String, Int>): Boolean = borrowTarget() || borrowFallback(deckCounts)
+
+    /**
+     * Borrows the most wanted target card in the list, refreshing it while it holds none.
+     *
+     * @returns True once a card was borrowed.
+     */
+    private fun borrowTarget(): Boolean {
+        if (targetCards.isEmpty()) return false
+        val kinds = targetCards.flatMap { listOf(it.rarity, it.type) }.toSet()
+        for (attempt in 0..settings.friendMaxRefreshes) {
             if (attempt > 0) {
                 MessageLog.i(TAG, "[CAREER SETUP] No wanted friend card in the list. Refreshing ($attempt/${settings.friendMaxRefreshes}).")
-                if (!ButtonCareerStartFriendRefresh.click(game.imageUtils, tries = 5)) break
-                game.wait(2.0)
+                if (!ButtonCareerStartFriendRefresh.click(game.imageUtils, tries = 5)) return false
+                game.wait(1.5)
             }
+            if (!filterTo(kinds)) continue
             val list = trackedScroll() ?: return false
-            scroll = list
-            val startMs = System.currentTimeMillis()
             // The most wanted target ends the scan early. A lesser one is only taken once the whole list has been read.
-            rows = scan(list, type) { !it.isBlocked && it.card?.id == targets.firstOrNull() }
-            MessageLog.i(TAG, "[CAREER SETUP] Read ${rows.size} friend cards in ${"%.1f".format((System.currentTimeMillis() - startMs) / 1000.0)}s.")
-            val best = targets.firstNotNullOfOrNull { id -> rows.firstOrNull { !it.isBlocked && it.card?.id == id } }
+            val rows = scan(list, bForFallback = false) { !it.isBlocked && it.card?.id == targets.first() }
             // The list tracks where the card is, so it is scrolled to from wherever the scan stopped instead of from the top.
-            if (best != null) return borrow(list, best)
+            targets.firstNotNullOfOrNull { id -> rows.firstOrNull { !it.isBlocked && it.card?.id == id } }?.let { return borrow(list, it) }
         }
+        return false
+    }
 
-        MessageLog.i(TAG, "[CAREER SETUP] Deck holds $deckCounts. Looking for a ${type ?: "card of any type"}.")
-        val fallback = rows.filter { !it.isBlocked && (type == null || it.type == type) }.maxWithOrNull(compareBy({ it.isSsr }, { it.level }))
-        if (fallback == null) {
-            MessageLog.w(TAG, "[CAREER SETUP] No borrowable ${type ?: ""} support card in the list.")
-            return false
+    /**
+     * Borrows the best card of the type the deck lacks, or of any type when the list has none. An SSR comes first, then the higher level.
+     *
+     * @param deckCounts How many cards of each type the deck holds.
+     * @returns True once a card was borrowed.
+     */
+    private fun borrowFallback(deckCounts: Map<String, Int>): Boolean {
+        for (type in listOf(fallbackType(deckCounts), null).distinct()) {
+            MessageLog.i(TAG, "[CAREER SETUP] Deck holds $deckCounts. Looking for a ${type ?: "card of any type"}.")
+            if (!filterTo(setOfNotNull(type)) && type != null) continue
+            val list = trackedScroll() ?: return false
+            val fits = { row: Row -> !row.isBlocked && (type == null || row.type == type) }
+            val rows = scan(list, bForFallback = true) { fits(it) && it.isSsr && it.level >= MAX_CARD_LEVEL }
+            val fallback = rows.filter(fits).maxWithOrNull(compareBy({ it.isSsr }, { it.level }))
+            if (fallback != null) {
+                MessageLog.i(TAG, "[CAREER SETUP] Falling back to ${fallback.label} (${fallback.type ?: "unknown type"}, Lvl ${fallback.level}).")
+                return borrow(list, fallback)
+            }
+            MessageLog.w(TAG, "[CAREER SETUP] No borrowable ${type?.let { "$it " } ?: ""}support card in the list.")
         }
-        MessageLog.i(TAG, "[CAREER SETUP] Falling back to ${fallback.label} (${fallback.type ?: "unknown type"}, Lvl ${fallback.level}).")
-        return borrow(scroll ?: return false, fallback)
+        return false
+    }
+
+    /**
+     * Filters the list to the given rarities and card types. When the filter cannot be set, the list stays whole and is only slower to read.
+     *
+     * @param kinds The rarities and types to keep. Leaving out every rarity or every type keeps all of them.
+     * @returns False when no card in the list is of these kinds, so there is nothing to read.
+     */
+    private fun filterTo(kinds: Set<String>): Boolean = sortPill?.let { filter.set(it, kinds) } != FilterResult.NO_MATCH
+
+    /** Puts the list's filter back the way it was before this picker touched it. The Borrow Card dialog has to be open again. */
+    fun restoreFilter() {
+        sortPill?.let { filter.restore(it) }
     }
 
     /**
@@ -126,11 +186,26 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * Reads the list from the top, stopping early at the first row [stopAt] accepts.
      *
      * @param scroll The Borrow Card list.
-     * @param fallbackType The card type the fallback would take, or null for any type.
+     * @param bForFallback True to read what ranks fallback cards, which a target card does not need.
      * @param stopAt Ends the scan when it returns true for a row. That row is the last one returned.
      * @returns The rows read, in list order.
      */
-    private fun scan(scroll: ScrollList, fallbackType: String?, stopAt: (Row) -> Boolean): List<Row> {
+    private fun scan(scroll: ScrollList, bForFallback: Boolean, stopAt: (Row) -> Boolean): List<Row> {
+        val startMs = System.currentTimeMillis()
+        val rows = readRows(scroll, bForFallback, stopAt)
+        MessageLog.i(TAG, "[CAREER SETUP] Read ${rows.size} friend cards in ${"%.1f".format((System.currentTimeMillis() - startMs) / 1000.0)}s.")
+        return rows
+    }
+
+    /**
+     * Walks the list for [scan].
+     *
+     * @param scroll The Borrow Card list.
+     * @param bForFallback True to read what ranks fallback cards.
+     * @param stopAt Ends the walk when it returns true for a row.
+     * @returns The rows read, in list order.
+     */
+    private fun readRows(scroll: ScrollList, bForFallback: Boolean, stopAt: (Row) -> Boolean): List<Row> {
         scroll.scrollToTopTracked()
         val rows = mutableListOf<Row>()
         repeat(MAX_PAGES) {
@@ -138,7 +213,7 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
             for (anchor in anchors(bitmap, scroll)) {
                 val contentY = scroll.contentY(anchor.y.toInt())
                 if (rows.any { kotlin.math.abs(it.contentY - contentY) < game.imageUtils.relHeight(40) }) continue
-                val row = readRow(bitmap, anchor, contentY, fallbackType)
+                val row = readRow(bitmap, anchor, contentY, bForFallback)
                 rows.add(row)
                 if (stopAt(row)) return rows
             }
@@ -166,10 +241,10 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * @param bitmap The screenshot.
      * @param anchor The row's "Last Login" pill center.
      * @param contentY The row's content position.
-     * @param fallbackType The card type the fallback would take, or null for any type.
+     * @param bForFallback True to read the type, rarity and level too, which only rank fallback cards.
      * @returns The row. Its level is 0 when it was not read.
      */
-    private fun readRow(bitmap: Bitmap, anchor: Point, contentY: Int, fallbackType: String?): Row {
+    private fun readRow(bitmap: Bitmap, anchor: Point, contentY: Int, bForFallback: Boolean): Row {
         // A card the deck already holds or one of the trainee's own cards cannot start a career, so it is not read any further.
         val tagRegion = field(anchor, BLOCKED_TAG)
         if (BLOCKED_LABELS.any { it.check(game.imageUtils, region = tagRegion, sourceBitmap = bitmap) }) {
@@ -180,10 +255,13 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
         val isTarget = targetNames.any { NameMatching.matches(name, it) }
         val title = if (isTarget) ocr(bitmap, anchor, TITLE_LINE, "friendTitle") else ""
         val card = if (isTarget) CareerCatalog.match(title, name, settings.supportCards.values) else null
+        if (!bForFallback) {
+            MessageLog.d(TAG, "[DEBUG] readRow:: $title $name card=${card?.id}")
+            return Row(contentY, anchor.x.toInt(), card, title, name, card?.type, isSsr = card?.rarity == "SSR", level = 0, isBlocked = false)
+        }
         val type = card?.type ?: IconCareerStartSupportTypes.entries.firstOrNull { (_, icon) -> icon.check(game.imageUtils, region = field(anchor, TYPE_ICON), sourceBitmap = bitmap) }?.key
         val isSsr = IconCareerStartSupportSsr.check(game.imageUtils, region = field(anchor, SSR_BADGE), sourceBitmap = bitmap)
-        // The level only ranks fallback cards, so it is read only for a card of the fallback type.
-        val level = if (fallbackType == null || type == fallbackType) NameMatching.parseLevel(ocr(bitmap, anchor, LEVEL_TEXT, "friendLevel")) ?: 0 else 0
+        val level = NameMatching.parseLevel(ocr(bitmap, anchor, LEVEL_TEXT, "friendLevel")) ?: 0
         MessageLog.d(TAG, "[DEBUG] readRow:: $title $name card=${card?.id} type=$type ssr=$isSsr lvl=$level")
         return Row(contentY, anchor.x.toInt(), card, title, name, type, isSsr, level, isBlocked = false)
     }
@@ -229,10 +307,9 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * @returns The list, or null if it was not found.
      */
     private fun trackedScroll(): ScrollList? {
-        val bitmap = game.imageUtils.getSourceBitmap()
-        val list = createDialogScrollList(game, bitmap)
-        val refresh = ButtonCareerStartFriendRefresh.findImageWithBitmap(game.imageUtils, bitmap)
-        if (list == null || refresh == null) return null.also { MessageLog.w(TAG, "[CAREER SETUP] Borrow Card list not found.") }
-        return list.also { it.readBottom = game.imageUtils.relY(refresh.y, READ_BOTTOM_DY + 40) }
+        val box = listBox
+        val refresh = refreshAt
+        if (box == null || refresh == null) return null.also { MessageLog.w(TAG, "[CAREER SETUP] Borrow Card list not found.") }
+        return ScrollList.fromBoundingBox(game, box).also { it.readBottom = game.imageUtils.relY(refresh.y, READ_BOTTOM_DY + 40) }
     }
 }

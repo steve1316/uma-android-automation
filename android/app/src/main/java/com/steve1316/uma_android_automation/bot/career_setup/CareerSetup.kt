@@ -16,6 +16,7 @@ import com.steve1316.uma_android_automation.components.ButtonCancel
 import com.steve1316.uma_android_automation.components.ButtonCareerStartArrowRight
 import com.steve1316.uma_android_automation.components.ButtonCareerStartDeckArrowLeft
 import com.steve1316.uma_android_automation.components.ButtonCareerStartDeckArrowRight
+import com.steve1316.uma_android_automation.components.ButtonCareerStartFriendRefresh
 import com.steve1316.uma_android_automation.components.ButtonCareerStartHomeCareer
 import com.steve1316.uma_android_automation.components.ButtonCareerStartIndependentStart
 import com.steve1316.uma_android_automation.components.ButtonCareerStartLegacyReset
@@ -93,6 +94,10 @@ private const val TRAINEE_LABEL_MIN_DY = 60
 /** How much shorter than the readable window a page scroll is, so a swipe that flings a little further skips no row. */
 private const val TRAINEE_PAGE_SLACK = 30
 
+/** The right slot's Change button on Legacy Select, from the Auto-Select button. */
+private const val LEGACY_CHANGE_DX = 16
+private const val LEGACY_CHANGE_DY = -123
+
 /** The "Deck N" title on Support Formation, from the screen's header. */
 private val DECK_TITLE = intArrayOf(-74, 71, 300, 60)
 
@@ -139,6 +144,9 @@ private const val TRAINEE_GRID_READ_BOTTOM_DY = -161
 
 /** Scroll pages allowed on the trainee grid. */
 private const val MAX_TRAINEE_PAGES = 30
+
+/** How long a screen gets to finish sliding in once its landmark shows. */
+private const val SCREEN_SETTLE_S = 0.4
 
 /** The TP a new career costs. The TP Cost Halved event halves it. */
 private const val CAREER_TP_COST = 30
@@ -236,6 +244,8 @@ data class CareerSetupSettings(
     val friendCard: String,
     /** How many times to refresh the Borrow Card list before falling back. */
     val friendMaxRefreshes: Int,
+    /** True to put the game's own list filters back the way they were once the bot is done with a list. */
+    val restoreListFilters: Boolean,
     /** The Smart Race Solver's character preset while the solver is on, else null. */
     val solverCharacter: String?,
     /** Character names with a goal race that is always a Long race, which Smart Auto-Select ranks Stamina first for. */
@@ -268,6 +278,7 @@ data class CareerSetupSettings(
                 deckNumber = SettingsHelper.getIntSetting("careerSetup", "deckNumber", 0),
                 friendCard = SettingsHelper.getStringSetting("careerSetup", "friendCard"),
                 friendMaxRefreshes = SettingsHelper.getIntSetting("careerSetup", "friendMaxRefreshes", 3),
+                restoreListFilters = SettingsHelper.getBooleanSetting("careerSetup", "restoreListFilters", false),
                 solverCharacter =
                     SettingsHelper.getStringSetting("racing", "smartRaceSolverCharacterPreset").takeIf {
                         it.isNotEmpty() &&
@@ -374,6 +385,9 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
     /** How many cards of each type the deck holds, read before the friend slot is opened. */
     private var deckCounts: Map<String, Int> = emptyMap()
 
+    /** The friend slot on Support Formation, which opens the Borrow Card list whether it is filled or not. Null until it was tapped once. */
+    private var borrowAt: Point? = null
+
     /** The outfit chosen in settings, or null when the preselected trainee is kept. */
     private val wantedOutfit: TraineeCard? = settings.trainee.takeIf { !settings.usePreselectedTrainee }?.let { settings.traineeCards[it] }
 
@@ -474,7 +488,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             if (text.contains(keyword)) {
                 MessageLog.i(TAG, "[CAREER SETUP] Selected the ${settings.scenario} scenario.")
                 ButtonNext.click(game.imageUtils, tries = 5)
-                game.wait(2.0)
+                waitForScreen(LabelCareerStartTraineeSelectHeader)
                 return
             }
             ButtonCareerStartArrowRight.click(game.imageUtils, tries = 3)
@@ -520,7 +534,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             )
         }
         ButtonNext.click(game.imageUtils, tries = 5)
-        game.wait(2.0)
+        waitForScreen(LabelCareerStartLegacySelectHeader)
     }
 
     /**
@@ -548,12 +562,13 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
                 ButtonCareerStartLegacyReset.click(game.imageUtils, sourceBitmap = bitmap)
                 game.wait(1.5)
                 val wanted = if (settings.legacyMode == "custom") settings.sparkWishList else smartWishList
-                val bSkipGuests = pickParent(1, skipGuests = false, wanted)
-                pickParent(2, skipGuests = bSkipGuests, wanted)
+                val picker = LegacyPicker(game, settings, wanted)
+                for (slot in 1..2) pickParent(slot, picker)
+                restoreLegacyFilters(picker)
             }
         }
         ButtonNext.click(game.imageUtils, tries = 5)
-        game.wait(2.0)
+        waitForScreen(LabelCareerStartSupportFormationHeader)
     }
 
     /**
@@ -570,6 +585,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
         val borrow = ButtonBorrowSupportCard.findImageWithBitmap(game.imageUtils, bitmap)
         if (borrow != null) {
             deckCounts = readDeckCounts(bitmap, borrow)
+            borrowAt = borrow
             ButtonBorrowSupportCard.click(game.imageUtils, sourceBitmap = bitmap)
             game.wait(1.5)
             return
@@ -601,8 +617,9 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             DialogFinalConfirmation.name -> handleFinalConfirmation()
 
             DialogBorrowCard.name -> {
-                if (!FriendPicker(game, settings).pick(deckCounts)) throw CampaignBreakpointException("Could not borrow a friend support card.")
-                game.wait(1.5)
+                val picker = FriendPicker(game, settings)
+                if (!picker.pick(deckCounts)) throw CampaignBreakpointException("Could not borrow a friend support card.")
+                restoreFriendFilter(picker)
             }
 
             DialogConfirmAutoSelect.name -> confirmAutoSelect()
@@ -716,8 +733,9 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
         if (emptySlots.isNotEmpty()) {
             MessageLog.i(TAG, "[CAREER SETUP] Legacy slot ${emptySlots.joinToString(" and ")} is empty, so it gets a Smart pick and the last parents otherwise stay.")
             // The kept parent may already be the guest borrow, so a single empty slot skips the Guests tab.
-            var bSkipGuests = emptySlots.size == 1
-            for (slot in emptySlots) bSkipGuests = pickParent(slot, bSkipGuests, smartWishList)
+            val picker = LegacyPicker(game, settings, smartWishList)
+            for (slot in emptySlots) pickParent(slot, picker, skipGuests = emptySlots.size == 1)
+            restoreLegacyFilters(picker)
         } else if (ButtonNext.checkDisabled(game.imageUtils, bitmap) == true) {
             MessageLog.i(TAG, "[CAREER SETUP] Next is disabled but no legacy slot looks empty. Using the game's Auto-Select.")
             ButtonAutoSelect.click(game.imageUtils, sourceBitmap = bitmap)
@@ -730,27 +748,74 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
     }
 
     /**
+     * Waits for the next screen by something only it shows, then lets it settle. A screen that never shows up is left to the next tick.
+     *
+     * @param landmark The component that shows the screen is there.
+     * @param timeoutSec How long to wait before giving up.
+     * @returns True if the screen showed up.
+     */
+    private fun waitForScreen(landmark: ComponentInterface, timeoutSec: Double = 5.0): Boolean {
+        val bShown = game.waitForAny(landmark, timeoutSec = timeoutSec, bHandleDialogs = false) != null
+        game.wait(SCREEN_SETTLE_S)
+        return bShown
+    }
+
+    /**
      * Opens a Legacy slot and picks its parent.
      *
      * @param slot 1 for the left slot, 2 for the right one.
-     * @param skipGuests True to skip the Guests tab, since the other slot holds a guest or found none free.
-     * @param wishList The sparks to score the parents against, most wanted first.
-     * @returns True if the next slot should skip the Guests tab: a guest was taken, or none was free to borrow.
+     * @param picker The picker that serves both slots of this setup.
+     * @param skipGuests True to skip the Guests tab, since the parent kept in the other slot may be the guest borrow.
      * @throws CampaignBreakpointException When no parent could be picked.
      */
-    private fun pickParent(slot: Int, skipGuests: Boolean, wishList: List<String>): Boolean {
+    private fun pickParent(slot: Int, picker: LegacyPicker, skipGuests: Boolean = false) {
         MessageLog.i(TAG, "[CAREER SETUP] Picking legacy parent $slot.")
         // An empty slot shows a large plus button. Tapping the "Select a Legacy" text beside it does nothing.
         val plus =
             ButtonSelectLegacy.findAll(game.imageUtils).firstOrNull { legacySlotOf(it.x, game.imageUtils.displayWidth) == slot }
                 ?: throw CampaignBreakpointException("Legacy $slot has no plus button to open its picker.")
         game.tap(plus.x, plus.y)
-        game.wait(1.5)
-        game.waitForAny(ButtonConfirm, timeoutSec = 10.0, bHandleDialogs = false) ?: throw CampaignBreakpointException("The Legacy $slot picker did not open.")
-        val picker = LegacyPicker(game, settings, wishList)
-        val bGuest = picker.pick(skipGuests) ?: throw CampaignBreakpointException("Could not pick legacy parent $slot.")
-        game.waitForAny(ButtonAutoSelect, timeoutSec = 10.0, bHandleDialogs = false) ?: throw CampaignBreakpointException("Legacy Select did not return after picking parent $slot.")
-        return bGuest || picker.noFreeGuest
+        if (!waitForScreen(ButtonConfirm, timeoutSec = 10.0)) throw CampaignBreakpointException("The Legacy $slot picker did not open.")
+        if (!picker.pick(skipGuests)) throw CampaignBreakpointException("Could not pick legacy parent $slot.")
+        if (!waitForScreen(ButtonAutoSelect, timeoutSec = 10.0)) throw CampaignBreakpointException("Legacy Select did not return after picking parent $slot.")
+    }
+
+    /**
+     * Puts the Legacy picker's own filters back when the user asked for that. A filled slot opens the picker again, and leaving it with Back keeps the parent.
+     *
+     * @param picker The picker that chose this setup's parents.
+     */
+    private fun restoreLegacyFilters(picker: LegacyPicker) {
+        if (!settings.restoreListFilters || !picker.bFiltersChanged) return
+        MessageLog.i(TAG, "[CAREER SETUP] Restoring your Legacy filters.")
+        val autoSelect = ButtonAutoSelect.findImageWithBitmap(game.imageUtils, game.imageUtils.getSourceBitmap())
+        autoSelect?.let { tapAnchored(game, it, LEGACY_CHANGE_DX, LEGACY_CHANGE_DY) }
+        if (autoSelect == null || !waitForScreen(ButtonConfirm)) {
+            MessageLog.w(TAG, "[CAREER SETUP] The Legacy picker did not open again, so its filters stay as the bot set them.")
+            return
+        }
+        picker.restoreFilters()
+        ButtonBack.click(game.imageUtils, tries = 5)
+        waitForScreen(ButtonAutoSelect)
+    }
+
+    /**
+     * Puts the Borrow Card list's own filter back when the user asked for that. The filled friend slot opens the list again, and Close keeps the card.
+     *
+     * @param picker The picker that borrowed the card.
+     */
+    private fun restoreFriendFilter(picker: FriendPicker) {
+        if (!settings.restoreListFilters || !picker.bFilterChanged) return
+        MessageLog.i(TAG, "[CAREER SETUP] Restoring your Borrow Card filter.")
+        val slot = borrowAt
+        slot?.let { game.tap(it.x, it.y) }
+        if (slot == null || !waitForScreen(ButtonCareerStartFriendRefresh)) {
+            MessageLog.w(TAG, "[CAREER SETUP] The Borrow Card list did not open again, so its filter stays as the bot set it.")
+            return
+        }
+        picker.restoreFilter()
+        DialogBorrowCard.close(game.imageUtils, tries = 5)
+        game.wait(1.0)
     }
 
     /**

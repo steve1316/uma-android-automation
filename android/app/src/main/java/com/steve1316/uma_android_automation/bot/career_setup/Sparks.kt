@@ -183,6 +183,18 @@ object SparkScoring {
     fun totalScore(candidate: LegacyCandidate, wishList: List<String>): Int = sparkScore(candidate.sparks, wishList) + (candidate.affinity?.bonus ?: 0)
 
     /**
+     * Works out the best total score a card can have without any of the given pink sparks. A card carries one blue and one pink spark.
+     *
+     * @param pinks The pink spark labels the card does not have.
+     * @param wishList Spark labels in priority order.
+     * @returns Three stars of the most wanted other spark, plus the top affinity bonus.
+     */
+    fun bestWithout(pinks: Set<String>, wishList: List<String>): Int {
+        val rank = wishList.indexOfFirst { normalize(it) !in pinks }
+        return (if (rank == -1) 0 else (wishList.size - rank) * 3) + Affinity.DOUBLE_CIRCLE.bonus
+    }
+
+    /**
      * Picks the cards worth tapping to read their affinity.
      *
      * @param candidates Every card found in the scan.
@@ -217,7 +229,7 @@ object SparkScoring {
      * @param label The raw label.
      * @returns The label trimmed and uppercased.
      */
-    private fun normalize(label: String): String = label.trim().uppercase()
+    internal fun normalize(label: String): String = label.trim().uppercase()
 }
 
 /**

@@ -23,6 +23,18 @@ class SparksTest {
         LegacyCandidate(index, isGuest, sparks, affinity, isFree)
 
     @Test
+    @DisplayName("The best score without a pink spark comes from the most wanted spark left")
+    fun testBestWithout() {
+        // LONG leads the list, so a card without it can carry STA at weight 2 of 3 at best.
+        assertEquals(2 * 3 + 6, SparkScoring.bestWithout(setOf("LONG"), listOf("LONG", "STA", "SPD")))
+        // A pink spark further down leaves the top spark within reach.
+        assertEquals(4 * 3 + 6, SparkScoring.bestWithout(setOf("MILE", "MED"), wishList))
+        // With nothing left on the wish list, only the affinity bonus remains.
+        assertEquals(6, SparkScoring.bestWithout(setOf("LONG"), listOf(" long ")))
+        assertEquals(6, SparkScoring.bestWithout(setOf("LONG"), emptyList()))
+    }
+
+    @Test
     @DisplayName("Each wish-list spark scores its rank weight times its stars")
     fun testRankWeightTimesStars() {
         // SPD is rank 1 of 4 so weight 4, MILE is rank 3 so weight 2.
