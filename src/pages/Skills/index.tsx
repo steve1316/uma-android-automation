@@ -23,6 +23,9 @@ const TAB_ITEMS: TabStripItem[] = [
     { key: "careerComplete", label: skillPlanSettingsPages.careerComplete.title },
 ]
 
+/** Description shared by the Ready-to-evolve switch and its search entry. */
+const READY_TO_EVOLVE_DESCRIPTION = 'Buy gold skills marked "Ready to evolve!" before any other skill, so they evolve when the career ends'
+
 /** Optional route params for deep-linking to a specific plan tab. */
 interface SkillsRouteParams {
     /** Initial plan tab key. Falls back to `skillPointCheck` if missing or invalid. */
@@ -31,8 +34,8 @@ interface SkillsRouteParams {
 
 /**
  * Consolidated Skills page. Hosts global Style settings at the top, a SKILL PLANS section that contains the tab strip,
- * the active plan's header, the Skill Point Check toggle + threshold (when applicable), the Enable Plan toggle, and
- * Purchase Negative Skills. Per-plan body (filters, strategy, planned skills, summary) renders below as its own sections.
+ * the active plan's header, the Skill Point Check toggle + threshold (when applicable), the Enable Plan toggle,
+ * Purchase Negative Skills, and Buy Skills That Are Ready to Evolve. Per-plan body (filters, strategy, planned skills, summary) renders below as its own sections.
  * @param route Optional navigation route carrying initial tab params.
  * @returns A scrollable Skills page with three tabs.
  */
@@ -47,7 +50,7 @@ const Skills: React.FC<{ route?: { params?: SkillsRouteParams } }> = ({ route })
     const isSkillPointCheck = activeKey === "skillPointCheck"
     const combinedPlans = { ...defaultSettings.skills.plans, ...skills.plans }
     const planData = combinedPlans[activeKey] ?? defaultSettings.skills.plans[activeKey]
-    const { enabled, enableBuyNegativeSkills } = planData
+    const { enabled, enableBuyNegativeSkills, buyReadyToEvolve } = planData
 
     const updatePlanSetting = useCallback(
         (key: string, value: any) => {
@@ -171,6 +174,15 @@ const Skills: React.FC<{ route?: { params?: SkillsRouteParams } }> = ({ route })
                                 title="Purchase All Negative Skills"
                                 description="Attempt to buy all negative skills (e.g. Firm Conditions x)"
                                 right={<Switch checked={enableBuyNegativeSkills} onCheckedChange={(checked) => updatePlanSetting("enableBuyNegativeSkills", checked)} />}
+                            />
+                        </SearchableItem>
+                    )}
+                    {enabled && (
+                        <SearchableItem id={`buy-ready-to-evolve-${activeConfig.name}`} title="Buy Skills That Are Ready to Evolve" description={READY_TO_EVOLVE_DESCRIPTION}>
+                            <Row
+                                title="Buy Skills That Are Ready to Evolve"
+                                description={READY_TO_EVOLVE_DESCRIPTION}
+                                right={<Switch checked={buyReadyToEvolve} onCheckedChange={(checked) => updatePlanSetting("buyReadyToEvolve", checked)} />}
                             />
                         </SearchableItem>
                     )}

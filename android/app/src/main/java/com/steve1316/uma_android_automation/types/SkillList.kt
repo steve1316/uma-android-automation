@@ -96,6 +96,13 @@ private const val SKILL_LIST_GLYPH_MIN_CONFIDENCE = 0.85
 /** Matches any rank glyph. Hoisted so [skillBaseName] does not recompile it on every cell it strips. */
 private val SKILL_GLYPH_REGEX = Regex("[○◎×]")
 
+/** How far the evolve ribbon search band reaches above and below a row card's top edge. The ribbon starts ~12 px above the card (capture 350). */
+private const val EVOLVE_RIBBON_REACH_Y = 40
+
+/** How far the evolve ribbon search band reaches left of the card's left edge, and its right edge past it. The ribbon spans x 55-282 on a card at x 48. */
+private const val EVOLVE_RIBBON_LEFT_X = 48
+private const val EVOLVE_RIBBON_RIGHT_X = 340
+
 /** Wait after each skill list swipe, on top of the 0.2s inside the swipe. Measured on device, the list stops dead after the edge tap, so the default 0.5s was slack. */
 private const val SKILL_LIST_SETTLE_SECONDS = 0.2
 
@@ -153,6 +160,22 @@ fun stripTrailingGlyphNoise(name: String): String {
 fun skillBaseName(name: String): String = stripTrailingGlyphNoise(name.replace(SKILL_GLYPH_REGEX, " ").trim())
 
 /**
+ * Returns the frame region to search for a Skills list row's evolve ribbon. The ribbon overlaps the card's top edge, so it falls outside the row's own crop.
+ *
+ * @param entryBbox The row card's bounding box in screen coordinates, from the scroll list.
+ * @param frameWidth The width of the frame the row was found on.
+ * @param frameHeight The height of the frame the row was found on.
+ * @returns The band around the card's top-left corner, clamped to the frame.
+ */
+internal fun evolveRibbonBand(entryBbox: BoundingBox, frameWidth: Int, frameHeight: Int): BoundingBox {
+    val left = (entryBbox.x - EVOLVE_RIBBON_LEFT_X).coerceAtLeast(0)
+    val right = (entryBbox.x + EVOLVE_RIBBON_RIGHT_X).coerceAtMost(frameWidth)
+    val top = (entryBbox.y - EVOLVE_RIBBON_REACH_Y).coerceAtLeast(0)
+    val bottom = (entryBbox.y + EVOLVE_RIBBON_REACH_Y).coerceAtMost(frameHeight)
+    return BoundingBox(x = left, y = top, w = right - left, h = bottom - top)
+}
+
+/**
  * The key a trainee's owned skills are deduped under: the base name, plus a marker for a negative skill.
  *
  * The two circles are variants of one skill - the double is an upgrade that replaces the single - so they must collapse to one entry, which is what lets a pass that reads the glyph cleanly
@@ -206,6 +229,9 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
 
     /** The title and price strips of the current scan frame by field name, read on first use with one OCR call. Null outside a scan. */
     private var frameFields: Lazy<Map<String, String>>? = null
+
+    /** The current scan frame, kept so a row's evolve ribbon can be read above its card. Null outside a scan. */
+    private var frameBitmap: Bitmap? = null
 
     // //////////////////////////////////////////////////////////////////////////////////////////////////
     // //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -980,6 +1006,22 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
     }
 
     /**
+     * Reads a row's evolve ribbon from the current scan frame. Only gold skills with an evolution show one.
+     *
+     * @param entry The row from the scroll list.
+     * @returns [SkillEvolveState.READY] for "Ready to evolve!", [SkillEvolveState.EVOLVABLE] for "Evolvable", else [SkillEvolveState.NONE].
+     */
+    private fun readEvolveState(entry: ScrollListEntry): SkillEvolveState {
+        val frame: Bitmap = frameBitmap ?: return SkillEvolveState.NONE
+        val band: Bitmap = game.imageUtils.createSafeBitmap(frame, evolveRibbonBand(entry.bbox, frame.width, frame.height), "evolveRibbon_${entry.index}") ?: return SkillEvolveState.NONE
+        return when {
+            LabelSkillReadyToEvolve.findImageWithBitmap(game.imageUtils, sourceBitmap = band) != null -> SkillEvolveState.READY
+            LabelSkillEvolvable.findImageWithBitmap(game.imageUtils, sourceBitmap = band) != null -> SkillEvolveState.EVOLVABLE
+            else -> SkillEvolveState.NONE
+        }
+    }
+
+    /**
      * Processes a single entry detected by the [ScrollList].
      *
      * This function locates the [ButtonSkillUp] or [IconObtainedPill] within the entry's [Bitmap]
@@ -1027,6 +1069,11 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
         if (skillListEntry == null) {
             MessageLog.e(TAG, "[ERROR] onScrollListEntry:: (${entry.index}) analysis returned null SkillListEntry.")
             return null
+        }
+
+        skillListEntry.evolveState = readEvolveState(entry)
+        if (skillListEntry.evolveState == SkillEvolveState.READY) {
+            MessageLog.i(TAG, "[SKILLS] Ready to evolve: ${skillListEntry.name} (${skillListEntry.screenPrice} SP)")
         }
 
         // Translate the local bitmap point back to global screen space coordinates.
@@ -1077,6 +1124,7 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
             }
         } finally {
             frameFields = null
+            frameBitmap = null
         }
 
         return entries
@@ -1117,6 +1165,7 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
             }
         } finally {
             frameFields = null
+            frameBitmap = null
             // The walk is the last use of the scan's title crops.
             scannedTitles.clear()
         }
@@ -1151,6 +1200,7 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
      * @param frameEntries The entries detected on it.
      */
     private fun startFrame(bitmap: Bitmap, frameEntries: List<ScrollListEntry>) {
+        frameBitmap = bitmap
         frameFields =
             lazy {
                 val fields = mutableMapOf<String, BoundingBox>()

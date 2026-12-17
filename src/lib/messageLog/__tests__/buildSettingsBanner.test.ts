@@ -127,4 +127,17 @@ describe("buildSettingsBanner", () => {
         const banner = buildSettingsBanner(makeStubSettings())
         expect(banner).toContain("Disable Schedule Re-Plan Upon Race Loss")
     })
+
+    it("lists the Ready-to-evolve buy switch for each enabled skill plan", () => {
+        const plan = { enabled: true, strategy: "default", enableBuyNegativeSkills: false, buyReadyToEvolve: true, blacklist: "" }
+        const skills = { plans: { preFinals: plan, careerComplete: { ...plan, buyReadyToEvolve: false } } }
+        const banner = buildSettingsBanner(withSlices({ dailies: DAILIES, skills }))
+        expect(banner).toContain("Pre-Finals Skill Plan: ✅\n\t💲 Buy All Negative Skills: ❌\n\t🧬 Buy Skills Ready to Evolve: ✅")
+        expect(banner).toContain("CareerComplete Skill Plan: ✅\n\t💲 Buy All Negative Skills: ❌\n\t🧬 Buy Skills Ready to Evolve: ❌")
+    })
+
+    it("lists the evolve-on-completion switch in the career setup options", () => {
+        const careerSetup = { usePreselectedTrainee: true, legacyMode: "keep", sparkWishList: [], deckNumber: 0, startNextCareerWhenDone: true, evolveSkillsOnCompletion: true }
+        expect(buildSettingsBanner(withSlices({ dailies: DAILIES, careerSetup }))).toContain("🧬 Evolve Skills On Completion: ✅")
+    })
 })

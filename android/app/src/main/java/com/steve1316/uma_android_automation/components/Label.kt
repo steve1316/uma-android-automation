@@ -38,6 +38,15 @@ val LabelEnergyBarLeftPart = label("energy_bar_left_part")
 val LabelEnergyBarRightPart = label("energy_bar_right_part_0")
 val LabelEnergyBarExtendedRightPart = label("energy_bar_right_part_1")
 val LabelSkillListScreenSkillPoints = label("skill_list_screen_skill_points", Region.topHalf)
+
+/** "Ready to evolve!" ribbon on a Skills list row: an unlearned gold skill whose evolution conditions are met. */
+val LabelSkillReadyToEvolve = label("skill_ready_to_evolve")
+
+/** "Evolvable" ribbon on a Skills list row: that gold skill after it is learned. */
+val LabelSkillEvolvable = label("skill_evolvable")
+
+/** "Don't evolve" row label in the career-end Skill Evolution dialog, one per evolvable skill. */
+val LabelSkillDontEvolve = label("skill_dont_evolve")
 val LabelScheduledRace = label("scheduled_race", Region.bottomHalf)
 val LabelStrategy = label("strategy")
 val LabelTrainingCannotPerform = label("training_cannot_perform", Region.middle)

@@ -237,6 +237,13 @@ const CareerSetupSettings = () => {
                                 )}
                             </View>
                             <ToggleSetting
+                                id="career-setup-evolve-skills"
+                                title="Evolve Skills On Completion"
+                                description="Evolve skills when the bot completes a career (chained runs)."
+                                checked={settings.evolveSkillsOnCompletion}
+                                onCheckedChange={(checked) => updateCareerSetup({ evolveSkillsOnCompletion: checked })}
+                            />
+                            <ToggleSetting
                                 id="dailies-start-career-when-done"
                                 title="Start a Career After the Dailies"
                                 description="Starts a new career for the Home screen's scenario once the dailies finish, using these settings, then plays it."
