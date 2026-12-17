@@ -1432,8 +1432,14 @@ Red and race-day absorbs happen from the home screen. Blue and yellow are absorb
 ### 13.3 Turn Model and Races
 
 - **Turns 73-78** are read from the top-left counter ("N turns left", then "GOAL"). Turns 73-77 are ordinary training turns with no optional races, and there is no URA Finals flow. **Stop Before Finals** stops on turn 73 here, after the SWBC is played, instead of turn 72.
-- **Year-end races** (GUR, WBC, SWBC) have their own race-day home with only Skills and the race button. A loss is not a game over, so the bot never retries them and never spends an Alarm Clock. It closes the "TROPHY WON!" splash and taps through the rewards.
+- **Year-end races** (GUR, WBC, SWBC) have their own race-day home with only Skills and the race button. A loss never ends the career or stops the bot, and it is retried until 1st while the career's retry pool lasts, under the table below. The bot closes the "TROPHY WON!" splash and taps through the rewards.
 - **The final** runs on turn 78: a full tree is absorbed first, then the `preFinals` skill plan runs, and then the bot races.
+
+| Disable Race Retries | Allow Daily Free Race Retry | A lost year-end race |
+|---|---|---|
+| Off | any | Retried until 1st, from the career's shared pool. It may spend Alarm Clocks. |
+| On | On | Retried only while the game offers the free daily retry. |
+| On | Off | No retry. |
 
 ### 13.4 Scenario Events
 

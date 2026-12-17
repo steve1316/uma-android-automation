@@ -1033,6 +1033,13 @@ abstract class Campaign(game: Game) : Task(game) {
     open fun isRaceLossCareerEnding(): Boolean = true
 
     /**
+     * Returns whether a lost standalone race should open its Try Again dialog from the result screen. [shouldRetryRace] then makes the final call.
+     *
+     * @return True to open the dialog. By default a standalone loss moves on.
+     */
+    open fun retriesStandaloneLoss(): Boolean = false
+
+    /**
      * Executes logic at the very beginning of [handleMainScreen].
      */
     open fun onBeforeMainScreenUpdate() {

@@ -1524,6 +1524,17 @@ class Racing(private val game: Game, private val campaign: Campaign) {
                     }
                 }
 
+                // A scenario can offer its own retry for a lost standalone race. The dialog that opens next makes the final call and counts the retry.
+                campaign.retriesStandaloneLoss() &&
+                    ButtonTryAgainAlt.checkDisabled(game.imageUtils, sourceBitmap = bitmap) == false &&
+                    !LabelCongratulations.check(game.imageUtils, sourceBitmap = bitmap) -> {
+                    MessageLog.i(TAG, "[RACE] Finished below 1st place. Checking whether this race can be retried...")
+                    if (ButtonTryAgainAlt.click(game.imageUtils, sourceBitmap = bitmap)) {
+                        game.wait(3.0)
+                        bTriedEstimatedViewResults = false
+                    }
+                }
+
                 ButtonNext.check(game.imageUtils, sourceBitmap = bitmap) -> {
                     MessageLog.i(TAG, "[RACE] Reached race results screen. Exiting race retry loop...")
                     return true

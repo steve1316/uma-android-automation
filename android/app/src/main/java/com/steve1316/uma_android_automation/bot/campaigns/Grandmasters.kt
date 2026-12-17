@@ -6,6 +6,7 @@ import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.uma_android_automation.bot.Campaign
 import com.steve1316.uma_android_automation.bot.DialogHandlerResult
 import com.steve1316.uma_android_automation.bot.Game
+import com.steve1316.uma_android_automation.bot.Racing
 import com.steve1316.uma_android_automation.components.ButtonClose
 import com.steve1316.uma_android_automation.components.ButtonGrandmastersAbsorb
 import com.steve1316.uma_android_automation.components.ButtonGrandmastersFinalRace
@@ -23,6 +24,7 @@ import com.steve1316.uma_android_automation.components.DialogGrandmastersInsight
 import com.steve1316.uma_android_automation.components.DialogGrandmastersWisdomAcquired
 import com.steve1316.uma_android_automation.components.DialogInterface
 import com.steve1316.uma_android_automation.components.DialogUtils
+import com.steve1316.uma_android_automation.components.IconOneFreePerDayTooltip
 import com.steve1316.uma_android_automation.components.IconRaceDayRibbon
 import com.steve1316.uma_android_automation.components.IconTrainingEventHorseshoe
 import com.steve1316.uma_android_automation.components.LabelGrandmastersWisdomAcquired
@@ -62,13 +64,17 @@ private const val OPTION_LABEL_HEIGHT = 70
 // Helpers
 
 /**
- * Decides how a lost race is treated. A lost year-end race (GUR, WBC or SWBC) only awards fewer facility points, so it neither ends the
- * career nor is worth a retry.
+ * Decides whether a lost year-end race (GUR, WBC or SWBC) is retried. The loss never ends the career, but a win pays more stats and facility
+ * points and is needed for the goddess bonuses.
  *
- * @param inYearEndRace Whether the lost race is a year-end race.
- * @return Whether the loss can end the career, then whether the standard retry rules apply.
+ * @param disableRetries The user's Disable Race Retries setting.
+ * @param allowFreeRetry The user's Allow Daily Free Race Retry setting, which only matters while retries are disabled.
+ * @param freeRetryOffered Whether the game offers the free daily retry.
+ * @param budgetLeft Whether the career's shared retry pool has a retry left. A year-end race has no per-race limit and is retried until 1st.
+ * @return True to retry the race.
  */
-internal fun yearEndRaceOutcome(inYearEndRace: Boolean): Pair<Boolean, Boolean> = if (inYearEndRace) false to false else true to true
+internal fun yearEndRetryAllowed(disableRetries: Boolean, allowFreeRetry: Boolean, freeRetryOffered: Boolean, budgetLeft: Boolean): Boolean =
+    budgetLeft && (!disableRetries || (allowFreeRetry && freeRetryOffered))
 
 /**
  * Returns the Insight Levels after an absorb. An unknown colour keeps the levels read before it, which are one level short at most, so an event
@@ -152,6 +158,9 @@ class Grandmasters(game: Game) : Campaign(game) {
 
     /** Whether the race being run is a year-end race. Set when its button is tapped and cleared on the next main screen. */
     var inYearEndRace: Boolean = false
+
+    /** Whether a retry of the current year-end race was turned down, so the result screen moves on instead of opening the dialog again. */
+    private var bYearEndRetryDeclined: Boolean = false
 
     /** Whether `absorbWisdom` is running, so a stray absorb confirmation outside it is closed instead of confirmed. */
     private var bAbsorbing: Boolean = false
@@ -373,8 +382,9 @@ class Grandmasters(game: Game) : Campaign(game) {
      * @return True if the race's details were confirmed.
      */
     private fun enterYearEndRace(): Boolean {
-        MessageLog.i(TAG, "[GRANDMASTERS] Entering the year-end race. A loss only costs facility points, so it is never retried.")
+        MessageLog.i(TAG, "[GRANDMASTERS] Entering the year-end race. A loss does not end the career.")
         inYearEndRace = true
+        bYearEndRetryDeclined = false
         // The race button and the details' Race button must land together, so a pause waits until both are done.
         val bConfirmed: Boolean =
             BotHold.deferPause {
@@ -401,15 +411,35 @@ class Grandmasters(game: Game) : Campaign(game) {
         return super.checkMandatoryRacePrepScreen(bitmap)
     }
 
-    override fun isRaceLossCareerEnding(): Boolean = yearEndRaceOutcome(inYearEndRace).first
+    override fun isRaceLossCareerEnding(): Boolean = !inYearEndRace
+
+    // Only the dialog shows whether the free retry is left, so it counts as offered until the dialog is open.
+    override fun retriesStandaloneLoss(): Boolean = inYearEndRace && !bYearEndRetryDeclined && canRetryYearEndRace(freeRetryOffered = true)
 
     override fun shouldRetryRace(dialog: DialogInterface, args: Map<String, Any>): Boolean {
-        if (!yearEndRaceOutcome(inYearEndRace).second) {
-            MessageLog.i(TAG, "[GRANDMASTERS] Lost the year-end race. It only costs facility points, so it is not retried.")
+        if (inYearEndRace && !canRetryYearEndRace(freeRetryOffered = IconOneFreePerDayTooltip.check(game.imageUtils))) {
+            MessageLog.i(TAG, "[GRANDMASTERS] Lost the year-end race. The retry settings or the career's retry pool do not allow another try.")
+            bYearEndRetryDeclined = true
             return false
         }
+        // A year-end race is retried until 1st while the pool lasts, so the per-race limit does not apply to it.
+        if (inYearEndRace) racing.bRetryUntilFirst = true
         return super.shouldRetryRace(dialog, args)
     }
+
+    /**
+     * Applies the user's retry settings and the career's retry pool to the current year-end race.
+     *
+     * @param freeRetryOffered Whether the game offers the free daily retry.
+     * @return True if the race may be retried.
+     */
+    private fun canRetryYearEndRace(freeRetryOffered: Boolean): Boolean =
+        yearEndRetryAllowed(
+            disableRetries = racing.disableRaceRetries,
+            allowFreeRetry = racing.enableFreeRaceRetry,
+            freeRetryOffered = freeRetryOffered,
+            budgetLeft = Racing.canRetryRace(racing.raceRetries, racing.retriesThisRace, racing.maxRetriesPerRace, retryUntilFirst = true),
+        )
 
     // //////////////////////////////////////////////////////////////////////////////////////////////////
     // //////////////////////////////////////////////////////////////////////////////////////////////////

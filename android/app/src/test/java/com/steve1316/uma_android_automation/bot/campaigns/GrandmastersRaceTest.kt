@@ -1,7 +1,6 @@
 package com.steve1316.uma_android_automation.bot.campaigns
 
 import com.steve1316.uma_android_automation.bot.isPreFinalsPlanDue
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
@@ -10,15 +9,18 @@ import org.junit.jupiter.api.Test
 /** Tests how a lost Grandmasters race is treated. */
 class GrandmastersRaceTest {
     @Test
-    @DisplayName("year-end race never retries or ends the career")
-    fun yearEndRaceNeverRetriesOrEndsTheCareer() {
-        assertEquals(false to false, yearEndRaceOutcome(true))
+    @DisplayName("a lost year-end race is retried while the retry pool lasts")
+    fun yearEndRaceIsRetriedWhileThePoolLasts() {
+        assertTrue(yearEndRetryAllowed(disableRetries = false, allowFreeRetry = false, freeRetryOffered = false, budgetLeft = true))
+        assertFalse(yearEndRetryAllowed(disableRetries = false, allowFreeRetry = true, freeRetryOffered = true, budgetLeft = false))
     }
 
     @Test
-    @DisplayName("other races keep the standard loss handling")
-    fun otherRacesKeepTheStandardLossHandling() {
-        assertEquals(true to true, yearEndRaceOutcome(false))
+    @DisplayName("with retries disabled only the free daily retry is used")
+    fun onlyTheFreeRetryIsUsedWithRetriesDisabled() {
+        assertTrue(yearEndRetryAllowed(disableRetries = true, allowFreeRetry = true, freeRetryOffered = true, budgetLeft = true))
+        assertFalse(yearEndRetryAllowed(disableRetries = true, allowFreeRetry = true, freeRetryOffered = false, budgetLeft = true))
+        assertFalse(yearEndRetryAllowed(disableRetries = true, allowFreeRetry = false, freeRetryOffered = true, budgetLeft = true))
     }
 
     @Test
