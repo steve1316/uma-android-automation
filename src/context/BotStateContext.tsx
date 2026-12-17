@@ -13,6 +13,8 @@ interface SkillPlanSettingsConfig {
     strategy: string
     /** Whether to buy negative skills. */
     enableBuyNegativeSkills: boolean
+    /** Whether to buy gold skills marked "Ready to evolve!" before every other skill, so they evolve at the end of the career. */
+    buyReadyToEvolve: boolean
     /** The serialized skill plan data (comma-separated skill IDs). */
     plan: string
     /** Comma-separated skill IDs that should never be purchased by this plan, even when ranked highly by a strategy. */
@@ -81,6 +83,7 @@ export interface Settings {
         deckNumber: number
         friendCard: string
         friendMaxRefreshes: number
+        evolveSkillsOnCompletion: boolean
         startNextCareerWhenDone: boolean
     }
 
@@ -361,6 +364,7 @@ export const defaultSettings: Settings = {
         deckNumber: 0,
         friendCard: "",
         friendMaxRefreshes: 3,
+        evolveSkillsOnCompletion: true,
         startNextCareerWhenDone: false,
     },
     racing: {
@@ -430,6 +434,7 @@ export const defaultSettings: Settings = {
                     enabled: false,
                     strategy: "default",
                     enableBuyNegativeSkills: false,
+                    buyReadyToEvolve: true,
                     plan: "",
                     blacklist: "",
                     excludeGreenSkills: false,

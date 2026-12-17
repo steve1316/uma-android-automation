@@ -100,6 +100,7 @@ function buildCareerSetupSection(settings: Settings): string {
 🃏 Deck: ${c.deckNumber > 0 ? `Deck ${c.deckNumber}` : "Keep current"}
 👥 Friend Card: ${card ? `${card.title} ${card.name}` : "Smart"}
 🔄 Friend Max Refreshes: ${c.friendMaxRefreshes}
+🧬 Evolve Skills On Completion: ${tick(c.evolveSkillsOnCompletion)}
 ⏭️ Start the Next Career When Done: ${tick(c.startNextCareerWhenDone)}`
 }
 
@@ -278,7 +279,7 @@ ${longTargetsString}${formatAdvancedScoringSection(settings.training)}
         settings.skills.plans.preFinals.enabled
             ? `\n\t💲 Buy All Negative Skills: ${
                   settings.skills.plans.preFinals.enableBuyNegativeSkills ? "✅" : "❌"
-              }\n\t💸 Spending Strategy: ${settings.skills.plans.preFinals.strategy ? "✅" : "❌"}\n\t🚫 Blacklisted Skills: ${csvCount(
+              }\n\t🧬 Buy Skills Ready to Evolve: ${tick(settings.skills.plans.preFinals.buyReadyToEvolve)}\n\t💸 Spending Strategy: ${settings.skills.plans.preFinals.strategy ? "✅" : "❌"}\n\t🚫 Blacklisted Skills: ${csvCount(
                   settings.skills.plans.preFinals.blacklist
               )}\n\t🎨 Excluded Categories: ${formatExcludedCategories(settings.skills.plans.preFinals)}`
             : ""
@@ -287,7 +288,7 @@ ${longTargetsString}${formatAdvancedScoringSection(settings.training)}
         settings.skills.plans.careerComplete.enabled
             ? `\n\t💲 Buy All Negative Skills: ${
                   settings.skills.plans.careerComplete.enableBuyNegativeSkills ? "✅" : "❌"
-              }\n\t💸 Spending Strategy: ${settings.skills.plans.careerComplete.strategy ? "✅" : "❌"}\n\t🚫 Blacklisted Skills: ${csvCount(
+              }\n\t🧬 Buy Skills Ready to Evolve: ${tick(settings.skills.plans.careerComplete.buyReadyToEvolve)}\n\t💸 Spending Strategy: ${settings.skills.plans.careerComplete.strategy ? "✅" : "❌"}\n\t🚫 Blacklisted Skills: ${csvCount(
                   settings.skills.plans.careerComplete.blacklist
               )}\n\t🎨 Excluded Categories: ${formatExcludedCategories(settings.skills.plans.careerComplete)}`
             : ""

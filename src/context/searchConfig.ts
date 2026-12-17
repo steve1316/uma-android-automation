@@ -802,6 +802,13 @@ const searchConfig: SearchOption[] = [
         parentId: "skill-point-check-plan",
     },
     {
+        id: "buy-ready-to-evolve-SkillPlanSettingsSkillPointCheck",
+        title: "Buy Skills That Are Ready to Evolve",
+        description: 'Buy gold skills marked "Ready to evolve!" before any other skill, so they evolve when the career ends',
+        page: "Skills",
+        parentId: "skill-point-check-plan",
+    },
+    {
         id: "exclude-green-skills-SkillPlanSettingsSkillPointCheck",
         title: "Skip All Green Skills",
         description: "Exclude green stat-trigger skills",
@@ -847,6 +854,13 @@ const searchConfig: SearchOption[] = [
         parentId: "enable-skill-plan-preFinals",
     },
     {
+        id: "buy-ready-to-evolve-SkillPlanSettingsPreFinals",
+        title: "Buy Skills That Are Ready to Evolve",
+        description: 'Buy gold skills marked "Ready to evolve!" before any other skill, so they evolve when the career ends',
+        page: "Skills",
+        parentId: "enable-skill-plan-preFinals",
+    },
+    {
         id: "exclude-green-skills-SkillPlanSettingsPreFinals",
         title: "Skip All Green Skills",
         description: "Exclude green stat-trigger skills",
@@ -888,6 +902,13 @@ const searchConfig: SearchOption[] = [
         id: "enable-buy-negative-skills-SkillPlanSettingsCareerComplete",
         title: "Purchase All Negative Skills",
         description: "Attempt to buy all negative skills (e.g. Firm Conditions x)",
+        page: "Skills",
+        parentId: "enable-skill-plan-careerComplete",
+    },
+    {
+        id: "buy-ready-to-evolve-SkillPlanSettingsCareerComplete",
+        title: "Buy Skills That Are Ready to Evolve",
+        description: 'Buy gold skills marked "Ready to evolve!" before any other skill, so they evolve when the career ends',
         page: "Skills",
         parentId: "enable-skill-plan-careerComplete",
     },
@@ -1288,6 +1309,12 @@ const searchConfig: SearchOption[] = [
         id: "career-setup-start-next-career",
         title: "Start the Next Career When Done",
         description: "Completes each career on its end screen and starts the next one with these settings, until TP runs out. A finished Independent Training is always claimed and completed first.",
+        page: "CareerSetupSettings",
+    },
+    {
+        id: "career-setup-evolve-skills",
+        title: "Evolve Skills On Completion",
+        description: "Evolve skills when the bot completes a career (chained runs).",
         page: "CareerSetupSettings",
     },
     {

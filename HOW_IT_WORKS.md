@@ -246,6 +246,12 @@ Two deliberate asymmetries with normal purchasing are worth knowing:
 
 The **Start Skill List Buy Test** debug test previews this: it runs the real drain code path against the live skill list, logs the skills it *would* buy and the skill points it expects to have left, and taps nothing.
 
+#### Evolved Skills
+
+Some gold skills can **evolve** at the end of a career once the trainee meets the skill's conditions. On the skill list such a skill shows a "Ready to evolve!" ribbon before it is bought and an "Evolvable" ribbon after. Every skill plan has a **Buy Skills That Are Ready to Evolve** switch (on by default) that buys these ahead of negative skills and the user's planned skills, within the same budget.
+
+The evolution itself is offered in a **Skill Evolution** dialog after Complete Career's Finish. When the bot finishes a career itself (chained runs), the **Evolve Skills On Completion** switch (Career Setup, on by default) picks the evolved skill on every row, scrolling the list until Confirm turns on, or "Don't evolve" on every row when the switch is off. If Confirm stays grey after evolving every row, the bot falls back to "Don't evolve". A run that does not chain careers stops at the end screen, so the evolution is left to the user.
+
 ### 4.3 Scenario Hooks
 
 Each scenario can override these hooks to inject custom logic at specific points in the turn:
