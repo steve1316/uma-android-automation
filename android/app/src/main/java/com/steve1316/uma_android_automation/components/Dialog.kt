@@ -414,6 +414,7 @@ object DialogObjects {
             DialogSessionError,
             DialogShop,
             DialogSkillDetails,
+            DialogSkillEvolution,
             DialogSparksConfirmation,
             DialogSkillListConfirmation,
             DialogSkillListConfirmExit,
@@ -845,6 +846,9 @@ val DialogShop = dialog("shop", "Shop", buttons = listOf(ButtonClose, ButtonShop
 
 /** Anywhere */
 val DialogSkillDetails = dialog("skill_details", "Skill Details", buttons = listOf(ButtonClose))
+
+/** Career End, after Complete Career's Finish: one row per Evolvable skill, each picking its evolved skill or "Don't evolve". */
+val DialogSkillEvolution = dialog("skill_evolution", "Skill Evolution", buttons = listOf(ButtonCancel, ButtonConfirm), closeButton = ButtonCancel, okButton = ButtonConfirm)
 
 /** Career */
 /** Career End, after confirming the Sparks: "Keep this set of Sparks?". */
