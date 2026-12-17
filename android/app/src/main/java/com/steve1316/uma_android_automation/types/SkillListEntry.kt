@@ -16,6 +16,18 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+/** The evolve ribbon a gold skill shows in the Skills list. */
+enum class SkillEvolveState {
+    /** No ribbon: not a gold skill with an evolution, or its conditions are not met yet. */
+    NONE,
+
+    /** "Ready to evolve!": the conditions are met and the skill is not learned yet. */
+    READY,
+
+    /** "Evolvable": the skill is learned and can evolve at career end. */
+    EVOLVABLE,
+}
+
 /**
  * Represents a single skill entry in a [SkillList].
  *
@@ -70,6 +82,9 @@ class SkillListEntry(
 
     /** The skill name (from [skillData]). */
     val name: String = skillData.name
+
+    /** The evolve ribbon read off this row in the last Skills list scan. */
+    var evolveState: SkillEvolveState = SkillEvolveState.NONE
 
     /** The absolute lowest price this skill can reach in the game (at the maximum 40% discount). */
     private val minScreenPrice: Int = (skillData.cost * (1.0 - DISCOUNT_VALUES.last())).roundToInt()

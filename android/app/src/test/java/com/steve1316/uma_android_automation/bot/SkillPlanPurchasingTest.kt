@@ -823,4 +823,51 @@ class SkillPlanPurchasingTest {
             assertTrue(calculateLeftoverDrainPurchases(candidates, budget = 999999).isEmpty(), "An implausible budget from a bad OCR read is rejected")
         }
     }
+
+    // =========================================================================
+    // Ready to evolve
+    // =========================================================================
+
+    @Nested
+    @DisplayName("Ready to evolve")
+    inner class ReadyToEvolve {
+        private val settings =
+            SkillPlanSettings(
+                bIsEnabled = true,
+                strategy = SpendingStrategy.DEFAULT,
+                bEnableBuyNegativeSkills = true,
+                skillNames = listOf("Planned"),
+            )
+
+        /**
+         * Build the shared candidate list: one Ready-to-evolve gold skill, one negative skill and one planned skill.
+         *
+         * @param readyPrice The SP price of the Ready-to-evolve skill.
+         * @returns The three candidates.
+         */
+        private fun candidates(readyPrice: Int): List<SkillCandidate> =
+            listOf(
+                SkillCandidate("Negative", price = 50, evaluationPoints = 20, isNegative = true),
+                SkillCandidate("Planned", price = 100, evaluationPoints = 80, isUserPlanned = true),
+                SkillCandidate("Ready", price = readyPrice, evaluationPoints = 90, isReadyToEvolve = true),
+            )
+
+        @Test
+        fun `buys ready-to-evolve skills before negatives and planned skills`() {
+            val result = calculateCommonPurchases(candidates(220), 300, settings)
+            assertEquals(listOf("Ready", "Negative"), result.map { it.first })
+        }
+
+        @Test
+        fun `skips ready-to-evolve ranking when the setting is off`() {
+            val result = calculateCommonPurchases(candidates(220), 300, settings.copy(bBuyReadyToEvolve = false))
+            assertEquals(listOf("Negative", "Planned"), result.map { it.first })
+        }
+
+        @Test
+        fun `ready-to-evolve skills respect the budget`() {
+            val result = calculateCommonPurchases(candidates(340), 300, settings)
+            assertFalse(result.any { it.first == "Ready" })
+        }
+    }
 }

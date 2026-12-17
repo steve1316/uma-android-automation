@@ -7,6 +7,7 @@ import com.steve1316.uma_android_automation.MainActivity
 import com.steve1316.uma_android_automation.bot.Campaign
 import com.steve1316.uma_android_automation.components.ButtonReset
 import com.steve1316.uma_android_automation.types.RunningStyle
+import com.steve1316.uma_android_automation.types.SkillEvolveState
 import com.steve1316.uma_android_automation.types.SkillList
 import com.steve1316.uma_android_automation.types.SkillListEntry
 import com.steve1316.uma_android_automation.types.SkillType
@@ -82,6 +83,7 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
                             excludedTypes = excludedTypes,
                             bExcludeUniqueSkills = planData.optBoolean("excludeUniqueSkills", false),
                             bExcludeDoubleCircleSkills = planData.optBoolean("excludeDoubleCircleSkills", false),
+                            bBuyReadyToEvolve = planData.optBoolean("buyReadyToEvolve", true),
                         )
                 }
                 plansMap
@@ -133,6 +135,7 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
      * @property excludedTypes Skill type categories (GREEN / YELLOW / BLUE / RED) to exclude wholesale.
      * @property bExcludeUniqueSkills Whether to exclude all inherited unique skills from purchase, even if listed in the plan.
      * @property bExcludeDoubleCircleSkills Whether to skip double-circle (double-O) skills in the auto-strategy. Planned ones are still bought.
+     * @property bBuyReadyToEvolve Whether to buy gold skills marked "Ready to evolve!" before every other skill.
      */
     data class SkillPlanSettings(
         val bIsEnabled: Boolean,
@@ -143,6 +146,7 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
         val excludedTypes: Set<SkillType> = emptySet(),
         val bExcludeUniqueSkills: Boolean = false,
         val bExcludeDoubleCircleSkills: Boolean = false,
+        val bBuyReadyToEvolve: Boolean = true,
     )
 
     companion object {
@@ -246,6 +250,7 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
          * @property communityTier The community tier ranking (lower is better, null = unranked).
          * @property isBlacklisted Whether this skill is blacklisted by the user's plan settings (per-skill or category-level).
          * @property isDoubleCircle Whether this is a double-circle (double-O) variant of the skill.
+         * @property isReadyToEvolve Whether the Skills list marks this gold skill "Ready to evolve!", so buying it unlocks its career-end evolution.
          */
         data class SkillCandidate(
             val name: String,
@@ -257,6 +262,7 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
             val communityTier: Int? = null,
             val isBlacklisted: Boolean = false,
             val isDoubleCircle: Boolean = false,
+            val isReadyToEvolve: Boolean = false,
         ) {
             /** The ratio of rank gained to price. Higher is better. */
             val evaluationPointRatio: Double
@@ -370,8 +376,7 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
         /**
          * Pure calculation function that determines which skills to buy using the common strategy.
          *
-         * Buys in order: negative skills, inherited unique skills, then user-planned skills,
-         * respecting the budget and enabled flags.
+         * Buys in order: Ready-to-evolve gold skills, negative skills, then user-planned skills, respecting the budget and enabled flags.
          *
          * @param candidates All available skill candidates.
          * @param budget Available skill points to spend.
@@ -387,27 +392,28 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
             var remaining = budget
             val bought = mutableSetOf<String>()
 
-            // Phase 1: Negative skills
-            if (settings.bEnableBuyNegativeSkills) {
-                for (skill in candidates.filter { it.isNegative && !it.isBlacklisted }) {
-                    if (skill.name in bought) continue
-                    if (skill.price <= remaining) {
-                        result.add(skill.name to skill.price)
-                        remaining -= skill.price
-                        bought.add(skill.name)
-                    }
-                }
-            }
-
-            // Phase 2: User-planned skills (in the order specified by plan). Blacklist takes precedence over plan.
-            for (skill in candidates.filter { it.isUserPlanned && !it.isBlacklisted }) {
-                if (skill.name in bought) continue
-                if (skill.price <= remaining) {
+            /**
+             * Buys each skill in order that is not blacklisted, not bought yet and still affordable.
+             *
+             * @param skills The skills to buy, most wanted first.
+             */
+            fun buyEach(skills: List<SkillCandidate>) {
+                for (skill in skills) {
+                    if (skill.isBlacklisted || skill.name in bought || skill.price > remaining) continue
                     result.add(skill.name to skill.price)
                     remaining -= skill.price
                     bought.add(skill.name)
                 }
             }
+
+            // Phase 0: Gold skills that are Ready to evolve. Buying one unlocks its evolution at the end of the career.
+            if (settings.bBuyReadyToEvolve) buyEach(candidates.filter { it.isReadyToEvolve })
+
+            // Phase 1: Negative skills.
+            if (settings.bEnableBuyNegativeSkills) buyEach(candidates.filter { it.isNegative })
+
+            // Phase 2: User-planned skills (in the order specified by plan). Blacklist takes precedence over plan.
+            buyEach(candidates.filter { it.isUserPlanned })
 
             return result
         }
@@ -608,6 +614,22 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
             (settings.bExcludeUniqueSkills && entry.bIsInheritedUnique)
 
     /**
+     * Retrieve the gold skills the Skills list marks "Ready to evolve!". Buying one unlocks its evolution at the end of the career.
+     *
+     * @param skillPlanSettings The [SkillPlanSettings] to follow.
+     * @param skillList The [SkillList] to analyze.
+     * @param skillsToBuy The list of skills already planned for purchase.
+     * @param availableSkillPoints The current amount of available skill points.
+     * @returns A map of skill names to their prices for the Ready-to-evolve skills that fit the budget.
+     */
+    private fun getReadyToEvolveSkills(skillPlanSettings: SkillPlanSettings, skillList: SkillList, skillsToBuy: List<String>, availableSkillPoints: Int): Map<String, Int> {
+        if (!skillPlanSettings.bBuyReadyToEvolve) {
+            return emptyMap()
+        }
+        return buyWithinBudget(skillList.getAvailableSkills(), skillPlanSettings, skillsToBuy, availableSkillPoints) { it.evolveState == SkillEvolveState.READY }
+    }
+
+    /**
      * Retrieve all available negative skills from the skill list.
      *
      * @param skillPlanSettings The [SkillPlanSettings] to follow.
@@ -620,29 +642,36 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
         if (!skillPlanSettings.bEnableBuyNegativeSkills) {
             return emptyMap()
         }
+        return buyWithinBudget(skillList.getNegativeSkills(), skillPlanSettings, skillsToBuy, availableSkillPoints) { it.bIsAvailable }
+    }
 
+    /**
+     * Buys the entries that pass a filter, in list order, while the budget lasts. Skips skills already planned and skills the user blacklisted.
+     *
+     * @param entries The candidate entries, keyed by skill name.
+     * @param skillPlanSettings The [SkillPlanSettings] whose blacklist applies.
+     * @param skillsToBuy The list of skills already planned for purchase.
+     * @param availableSkillPoints The current amount of available skill points.
+     * @param filter Which entries are worth buying.
+     * @returns A map of skill names to their prices for the entries bought.
+     */
+    private fun buyWithinBudget(
+        entries: Map<String, SkillListEntry>,
+        skillPlanSettings: SkillPlanSettings,
+        skillsToBuy: List<String>,
+        availableSkillPoints: Int,
+        filter: (SkillListEntry) -> Boolean,
+    ): Map<String, Int> {
         val result: MutableMap<String, Int> = mutableMapOf()
         var remainingSkillPoints = availableSkillPoints
-
-        val entries: Map<String, SkillListEntry> = skillList.getNegativeSkills()
         for ((name, entry) in entries) {
-            // Don't add any duplicate entries.
-            if (name in skillsToBuy) {
+            if (name in skillsToBuy || isBlacklisted(entry, skillPlanSettings) || !filter(entry) || entry.screenPrice > remainingSkillPoints) {
                 continue
             }
-
-            // Skip skills the user has explicitly blacklisted (per-skill or by color category).
-            if (isBlacklisted(entry, skillPlanSettings)) {
-                continue
-            }
-
-            if (entry.bIsAvailable && entry.screenPrice <= remainingSkillPoints) {
-                result[name] = entry.screenPrice
-                remainingSkillPoints -= entry.screenPrice
-                entry.buy()
-            }
+            result[name] = entry.screenPrice
+            remainingSkillPoints -= entry.screenPrice
+            entry.buy()
         }
-
         return result.toMap()
     }
 
@@ -723,7 +752,7 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
     }
 
     /**
-     * Retrieve all available negative, inherited unique, and user-planned skills.
+     * Retrieve all available Ready-to-evolve, negative, and user-planned skills.
      *
      * These common skill checks are performed across all spending strategies.
      *
@@ -735,6 +764,14 @@ class SkillPlan(private val game: Game, private val campaign: Campaign) {
      */
     private fun getSkillsToBuyCommon(skillPlanSettings: SkillPlanSettings, skillList: SkillList, skillsToBuy: List<String>, availableSkillPoints: Int): Map<String, Int> {
         val result: MutableMap<String, Int> = mutableMapOf()
+
+        result +=
+            getReadyToEvolveSkills(
+                skillPlanSettings = skillPlanSettings,
+                skillList = skillList,
+                skillsToBuy = skillsToBuy,
+                availableSkillPoints = availableSkillPoints,
+            )
 
         result +=
             getNegativeSkills(
