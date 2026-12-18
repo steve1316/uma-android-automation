@@ -57,6 +57,8 @@ import com.steve1316.uma_android_automation.utils.ScrollList
 import org.json.JSONArray
 import org.json.JSONObject
 import org.opencv.core.Point
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -75,13 +77,19 @@ private val SCENARIO_KEYWORDS: Map<String, String> =
 private val SCENARIO_DESCRIPTION = intArrayOf(-455, -316, 900, 180)
 
 /**
- * Crops of the "88/100" TP counter in the top bar on Scenario Select, from the screen's header, tried in order. ML Kit reads some crops upside
- * down, such as "89/100" as "00L/68", so a second, wider crop backs up the first. The wider one also fits the 1 of "100/100".
+ * A one-pixel row across the middle of the TP bar in the top bar on Scenario Select, from the screen's header. The bar is read instead of the
+ * "88/100" counter above it because ML Kit reads that counter upside down from many crops, such as "89/100" as "00L/68".
  */
-private val SCENARIO_TP_COUNTERS = listOf(intArrayOf(279, -219, 135, 47), intArrayOf(257, -219, 157, 47))
+private val SCENARIO_TP_BAR_ROW = intArrayOf(99, -164, 340, 1)
 
-/** The current TP in a "current/100" counter. An upside-down read never ends in "/100", so it never matches. */
-private val TP_COUNTER = Regex("""(\d{1,3})\s*/\s*100(?!\d)""")
+/** How many rows above and below the middle of the TP bar are also read at 1080x1920, so one off row cannot decide the TP. */
+private const val TP_BAR_ROW_SPREAD = 4
+
+/** Width of the TP bar at 1080x1920, its dark border included. */
+private const val TP_BAR_WIDTH = 294
+
+/** Width of the TP bar's dark border at 1080x1920: 2 px on each side. Each TP then fills 2.9 px of the 290 px inside. */
+private const val TP_BAR_BORDER = 4
 
 /** The outfit and name lines of the selected trainee on Trainee Select, from the screen's header. */
 private val TRAINEE_OUTFIT_LINE = intArrayOf(-53, 321, 420, 32)
@@ -212,16 +220,73 @@ internal fun emptyLegacySlots(plusXs: List<Double>, screenWidth: Int): List<Int>
 internal fun legacySlotOf(x: Double, screenWidth: Int): Int = if (x < screenWidth / 2) 1 else 2
 
 /**
- * Reads the current TP from the text of the Scenario Select TP counter.
+ * Tells whether a pixel is the fill of the TP bar. The fill is orange and glows yellow in turn, so any warm colour counts, its blended ends too.
  *
- * @param text The OCR text of one crop of the counter.
- * @returns The current TP, or null when the text is not a clean "current/100" counter.
+ * @param pixel The ARGB colour.
+ * @returns True for the fill.
  */
-internal fun tpFromCounter(text: String): Int? {
-    val digits = TP_COUNTER.find(text)?.groupValues?.get(1) ?: return null
-    // A clipped counter can lose the 1 of "100", so a value with a leading zero is a misread.
-    if (digits.length > 1 && digits.startsWith('0')) return null
-    return digits.toInt()
+private fun isTpBarFill(pixel: Int): Boolean {
+    val red = pixel shr 16 and 0xFF
+    return red >= 150 && red - (pixel and 0xFF) >= 80
+}
+
+/**
+ * Tells whether a pixel is the dark empty track of the TP bar, 0x514C59 on screen.
+ *
+ * @param pixel The ARGB colour.
+ * @returns True for the empty track.
+ */
+private fun isTpBarTrack(pixel: Int): Boolean = abs((pixel shr 16 and 0xFF) - 0x51) <= 20 && abs((pixel shr 8 and 0xFF) - 0x4C) <= 20 && abs((pixel and 0xFF) - 0x59) <= 20
+
+/**
+ * Reads the current TP from how much of one row of the TP bar is filled. The bar is the longest run of dark pixels in the row, since the fill and
+ * the empty track are both much darker than the white around them.
+ *
+ * @param row The ARGB pixels of one row across the bar, from left to right.
+ * @param barWidth The bar's width on this screen, its border included.
+ * @returns The current TP, or null when no bar of that width is in the row or it is dimmed under a dialog.
+ */
+internal fun tpFromBarRow(row: IntArray, barWidth: Int): Int? {
+    // Find the longest run of dark pixels. A pixel is dark when any of its channels is under 150.
+    var bestStart = 0
+    var bestEnd = 0
+    var start = -1
+    for (i in 0..row.size) {
+        val p = if (i < row.size) row[i] else -1
+        val bDark = minOf(p shr 16 and 0xFF, p shr 8 and 0xFF, p and 0xFF) < 150
+        if (bDark && start < 0) {
+            start = i
+        } else if (!bDark && start >= 0) {
+            if (i - start > bestEnd - bestStart) {
+                bestStart = start
+                bestEnd = i
+            }
+            start = -1
+        }
+    }
+    val length = bestEnd - bestStart
+    if (length < barWidth * 0.8 || length > barWidth * 1.1) return null
+
+    // A bar dimmed or blurred under a dialog is neither colour, so nearly all of it must be the fill or the empty track.
+    val bar = row.sliceArray(bestStart until bestEnd)
+    val fill = bar.count { isTpBarFill(it) }
+    if (fill + bar.count { isTpBarTrack(it) } < length * 0.95) return null
+    val inner = length - (TP_BAR_BORDER * barWidth / TP_BAR_WIDTH.toDouble())
+    return (100 * fill / inner).roundToInt().coerceAtMost(100)
+}
+
+/**
+ * Reads the current TP from several rows across the middle of the TP bar. The bar's top and bottom borders are solid track colour and read as an
+ * empty bar, so the rows must agree before their middle value is trusted. A bar over 100 TP is simply full, so it reads as 100.
+ *
+ * @param rows The ARGB pixels of each row, from left to right.
+ * @param barWidth The bar's width on this screen, its border included.
+ * @returns The current TP, or null when most rows hold no bar or they disagree by more than 2 TP.
+ */
+internal fun tpFromBar(rows: List<IntArray>, barWidth: Int): Int? {
+    val reads = rows.mapNotNull { tpFromBarRow(it, barWidth) }.sorted()
+    if (reads.size <= rows.size / 2 || reads.last() - reads.first() > 2) return null
+    return reads[reads.size / 2]
 }
 
 /**
@@ -520,7 +585,15 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
      */
     private fun checkTp(bitmap: Bitmap) {
         val header = anchorOf(LabelCareerStartScenarioSelectHeader, bitmap)
-        val tp = SCENARIO_TP_COUNTERS.withIndex().firstNotNullOfOrNull { (i, crop) -> tpFromCounter(ocr(bitmap, header, crop, "scenarioTpCounter$i")) }
+        val (x, y, w) = anchoredRegion(game.imageUtils, header, SCENARIO_TP_BAR_ROW)
+        val spread = game.imageUtils.relHeight(TP_BAR_ROW_SPREAD)
+        val tp =
+            if (x >= 0 && y - spread >= 0 && y + spread < bitmap.height && x + w <= bitmap.width) {
+                val rows = (y - spread..y + spread).map { rowY -> IntArray(w).also { bitmap.getPixels(it, 0, w, x, rowY, w, 1) } }
+                tpFromBar(rows, game.imageUtils.relWidth(TP_BAR_WIDTH))
+            } else {
+                null
+            }
         // The event icon only decides whether to stop when TP is under the full cost, so look again there in case it was still fading in.
         val bShortOfFullCost = tp != null && tp < CAREER_TP_COST
         val bHalved = IconCareerStartTpCostHalved.check(game.imageUtils, sourceBitmap = bitmap) || (bShortOfFullCost && IconCareerStartTpCostHalved.check(game.imageUtils, tries = 3))
