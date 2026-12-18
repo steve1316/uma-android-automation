@@ -101,7 +101,8 @@ function buildCareerSetupSection(settings: Settings): string {
 👥 Friend Card: ${card ? `${card.title} ${card.name}` : "Smart"}
 🔄 Friend Max Refreshes: ${c.friendMaxRefreshes}
 🧬 Evolve Skills On Completion: ${tick(c.evolveSkillsOnCompletion)}
-⏭️ Start the Next Career When Done: ${tick(c.startNextCareerWhenDone)}`
+⏭️ Start the Next Career When Done: ${tick(c.startNextCareerWhenDone)}
+🔍 Restore List Filters: ${tick(c.restoreListFilters)}`
 }
 
 /** The banner text that marks a Dailies run, also read by the event log parser. */

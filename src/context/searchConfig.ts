@@ -1323,6 +1323,13 @@ const searchConfig: SearchOption[] = [
         description: "How many times to refresh the friend list looking for the card before falling back.",
         page: "CareerSetupSettings",
     },
+    {
+        id: "career-setup-restore-list-filters",
+        title: "Restore List Filters",
+        description:
+            "The bot filters the game's Legacy and Borrow Card lists to pick faster and leaves those filters on. Turn this on to put your own filters back afterwards, which adds about 15 seconds to each setup.",
+        page: "CareerSetupSettings",
+    },
 
     // ============================================================
     // Discord Settings

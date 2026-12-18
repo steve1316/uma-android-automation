@@ -87,4 +87,70 @@ class CareerSetupTest {
             assertFalse(wantsEventBoost(tp = 66, spend = null, bTicked = true))
         }
     }
+
+    /** Unit tests for reading TP from the fill of the TP bar, with pixel colours taken from device screenshots at 1080x1920. */
+    @Nested
+    @DisplayName("Reading TP from the Scenario Select TP bar")
+    inner class TpBar {
+        private val white = 0xFFFFFFFF.toInt()
+        private val orange = 0xFFFD911A.toInt()
+        private val track = 0xFF514C59.toInt()
+
+        /** The bar is 294 px wide at 1080x1920, its 2 px border on each side included. */
+        private val barWidth = 294
+
+        /**
+         * Builds one row of pixels across a bar holding `filled` fill pixels, with white on both sides as on screen.
+         *
+         * @param filled How many pixels of the inner track are filled.
+         * @param fill The fill colour.
+         * @param edge An optional pixel placed between the fill and the empty track, like the anti-aliased end of the fill.
+         * @returns The row, left to right.
+         */
+        private fun row(filled: Int, fill: Int = orange, edge: Int? = null): IntArray {
+            val empty = barWidth - 4 - filled - (if (edge != null) 1 else 0)
+            val bar = List(2) { track } + List(filled) { fill } + listOfNotNull(edge) + List(empty) { track } + List(2) { track }
+            return (List(16) { white } + bar + List(30) { white }).toIntArray()
+        }
+
+        @Test
+        @DisplayName("Reads the TP from how much of a row is filled, as measured on device")
+        fun reads() {
+            // Fill widths from screenshots whose counter read 14, 30, 76, 89, 95 and 100.
+            assertEquals(14, tpFromBarRow(row(41), barWidth))
+            assertEquals(30, tpFromBarRow(row(87), barWidth))
+            assertEquals(76, tpFromBarRow(row(220), barWidth))
+            assertEquals(89, tpFromBarRow(row(258), barWidth))
+            assertEquals(95, tpFromBarRow(row(276), barWidth))
+            assertEquals(100, tpFromBarRow(row(290), barWidth))
+        }
+
+        @Test
+        @DisplayName("Reads an empty bar as 0, and counts the glowing fill and its blended ends")
+        fun edges() {
+            assertEquals(0, tpFromBarRow(row(0), barWidth))
+            assertEquals(30, tpFromBarRow(row(86, edge = 0xFFA8722E.toInt()), barWidth))
+            // A full bar glowing yellow, with the dim end pixel seen on device.
+            assertEquals(100, tpFromBarRow(row(289, fill = 0xFFFFC754.toInt(), edge = 0xFFC4C355.toInt()), barWidth))
+        }
+
+        @Test
+        @DisplayName("Gives no TP for a row dimmed under a dialog, missing, or the wrong width")
+        fun rejects() {
+            // The bar behind the blurred "Close application?" dialog is grey, which must not read as an empty bar.
+            assertEquals(null, tpFromBarRow(row(0).map { if (it == white) 0xFFE2E0E5.toInt() else 0xFF8C8890.toInt() }.toIntArray(), barWidth))
+            assertEquals(null, tpFromBarRow(IntArray(340) { white }, barWidth))
+            assertEquals(null, tpFromBarRow((List(100) { white } + List(45) { track } + List(195) { white }).toIntArray(), barWidth))
+        }
+
+        @Test
+        @DisplayName("Takes the middle read of rows that agree, and gives none when they do not")
+        fun rows() {
+            assertEquals(89, tpFromBar(List(7) { row(258) } + List(2) { row(255) }, barWidth))
+            // The bar's top border is solid track colour and reads as empty, so a band that reaches it must not give 0.
+            val border = (List(16) { white } + List(barWidth) { track } + List(30) { white }).toIntArray()
+            assertEquals(null, tpFromBar(List(2) { border } + List(7) { row(290) }, barWidth))
+            assertEquals(null, tpFromBar(List(5) { IntArray(340) { white } } + List(4) { row(290) }, barWidth))
+        }
+    }
 }

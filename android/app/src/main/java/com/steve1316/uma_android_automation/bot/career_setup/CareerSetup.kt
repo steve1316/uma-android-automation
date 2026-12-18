@@ -7,7 +7,6 @@ import com.steve1316.uma_android_automation.MainActivity
 import com.steve1316.uma_android_automation.bot.CampaignBreakpointException
 import com.steve1316.uma_android_automation.bot.DialogHandlerResult
 import com.steve1316.uma_android_automation.bot.Game
-import com.steve1316.uma_android_automation.bot.dailies.parseCounter
 import com.steve1316.uma_android_automation.bot.solver.MandatoryRaces
 import com.steve1316.uma_android_automation.components.ButtonAutoSelect
 import com.steve1316.uma_android_automation.components.ButtonBack
@@ -16,6 +15,7 @@ import com.steve1316.uma_android_automation.components.ButtonCancel
 import com.steve1316.uma_android_automation.components.ButtonCareerStartArrowRight
 import com.steve1316.uma_android_automation.components.ButtonCareerStartDeckArrowLeft
 import com.steve1316.uma_android_automation.components.ButtonCareerStartDeckArrowRight
+import com.steve1316.uma_android_automation.components.ButtonCareerStartFriendRefresh
 import com.steve1316.uma_android_automation.components.ButtonCareerStartHomeCareer
 import com.steve1316.uma_android_automation.components.ButtonCareerStartIndependentStart
 import com.steve1316.uma_android_automation.components.ButtonCareerStartLegacyReset
@@ -57,6 +57,8 @@ import com.steve1316.uma_android_automation.utils.ScrollList
 import org.json.JSONArray
 import org.json.JSONObject
 import org.opencv.core.Point
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -74,11 +76,20 @@ private val SCENARIO_KEYWORDS: Map<String, String> =
 /** The scenario description box on Scenario Select, from the Next button. */
 private val SCENARIO_DESCRIPTION = intArrayOf(-455, -316, 900, 180)
 
-/** The "88/100" TP counter in the top bar on Scenario Select, from the screen's header. */
-private val SCENARIO_TP_COUNTER = intArrayOf(279, -219, 135, 47)
+/**
+ * A one-pixel row across the middle of the TP bar in the top bar on Scenario Select, from the screen's header. The bar is read instead of the
+ * "88/100" counter above it because ML Kit reads that counter upside down from many crops, such as "89/100" as "00L/68".
+ */
+private val SCENARIO_TP_BAR_ROW = intArrayOf(99, -164, 340, 1)
 
-/** The current TP left of the slash in that counter. The counter is right-aligned, so the box ends at the slash with room for 3 digits. */
-private val SCENARIO_TP_VALUE = intArrayOf(259, -219, 73, 47)
+/** How many rows above and below the middle of the TP bar are also read at 1080x1920, so one off row cannot decide the TP. */
+private const val TP_BAR_ROW_SPREAD = 4
+
+/** Width of the TP bar at 1080x1920, its dark border included. */
+private const val TP_BAR_WIDTH = 294
+
+/** Width of the TP bar's dark border at 1080x1920: 2 px on each side. Each TP then fills 2.9 px of the 290 px inside. */
+private const val TP_BAR_BORDER = 4
 
 /** The outfit and name lines of the selected trainee on Trainee Select, from the screen's header. */
 private val TRAINEE_OUTFIT_LINE = intArrayOf(-53, 321, 420, 32)
@@ -92,6 +103,10 @@ private const val TRAINEE_LABEL_MIN_DY = 60
 
 /** How much shorter than the readable window a page scroll is, so a swipe that flings a little further skips no row. */
 private const val TRAINEE_PAGE_SLACK = 30
+
+/** The right slot's Change button on Legacy Select, from the Auto-Select button. */
+private const val LEGACY_CHANGE_DX = 16
+private const val LEGACY_CHANGE_DY = -123
 
 /** The "Deck N" title on Support Formation, from the screen's header. */
 private val DECK_TITLE = intArrayOf(-74, 71, 300, 60)
@@ -139,6 +154,9 @@ private const val TRAINEE_GRID_READ_BOTTOM_DY = -161
 
 /** Scroll pages allowed on the trainee grid. */
 private const val MAX_TRAINEE_PAGES = 30
+
+/** How long a screen gets to finish sliding in once its landmark shows. */
+private const val SCREEN_SETTLE_S = 0.4
 
 /** The TP a new career costs. The TP Cost Halved event halves it. */
 private const val CAREER_TP_COST = 30
@@ -202,6 +220,76 @@ internal fun emptyLegacySlots(plusXs: List<Double>, screenWidth: Int): List<Int>
 internal fun legacySlotOf(x: Double, screenWidth: Int): Int = if (x < screenWidth / 2) 1 else 2
 
 /**
+ * Tells whether a pixel is the fill of the TP bar. The fill is orange and glows yellow in turn, so any warm colour counts, its blended ends too.
+ *
+ * @param pixel The ARGB colour.
+ * @returns True for the fill.
+ */
+private fun isTpBarFill(pixel: Int): Boolean {
+    val red = pixel shr 16 and 0xFF
+    return red >= 150 && red - (pixel and 0xFF) >= 80
+}
+
+/**
+ * Tells whether a pixel is the dark empty track of the TP bar, 0x514C59 on screen.
+ *
+ * @param pixel The ARGB colour.
+ * @returns True for the empty track.
+ */
+private fun isTpBarTrack(pixel: Int): Boolean = abs((pixel shr 16 and 0xFF) - 0x51) <= 20 && abs((pixel shr 8 and 0xFF) - 0x4C) <= 20 && abs((pixel and 0xFF) - 0x59) <= 20
+
+/**
+ * Reads the current TP from how much of one row of the TP bar is filled. The bar is the longest run of dark pixels in the row, since the fill and
+ * the empty track are both much darker than the white around them.
+ *
+ * @param row The ARGB pixels of one row across the bar, from left to right.
+ * @param barWidth The bar's width on this screen, its border included.
+ * @returns The current TP, or null when no bar of that width is in the row or it is dimmed under a dialog.
+ */
+internal fun tpFromBarRow(row: IntArray, barWidth: Int): Int? {
+    // Find the longest run of dark pixels. A pixel is dark when any of its channels is under 150.
+    var bestStart = 0
+    var bestEnd = 0
+    var start = -1
+    for (i in 0..row.size) {
+        val p = if (i < row.size) row[i] else -1
+        val bDark = minOf(p shr 16 and 0xFF, p shr 8 and 0xFF, p and 0xFF) < 150
+        if (bDark && start < 0) {
+            start = i
+        } else if (!bDark && start >= 0) {
+            if (i - start > bestEnd - bestStart) {
+                bestStart = start
+                bestEnd = i
+            }
+            start = -1
+        }
+    }
+    val length = bestEnd - bestStart
+    if (length < barWidth * 0.8 || length > barWidth * 1.1) return null
+
+    // A bar dimmed or blurred under a dialog is neither colour, so nearly all of it must be the fill or the empty track.
+    val bar = row.sliceArray(bestStart until bestEnd)
+    val fill = bar.count { isTpBarFill(it) }
+    if (fill + bar.count { isTpBarTrack(it) } < length * 0.95) return null
+    val inner = length - (TP_BAR_BORDER * barWidth / TP_BAR_WIDTH.toDouble())
+    return (100 * fill / inner).roundToInt().coerceAtMost(100)
+}
+
+/**
+ * Reads the current TP from several rows across the middle of the TP bar. The bar's top and bottom borders are solid track colour and read as an
+ * empty bar, so the rows must agree before their middle value is trusted. A bar over 100 TP is simply full, so it reads as 100.
+ *
+ * @param rows The ARGB pixels of each row, from left to right.
+ * @param barWidth The bar's width on this screen, its border included.
+ * @returns The current TP, or null when most rows hold no bar or they disagree by more than 2 TP.
+ */
+internal fun tpFromBar(rows: List<IntArray>, barWidth: Int): Int? {
+    val reads = rows.mapNotNull { tpFromBarRow(it, barWidth) }.sorted()
+    if (reads.size <= rows.size / 2 || reads.last() - reads.first() > 2) return null
+    return reads[reads.size / 2]
+}
+
+/**
  * Decides whether to tick Event Boost on Final Confirmation, which doubles the TP a career costs.
  *
  * @param tp The current TP, or null when unreadable.
@@ -236,6 +324,8 @@ data class CareerSetupSettings(
     val friendCard: String,
     /** How many times to refresh the Borrow Card list before falling back. */
     val friendMaxRefreshes: Int,
+    /** True to put the game's own list filters back the way they were once the bot is done with a list. */
+    val restoreListFilters: Boolean,
     /** The Smart Race Solver's character preset while the solver is on, else null. */
     val solverCharacter: String?,
     /** Character names with a goal race that is always a Long race, which Smart Auto-Select ranks Stamina first for. */
@@ -268,6 +358,7 @@ data class CareerSetupSettings(
                 deckNumber = SettingsHelper.getIntSetting("careerSetup", "deckNumber", 0),
                 friendCard = SettingsHelper.getStringSetting("careerSetup", "friendCard"),
                 friendMaxRefreshes = SettingsHelper.getIntSetting("careerSetup", "friendMaxRefreshes", 3),
+                restoreListFilters = SettingsHelper.getBooleanSetting("careerSetup", "restoreListFilters", false),
                 solverCharacter =
                     SettingsHelper.getStringSetting("racing", "smartRaceSolverCharacterPreset").takeIf {
                         it.isNotEmpty() &&
@@ -374,6 +465,9 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
     /** How many cards of each type the deck holds, read before the friend slot is opened. */
     private var deckCounts: Map<String, Int> = emptyMap()
 
+    /** The friend slot on Support Formation, which opens the Borrow Card list whether it is filled or not. Null until it was tapped once. */
+    private var borrowAt: Point? = null
+
     /** The outfit chosen in settings, or null when the preselected trainee is kept. */
     private val wantedOutfit: TraineeCard? = settings.trainee.takeIf { !settings.usePreselectedTrainee }?.let { settings.traineeCards[it] }
 
@@ -474,7 +568,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             if (text.contains(keyword)) {
                 MessageLog.i(TAG, "[CAREER SETUP] Selected the ${settings.scenario} scenario.")
                 ButtonNext.click(game.imageUtils, tries = 5)
-                game.wait(2.0)
+                waitForScreen(LabelCareerStartTraineeSelectHeader)
                 return
             }
             ButtonCareerStartArrowRight.click(game.imageUtils, tries = 3)
@@ -491,8 +585,15 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
      */
     private fun checkTp(bitmap: Bitmap) {
         val header = anchorOf(LabelCareerStartScenarioSelectHeader, bitmap)
-        // ML Kit misreads some whole counters, such as "10/100" as "00L/O", but reads the lone value. The whole counter is the fallback.
-        val tp = ocrInt(bitmap, header, SCENARIO_TP_VALUE, "scenarioTp") ?: parseCounter(ocr(bitmap, header, SCENARIO_TP_COUNTER, "scenarioTpCounter"))?.first
+        val (x, y, w) = anchoredRegion(game.imageUtils, header, SCENARIO_TP_BAR_ROW)
+        val spread = game.imageUtils.relHeight(TP_BAR_ROW_SPREAD)
+        val tp =
+            if (x >= 0 && y - spread >= 0 && y + spread < bitmap.height && x + w <= bitmap.width) {
+                val rows = (y - spread..y + spread).map { rowY -> IntArray(w).also { bitmap.getPixels(it, 0, w, x, rowY, w, 1) } }
+                tpFromBar(rows, game.imageUtils.relWidth(TP_BAR_WIDTH))
+            } else {
+                null
+            }
         // The event icon only decides whether to stop when TP is under the full cost, so look again there in case it was still fading in.
         val bShortOfFullCost = tp != null && tp < CAREER_TP_COST
         val bHalved = IconCareerStartTpCostHalved.check(game.imageUtils, sourceBitmap = bitmap) || (bShortOfFullCost && IconCareerStartTpCostHalved.check(game.imageUtils, tries = 3))
@@ -520,7 +621,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             )
         }
         ButtonNext.click(game.imageUtils, tries = 5)
-        game.wait(2.0)
+        waitForScreen(LabelCareerStartLegacySelectHeader)
     }
 
     /**
@@ -548,12 +649,13 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
                 ButtonCareerStartLegacyReset.click(game.imageUtils, sourceBitmap = bitmap)
                 game.wait(1.5)
                 val wanted = if (settings.legacyMode == "custom") settings.sparkWishList else smartWishList
-                val bSkipGuests = pickParent(1, skipGuests = false, wanted)
-                pickParent(2, skipGuests = bSkipGuests, wanted)
+                val picker = LegacyPicker(game, settings, wanted)
+                for (slot in 1..2) pickParent(slot, picker)
+                restoreLegacyFilters(picker)
             }
         }
         ButtonNext.click(game.imageUtils, tries = 5)
-        game.wait(2.0)
+        waitForScreen(LabelCareerStartSupportFormationHeader)
     }
 
     /**
@@ -570,6 +672,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
         val borrow = ButtonBorrowSupportCard.findImageWithBitmap(game.imageUtils, bitmap)
         if (borrow != null) {
             deckCounts = readDeckCounts(bitmap, borrow)
+            borrowAt = borrow
             ButtonBorrowSupportCard.click(game.imageUtils, sourceBitmap = bitmap)
             game.wait(1.5)
             return
@@ -601,8 +704,9 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             DialogFinalConfirmation.name -> handleFinalConfirmation()
 
             DialogBorrowCard.name -> {
-                if (!FriendPicker(game, settings).pick(deckCounts)) throw CampaignBreakpointException("Could not borrow a friend support card.")
-                game.wait(1.5)
+                val picker = FriendPicker(game, settings)
+                if (!picker.pick(deckCounts)) throw CampaignBreakpointException("Could not borrow a friend support card.")
+                restoreFriendFilter(picker)
             }
 
             DialogConfirmAutoSelect.name -> confirmAutoSelect()
@@ -716,8 +820,9 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
         if (emptySlots.isNotEmpty()) {
             MessageLog.i(TAG, "[CAREER SETUP] Legacy slot ${emptySlots.joinToString(" and ")} is empty, so it gets a Smart pick and the last parents otherwise stay.")
             // The kept parent may already be the guest borrow, so a single empty slot skips the Guests tab.
-            var bSkipGuests = emptySlots.size == 1
-            for (slot in emptySlots) bSkipGuests = pickParent(slot, bSkipGuests, smartWishList)
+            val picker = LegacyPicker(game, settings, smartWishList)
+            for (slot in emptySlots) pickParent(slot, picker, skipGuests = emptySlots.size == 1)
+            restoreLegacyFilters(picker)
         } else if (ButtonNext.checkDisabled(game.imageUtils, bitmap) == true) {
             MessageLog.i(TAG, "[CAREER SETUP] Next is disabled but no legacy slot looks empty. Using the game's Auto-Select.")
             ButtonAutoSelect.click(game.imageUtils, sourceBitmap = bitmap)
@@ -730,27 +835,74 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
     }
 
     /**
+     * Waits for the next screen by something only it shows, then lets it settle. A screen that never shows up is left to the next tick.
+     *
+     * @param landmark The component that shows the screen is there.
+     * @param timeoutSec How long to wait before giving up.
+     * @returns True if the screen showed up.
+     */
+    private fun waitForScreen(landmark: ComponentInterface, timeoutSec: Double = 5.0): Boolean {
+        val bShown = game.waitForAny(landmark, timeoutSec = timeoutSec, bHandleDialogs = false) != null
+        game.wait(SCREEN_SETTLE_S)
+        return bShown
+    }
+
+    /**
      * Opens a Legacy slot and picks its parent.
      *
      * @param slot 1 for the left slot, 2 for the right one.
-     * @param skipGuests True to skip the Guests tab, since the other slot holds a guest or found none free.
-     * @param wishList The sparks to score the parents against, most wanted first.
-     * @returns True if the next slot should skip the Guests tab: a guest was taken, or none was free to borrow.
+     * @param picker The picker that serves both slots of this setup.
+     * @param skipGuests True to skip the Guests tab, since the parent kept in the other slot may be the guest borrow.
      * @throws CampaignBreakpointException When no parent could be picked.
      */
-    private fun pickParent(slot: Int, skipGuests: Boolean, wishList: List<String>): Boolean {
+    private fun pickParent(slot: Int, picker: LegacyPicker, skipGuests: Boolean = false) {
         MessageLog.i(TAG, "[CAREER SETUP] Picking legacy parent $slot.")
         // An empty slot shows a large plus button. Tapping the "Select a Legacy" text beside it does nothing.
         val plus =
             ButtonSelectLegacy.findAll(game.imageUtils).firstOrNull { legacySlotOf(it.x, game.imageUtils.displayWidth) == slot }
                 ?: throw CampaignBreakpointException("Legacy $slot has no plus button to open its picker.")
         game.tap(plus.x, plus.y)
-        game.wait(1.5)
-        game.waitForAny(ButtonConfirm, timeoutSec = 10.0, bHandleDialogs = false) ?: throw CampaignBreakpointException("The Legacy $slot picker did not open.")
-        val picker = LegacyPicker(game, settings, wishList)
-        val bGuest = picker.pick(skipGuests) ?: throw CampaignBreakpointException("Could not pick legacy parent $slot.")
-        game.waitForAny(ButtonAutoSelect, timeoutSec = 10.0, bHandleDialogs = false) ?: throw CampaignBreakpointException("Legacy Select did not return after picking parent $slot.")
-        return bGuest || picker.noFreeGuest
+        if (!waitForScreen(ButtonConfirm, timeoutSec = 10.0)) throw CampaignBreakpointException("The Legacy $slot picker did not open.")
+        if (!picker.pick(skipGuests)) throw CampaignBreakpointException("Could not pick legacy parent $slot.")
+        if (!waitForScreen(ButtonAutoSelect, timeoutSec = 10.0)) throw CampaignBreakpointException("Legacy Select did not return after picking parent $slot.")
+    }
+
+    /**
+     * Puts the Legacy picker's own filters back when the user asked for that. A filled slot opens the picker again, and leaving it with Back keeps the parent.
+     *
+     * @param picker The picker that chose this setup's parents.
+     */
+    private fun restoreLegacyFilters(picker: LegacyPicker) {
+        if (!settings.restoreListFilters || !picker.bFiltersChanged) return
+        MessageLog.i(TAG, "[CAREER SETUP] Restoring your Legacy filters.")
+        val autoSelect = ButtonAutoSelect.findImageWithBitmap(game.imageUtils, game.imageUtils.getSourceBitmap())
+        autoSelect?.let { tapAnchored(game, it, LEGACY_CHANGE_DX, LEGACY_CHANGE_DY) }
+        if (autoSelect == null || !waitForScreen(ButtonConfirm)) {
+            MessageLog.w(TAG, "[CAREER SETUP] The Legacy picker did not open again, so its filters stay as the bot set them.")
+            return
+        }
+        picker.restoreFilters()
+        ButtonBack.click(game.imageUtils, tries = 5)
+        waitForScreen(ButtonAutoSelect)
+    }
+
+    /**
+     * Puts the Borrow Card list's own filter back when the user asked for that. The filled friend slot opens the list again, and Close keeps the card.
+     *
+     * @param picker The picker that borrowed the card.
+     */
+    private fun restoreFriendFilter(picker: FriendPicker) {
+        if (!settings.restoreListFilters || !picker.bFilterChanged) return
+        MessageLog.i(TAG, "[CAREER SETUP] Restoring your Borrow Card filter.")
+        val slot = borrowAt
+        slot?.let { game.tap(it.x, it.y) }
+        if (slot == null || !waitForScreen(ButtonCareerStartFriendRefresh)) {
+            MessageLog.w(TAG, "[CAREER SETUP] The Borrow Card list did not open again, so its filter stays as the bot set it.")
+            return
+        }
+        picker.restoreFilter()
+        DialogBorrowCard.close(game.imageUtils, tries = 5)
+        game.wait(1.0)
     }
 
     /**
@@ -993,7 +1145,12 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
      * @param anchor The template's center on screen.
      * @param offsets The region as dx, dy, width and height from the anchor.
      * @param debugName Name for debug images.
-     * @returns The first number read, or null when there is none.
+     * @returns The first number read, or null when there is none. A number with a leading zero, such as "00", is a misread and also gives null.
      */
-    private fun ocrInt(bitmap: Bitmap, anchor: Point, offsets: IntArray, debugName: String): Int? = FIRST_NUMBER.find(ocr(bitmap, anchor, offsets, debugName))?.value?.toIntOrNull()
+    private fun ocrInt(bitmap: Bitmap, anchor: Point, offsets: IntArray, debugName: String): Int? {
+        val digits = FIRST_NUMBER.find(ocr(bitmap, anchor, offsets, debugName))?.value ?: return null
+        // No count on these screens is shown with a leading zero. ML Kit can read a crop upside down, which turns "100" into "00L".
+        if (digits.length > 1 && digits.startsWith('0')) return null
+        return digits.toIntOrNull()
+    }
 }
