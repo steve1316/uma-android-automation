@@ -646,9 +646,11 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             if (settings.legacyMode == "keep") {
                 if (!keepLastParents(bitmap)) return
             } else {
-                // Clear both slots first so neither picker shows the other slot's parent as taken.
-                ButtonCareerStartLegacyReset.click(game.imageUtils, sourceBitmap = bitmap)
-                game.wait(1.5)
+                // Clear both slots first so neither picker shows the other slot's parent as taken. Reset is greyed out while both slots are empty.
+                if (ButtonCareerStartLegacyReset.checkDisabled(game.imageUtils, bitmap) == false) {
+                    ButtonCareerStartLegacyReset.click(game.imageUtils, sourceBitmap = bitmap)
+                    game.wait(1.5)
+                }
                 val wanted = if (settings.legacyMode == "custom") settings.sparkWishList else smartWishList
                 val picker = LegacyPicker(game, settings, wanted)
                 for (slot in 1..2) pickParent(slot, picker)
