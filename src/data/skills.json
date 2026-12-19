@@ -2151,7 +2151,7 @@
         "condition": "running_style==3&order_rate>=40&is_finalcorner_random==1",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": 202541,
         "downgrade": null
     },
@@ -3075,7 +3075,7 @@
         "condition": "distance_rate>=66&distance_rate<=68&order_rate>=60&order_rate<=90&temptation_count==0",
         "precondition": "",
         "inherited": true,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": null,
         "downgrade": null
     },
@@ -12567,7 +12567,7 @@
         "condition": "running_style==3&order_rate>=40&is_finalcorner_random==1",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": null,
         "downgrade": 202542
     },

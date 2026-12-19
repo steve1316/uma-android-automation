@@ -1,11 +1,11 @@
 {
-    "version": "2026-12-16T20:06:38Z",
-    "label": "Daiichi Ruby 2026-12-14",
+    "version": "2026-12-19T01:56:00Z",
+    "label": "2026-12-19",
     "minAppVersion": "5.8.8",
     "files": {
         "characters.json": "5e0fc7d7275bd535204e30d196bd27c5",
         "supports.json": "f13611bb486009c6cab7efe68df9328f",
-        "skills.json": "8aea55ed5f314ba6bdb1a836238988a4",
+        "skills.json": "d76af2b67fcae3609d2d94299aa56ce7",
         "epithets.json": "115dfa2a4b68510575697beeffe5d039",
         "characterPresets.json": "12dcd2a33ad7d2d660ea48353eca7e3b",
         "character_objectives.json": "9aaa2c07d8e10825e5ef27c3e220bd6a",
