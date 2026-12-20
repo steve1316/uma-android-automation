@@ -49,6 +49,7 @@ import com.steve1316.uma_android_automation.components.LabelCareerStartPotential
 import com.steve1316.uma_android_automation.components.LabelCareerStartScenarioSelectHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartSupportFormationHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartTraineeSelectHeader
+import com.steve1316.uma_android_automation.components.LabelGrandmastersWisdomAcquired
 import com.steve1316.uma_android_automation.types.TrackDistance
 import com.steve1316.uma_android_automation.utils.Anchor
 import com.steve1316.uma_android_automation.utils.CustomImageUtils
@@ -528,6 +529,10 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
                 game.wait(2.0)
             } else if (ButtonHomeFullStats.check(game.imageUtils, sourceBitmap = bitmap)) {
                 MessageLog.i(TAG, "[CAREER SETUP] Already inside a career. Handing over to the career loop.")
+                return false
+            } else if (LabelGrandmastersWisdomAcquired.check(game.imageUtils, sourceBitmap = bitmap)) {
+                // A resumed Grandmasters career can open on this popup. Its artwork title defeats the dialog OCR, and the career loop closes it.
+                MessageLog.i(TAG, "[CAREER SETUP] Already inside a career behind the Wisdom Acquired popup. Handing over to the career loop.")
                 return false
             } else if (LabelCareerStartSupportFormationHeader.check(game.imageUtils, sourceBitmap = bitmap)) {
                 handleSupportFormation(bitmap)
