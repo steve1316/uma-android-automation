@@ -3569,6 +3569,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
      * @param scale Scaling factor to apply to the region. Defaults to 1.0.
      * @param ocrEngine The OCR engine to use ("tesseract", "mlkit", "tesseract_digits").
      * @param debugName Optional name for debug image logging.
+     * @param joinAllBlocks True to keep every ML Kit text block, in reading order, instead of only the last one.
      * @return The detected text, or an empty string if OCR fails.
      */
     fun performOCROnRegion(
@@ -3582,6 +3583,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
         scale: Double = 1.0,
         ocrEngine: String = "tesseract",
         debugName: String = "",
+        joinAllBlocks: Boolean = false,
     ): String {
         // Clamp the crop region to the bitmap bounds. relX/relY can produce negative coordinates
         // which would otherwise crash Bitmap.createBitmap with "y must be >= 0".
@@ -3608,6 +3610,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
             sourceBitmap = sourceBitmap,
             detectDigitsOnly = ocrEngine == "tesseract_digits",
             debugName = debugName,
+            joinAllBlocks = joinAllBlocks,
         ).trim().replace(WHITESPACE_REGEX, " ")
     }
 
