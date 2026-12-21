@@ -1,42 +1,36 @@
 <AppUpdater>
   <update>
-    <latestVersion>5.9.3</latestVersion>
+    <latestVersion>5.9.4</latestVersion>
     <url>https://github.com/steve1316/uma-android-automation/releases</url>
     <releaseNotes>
-v5.9.3 - Changelog
+v5.9.4 - Changelog
 
 New
 ---
-- Make Team Trials pick the opponent with the "With Every Win!" bonus when one is offered, and otherwise the weakest opponent as before.
+- Buy gold skills marked "Ready to evolve!" before any other skill, so they can evolve at the end of the career. Each skill plan has a "Buy Skills That Are Ready to Evolve" switch, on by default.
+- Evolve skills when the bot completes a career by itself. Turn off "Evolve Skills On Completion" in Career Setup to skip it. Runs that stop at the end of the career still leave this to you.
+- Buy everything in the Shop's Daily Sales with Monies at the end of every Dailies run.
+- Add a "Restore List Filters" option in Career Setup, off by default, to put your own Legacy and Borrow Card list filters back afterwards.
 
 Adjustments
 ---
-- Update game data up to `Ines Fujin (Valentine) 2026-11-09`.
-- Make the bot faster. The Main screen stats, the Details header and skills, training facilities and skill lists are each read in one pass, and buttons are first checked where they were last seen.
-- Make Career Setup faster. The trainee list is searched by name order, and the legacy and friend lists scroll quickly and stop at the end.
-- Curb memory use during long back-to-back career runs.
-- Stop the bot cleanly when the "Date Changed" dialog shows, since the game then returns to the title screen.
-- Stop the bot when the game freezes, either on the same turn 30 times in a row or on an unknown screen that stays unchanged for 60 seconds.
-- Stop the bot when the game shows "Application Updated", since it must be updated through Google Play first.
-- Report a stop the bot made itself, like a session error or running out of alarm clocks, as stopped by the bot with its reason, instead of "You stopped the bot".
-- Keep the message log fast on long runs. New lines arrive in batches and the viewer keeps the newest 2,000, while the saved log file keeps everything.
-- Shorten the waits in Dailies Missions and Presents.
-- Hide the last run's result on the Home card while the other run mode is selected.
+- Update game data up to `Symboli Kris S 2026-12-20`.
+- Make Career Setup about 30% faster by using the game's own filters on the Legacy and Borrow Card lists.
+- Stop the bot when the game shows "Data Update", since the game then returns to the title screen. Start the bot again once the download finishes.
+- Make repeated taps slower.
+- Say in the log what stopped a run, such as the overlay button, the notification or the bot being shut down.
 
 Fixes
 ---
-- Fix the bot sometimes starting a training by accident while switching to its tab.
-- Fix URA Finale training gains misreading the "+" and "1", which read a +14 as 4.
-- Fix a failed stat read overwriting the stat with -1 until the next good read.
-- Fix a cut-off final fan count being saved when the last digit was misread.
-- Fix taps no longer working after the accessibility service restarted mid-run.
-- Fix buttons not being found on devices whose screenshots have row padding.
-- Fix training failure chances being misread, such as a 0% read as 13%, 43% or 70%, which made the bot skip a good training or rest for no reason.
-- Fix turns with a tapped skill hint being logged as "Could not head back" instead of as trainings.
-- Fix the Pre-Debut countdown reading an 8 as "38".
-- Fix the run stopping at the end of a career when the trainer to follow is at maximum followers.
-- Fix Dailies getting stuck on an item request that is still running in the Club.
-- Fix the Global skill "Pressure" being swapped for a JP-only skill with the same name. If your skill plan picked "Pressure" after the July data update, remove it and add it again.
+- Fix the wrong extra race being picked when a race with one star sits between races with two.
+- Fix a lone extra race being skipped when its fan count could not be read.
+- Fix TP being misread on Scenario Select, such as 89 read as 68, which could stop Career Setup for no reason or let it carry on without enough TP.
+- Fix Career Setup borrowing the selected trainee's own support card, which the game does not allow.
+- Fix Career Setup never recognizing the "Progenitors and Guides" friend card.
+- Fix the Dailies Club part not finding many of the Winner's Sashes.
+- Fix Trackblazer picking a training whose failure chance could not be read, on Good-Luck Charm turns and after a Reset Whistle.
+- Fix the bot not knowing the game was in front while the Play Games sign-in banner was showing.
+- Fix a facility's failure chance being read from the previous facility when Training Analysis Validation is on.
 
 </releaseNotes>
   </update>
