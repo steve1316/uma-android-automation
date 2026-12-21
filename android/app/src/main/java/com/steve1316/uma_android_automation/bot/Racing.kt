@@ -31,7 +31,6 @@ import com.steve1316.uma_android_automation.components.IconRaceAgendaEmpty
 import com.steve1316.uma_android_automation.components.IconRaceDayRibbon
 import com.steve1316.uma_android_automation.components.IconRaceListMaidenPill
 import com.steve1316.uma_android_automation.components.IconRaceListPredictionDoubleStar
-import com.steve1316.uma_android_automation.components.IconRaceListSelectionBracketBottomRight
 import com.steve1316.uma_android_automation.components.IconScrollListBottomRight
 import com.steve1316.uma_android_automation.components.IconScrollListTopLeft
 import com.steve1316.uma_android_automation.components.LabelCongratulations
@@ -51,7 +50,6 @@ import com.steve1316.uma_android_automation.types.RunningStyle
 import com.steve1316.uma_android_automation.types.TrackDistance
 import com.steve1316.uma_android_automation.types.TrackSurface
 import com.steve1316.uma_android_automation.utils.Anchor
-import com.steve1316.uma_android_automation.utils.CustomImageUtils.RaceDetails
 import com.steve1316.uma_android_automation.utils.LogStreamServer
 import com.steve1316.uma_android_automation.utils.ScreenLayout
 import com.steve1316.uma_android_automation.utils.ScrollList
@@ -408,6 +406,22 @@ class Racing(private val game: Game, private val campaign: Campaign) {
      */
     data class ScoredRace(val raceData: RaceData, val score: Double, val fansScore: Double, val gradeScore: Double, val aptitudeBonus: Double)
 
+    /**
+     * One double-star row on the race list, with every read taken from that same row.
+     */
+    data class ExtraRaceRow(
+        /** The row's double-star icon, which is also the point to tap to select the row. */
+        val star: Point,
+        /** The race name read from the row by OCR. */
+        val name: String,
+        /** The database race the name resolved to, or null when it matched none. */
+        val race: RaceData?,
+        /** The fans the race gives, from the database or from OCR. -1 when neither worked. */
+        val fans: Int,
+        /** Whether the row carries the Rival Racer label. */
+        val isRival: Boolean,
+    )
+
     companion object {
         private val TAG: String = "[${MainActivity.loggerTag}]Racing"
 
@@ -505,6 +519,52 @@ class Racing(private val game: Game, private val campaign: Campaign) {
         fun canRetryRace(raceRetries: Int, retriesThisRace: Int, maxRetriesPerRace: Int, retryUntilFirst: Boolean): Boolean {
             if (raceRetries <= 0) return false
             return retryUntilFirst || retriesThisRace < maxRetriesPerRace
+        }
+
+        /**
+         * Finds the "fans" label on the same row as a double-star icon.
+         *
+         * @param star The double-star icon, in screen coordinates.
+         * @param labels The "fans" labels found in the same screenshot as [star].
+         * @param maxDy The largest vertical gap that still counts as the same row, in pixels.
+         * @return The label closest to [star] vertically, or null when none is within [maxDy].
+         */
+        fun pairFansLabel(star: Point, labels: List<Point>, maxDy: Double): Point? = labels.filter { abs(it.y - star.y) < maxDy }.minByOrNull { abs(it.y - star.y) }
+
+        /**
+         * Resolves which database race a row is and how many fans it gives.
+         *
+         * One match is trusted as is, so the fan OCR is skipped.
+         * Several matches mean two races share the row's track string, and the OCR'd fans pick one of them.
+         *
+         * @param matches The database races the row's name resolved to.
+         * @param readFans Reads the row's fan count by OCR, returning -1 on failure. It is called at most once.
+         * @return The resolved race, or null when [matches] is empty, paired with the row's fans.
+         */
+        fun resolveRowRace(matches: List<RaceData>, readFans: () -> Int): Pair<RaceData?, Int> {
+            if (matches.isEmpty()) return null to readFans()
+            if (matches.size == 1) return matches[0] to matches[0].fans
+            val ocrFans = readFans()
+            val race = matches.firstOrNull { ocrFans != -1 && it.fans == ocrFans } ?: matches[0]
+            return race to race.fans
+        }
+
+        /**
+         * Picks the row to race. Rival rows come first.
+         * Then the top row when [preferTopRow] is set or there is only one row, and otherwise the row giving the most fans.
+         *
+         * @param rows The double-star rows, top to bottom.
+         * @param preferTopRow Whether any race will do, so the top row is taken without comparing fans.
+         * @return The index into [rows], or -1 when there are no rows, or several rows and none of their fans could be read.
+         */
+        fun chooseExtraRaceIndex(rows: List<ExtraRaceRow>, preferTopRow: Boolean): Int {
+            if (rows.isEmpty()) return -1
+            val rivalIndices = rows.indices.filter { rows[it].isRival }
+            if (rivalIndices.isNotEmpty()) return rivalIndices.maxBy { rows[it].fans }
+            // A lone row or a forced pick needs no fan comparison, so an unreadable fan count must not cancel it.
+            if (preferTopRow || rows.size == 1) return 0
+            val maxFans = rows.maxOf { it.fans }
+            return if (maxFans == -1) -1 else rows.indexOfFirst { it.fans == maxFans }
         }
     }
 
@@ -2550,6 +2610,8 @@ class Racing(private val game: Game, private val campaign: Campaign) {
         if (plannedKey != null) {
             MessageLog.i(TAG, "[RACE] Smart Race Solver wants \"$plannedKey\" for turn ${campaign.date.day} - scanning until matched.")
             val sourceBitmap = game.imageUtils.getSourceBitmap()
+            // Only a same-track collision needs the "fans" labels, so they are found on first use.
+            val fansLabels by lazy { LabelRaceSelectionFans.findAll(game.imageUtils, sourceBitmap = sourceBitmap) }
             for (location in doublePredictionLocations) {
                 val raceName = game.imageUtils.extractRaceName(location)
                 val raceDataList = lookupRaceInDatabase(campaign.date.day, raceName)
@@ -2564,7 +2626,7 @@ class Racing(private val game: Game, private val campaign: Campaign) {
                 if (match != null) {
                     // Two races can share this row's track string (e.g. Oaks vs Derby). Confirm the planned race by its OCR'd fan count before tapping.
                     if (raceDataList.size > 1) {
-                        val rowFans = game.imageUtils.determineExtraRaceFans(location, sourceBitmap, forceRacing = true).fans
+                        val rowFans = readRowFans(location, fansLabels, sourceBitmap)
                         if (!SmartRaceSolverIntegration.isCorrectCollisionRow(match.fans, rowFans)) {
                             MessageLog.i(TAG, "[RACE] Same-track sibling at this row (fans=$rowFans != planned ${match.fans}). Continuing scan for \"${match.name}\".")
                             continue
@@ -2687,156 +2749,72 @@ class Racing(private val game: Game, private val campaign: Campaign) {
             }
         }
 
-        val maxCount = doublePredictionLocations.size
-        if (maxCount == 0) {
+        if (doublePredictionLocations.isEmpty()) {
             MessageLog.w(TAG, "[WARN] processStandardRacing:: No extra races with double predictions found on screen. Canceling racing process.")
             return false
         }
 
-        // If only one race has double predictions, check if it's G1 when a G1-only requirement is active.
-        // If Pre-OP or G3 criteria is active, or the tier could not be read at all, any race is acceptable.
-        if (maxCount == 1) {
-            if (hasG1OnlyRequirement) {
-                campaign.updateDate(isOnMainScreen = false)
-                val raceName = game.imageUtils.extractRaceName(doublePredictionLocations[0])
-                val raceDataList = lookupRaceInDatabase(campaign.date.day, raceName)
-                // Check if any matched race is G1.
-                if (raceDataList.any { it.grade == RaceGrade.G1 }) {
-                    MessageLog.i(TAG, "[RACE] Only one race with double predictions and it's G1. Selecting it.")
-                    game.tap(doublePredictionLocations[0].x, doublePredictionLocations[0].y, IconRaceListPredictionDoubleStar.template.path, ignoreWaiting = true)
-                    return true
-                } else {
-                    // Not G1. Trophy requirement specifically needs G1 races, so cancel.
-                    MessageLog.i(TAG, "[RACE] Trophy requirement active but only non-G1 race available. Canceling racing process...")
-                    return false
-                }
-            } else {
-                if (hasTrophyRequirement) {
-                    MessageLog.i(TAG, "[RACE] Only one race with double predictions and $goalCriteriaDescription active. Selecting it.")
-                } else {
-                    MessageLog.i(TAG, "[RACE] Only one race with double predictions. Selecting it.")
-                }
-                game.tap(doublePredictionLocations[0].x, doublePredictionLocations[0].y, IconRaceListPredictionDoubleStar.template.path, ignoreWaiting = true)
-                return true
-            }
-        }
-
-        // Otherwise, iterate through each extra race to determine fan gain and double prediction status.
+        // Read every double-star row from one screenshot, so each row's name, fans and tap point come from that same row.
         val sourceBitmap: Bitmap = game.imageUtils.getSourceBitmap()
-        val listOfRaces = ArrayList<RaceDetails>()
-        val extraRaceLocations = ArrayList<Point>()
-        val raceNamesList = ArrayList<String>()
+        val stars = IconRaceListPredictionDoubleStar.findAll(game.imageUtils, sourceBitmap = sourceBitmap)
+        // Only a row with no database match or a same-track collision needs the "fans" labels, so they are found on first use.
+        val fansLabels by lazy { LabelRaceSelectionFans.findAll(game.imageUtils, sourceBitmap = sourceBitmap) }
+        campaign.updateDate(isOnMainScreen = false)
 
-        for (count in 0 until maxCount) {
-            val selectedExtraRace = IconRaceListSelectionBracketBottomRight.find(game.imageUtils).first ?: break
-            extraRaceLocations.add(selectedExtraRace)
-
-            // Extract race name for G1 filtering if trophy requirement is active.
-            if (hasTrophyRequirement && count < doublePredictionLocations.size) {
-                val raceName = game.imageUtils.extractRaceName(doublePredictionLocations[count])
-                raceNamesList.add(raceName)
+        val allRows =
+            stars.mapIndexed { i, star ->
+                val name = game.imageUtils.extractRaceName(star)
+                val (race, fans) = resolveRowRace(lookupRaceInDatabase(campaign.date.day, name)) { readRowFans(star, fansLabels, sourceBitmap) }
+                val row = ExtraRaceRow(star, name, race, fans, game.imageUtils.isRivalRaceRow(star, sourceBitmap))
+                MessageLog.i(TAG, "[RACE] Extra race row #${i + 1}: \"$name\" -> ${race?.name ?: "no match"} (${race?.grade}), fans=$fans, rival=${row.isRival}.")
+                row
             }
 
-            val raceDetails = game.imageUtils.determineExtraRaceFans(selectedExtraRace, sourceBitmap, forceRacing = enableForceRacing)
-            listOfRaces.add(raceDetails)
-
-            if (count + 1 < maxCount) {
-                val nextX = game.imageUtils.relX(selectedExtraRace.x, -100)
-                val nextY = game.imageUtils.relY(selectedExtraRace.y, 150)
-                game.tap(nextX.toDouble(), nextY.toDouble(), IconRaceListSelectionBracketBottomRight.template.path, ignoreWaiting = true)
-            }
-
-            game.wait(0.5)
-        }
-
-        // If a G1-only requirement is active, filter to only G1 races.
-        val (filteredRaces, filteredLocations, _) =
+        // A G1-only requirement can only be met by a G1, so with none listed this turn there is nothing to race for.
+        val rows =
             if (hasG1OnlyRequirement) {
-                campaign.updateDate(isOnMainScreen = false)
-                val g1Indices =
-                    raceNamesList.mapIndexedNotNull { index, raceName ->
-                        val raceDataList = lookupRaceInDatabase(campaign.date.day, raceName)
-                        // Check if any matched race is G1.
-                        if (raceDataList.any { it.grade == RaceGrade.G1 }) index else null
-                    }
-
-                if (g1Indices.isEmpty()) {
-                    // No G1 races available. Cancel since trophy requirement specifically needs G1 races.
-                    // A trophy requirement can only be met by a G1, so with none listed this turn there is nothing to race for.
+                val g1Rows = allRows.filter { it.race?.grade == RaceGrade.G1 }
+                if (g1Rows.isEmpty()) {
                     MessageLog.i(TAG, "[RACE] Trophy requirement active but no G1 races available. Canceling racing process.")
                     return false
-                } else {
-                    MessageLog.i(TAG, "[RACE] Trophy requirement active. Filtering to ${g1Indices.size} G1 races.")
-                    val filtered = g1Indices.map { listOfRaces[it] }
-                    val filteredLocations = g1Indices.map { extraRaceLocations[it] }
-                    val filteredNames = g1Indices.map { raceNamesList[it] }
-                    Triple(filtered, filteredLocations, filteredNames)
                 }
+                MessageLog.i(TAG, "[RACE] Trophy requirement active. Filtering to ${g1Rows.size} G1 races.")
+                g1Rows
             } else {
-                if (hasTrophyRequirement) MessageLog.i(TAG, "[RACE] Trophy requirement with $goalCriteriaDescription active. Using all ${listOfRaces.size} races.")
-                Triple(listOfRaces, extraRaceLocations, raceNamesList)
+                if (hasTrophyRequirement) MessageLog.i(TAG, "[RACE] Trophy requirement with $goalCriteriaDescription active. Using all ${allRows.size} races.")
+                allRows
             }
 
-        // Determine max fans and select the appropriate race.
-        val maxFans = filteredRaces.maxOfOrNull { it.fans } ?: -1
-        if (maxFans == -1) {
+        val index = chooseExtraRaceIndex(rows, preferTopRow = enableForceRacing || hasInsufficientGoalRacePtsRequirement)
+        if (index == -1) {
             Log.w(TAG, "[RACE] Failed to determine max fans. Aborting racing...")
             return false
         }
-        MessageLog.v(TAG, "[RACE] Number of fans detected for each extra race are: ${filteredRaces.joinToString(", ") { it.fans.toString() }}")
 
-        // Evaluate which race to select based on Rival priority, maximum fans and double prediction priority.
-        val index =
-            if (filteredRaces.any { it.isRival }) {
-                MessageLog.v(TAG, "[RACE] Rival Race(s) detected. Prioritizing Rival Races.")
-                val rivalRaces = filteredRaces.filter { it.isRival }
+        // Store the selected race for retry purposes.
+        val selected = rows[index]
+        lastRaceGrade = selected.race?.grade
+        lastRaceFans = selected.race?.fans ?: 0
+        lastRaceDistance = selected.race?.trackDistance
+        lastRaceName = selected.race?.name ?: selected.name
+        lastRaceSurface = selected.race?.trackSurface
+        lastRaceIsRival = selected.isRival
 
-                if (enableForceRacing) {
-                    val rivalsWithDouble = rivalRaces.filter { it.hasDoublePredictions }
-                    if (rivalsWithDouble.isNotEmpty()) {
-                        val maxFansDouble = rivalsWithDouble.maxOf { it.fans }
-                        filteredRaces.indexOfFirst { it.isRival && it.hasDoublePredictions && it.fans == maxFansDouble }
-                    } else {
-                        val maxRivalFans = rivalRaces.maxOf { it.fans }
-                        filteredRaces.indexOfFirst { it.isRival && it.fans == maxRivalFans }
-                    }
-                } else {
-                    val maxRivalFans = rivalRaces.maxOf { it.fans }
-                    filteredRaces.indexOfFirst { it.isRival && it.fans == maxRivalFans }
-                }
-            } else {
-                if (!enableForceRacing && !hasInsufficientGoalRacePtsRequirement) {
-                    filteredRaces.indexOfFirst { it.fans == maxFans }
-                } else {
-                    filteredRaces.indexOfFirst { it.hasDoublePredictions }.takeIf { it != -1 } ?: filteredRaces.indexOfFirst { it.fans == maxFans }
-                }
-            }
-
-        // Determine the grade of the selected race and store it for retry purposes.
-        val selectedRaceName =
-            if (hasTrophyRequirement && index < raceNamesList.size) {
-                raceNamesList[index]
-            } else {
-                game.imageUtils.extractRaceName(extraRaceLocations[index])
-            }
-        val raceDataList = lookupRaceInDatabase(campaign.date.day, selectedRaceName)
-        lastRaceGrade = raceDataList.firstOrNull()?.grade
-        lastRaceFans = raceDataList.firstOrNull()?.fans ?: 0
-        lastRaceDistance = raceDataList.firstOrNull()?.trackDistance
-        lastRaceName = raceDataList.firstOrNull()?.name ?: selectedRaceName
-        lastRaceSurface = raceDataList.firstOrNull()?.trackSurface
-        lastRaceIsRival = filteredRaces[index].isRival
-
-        // Selects the determined race on screen.
         MessageLog.v(TAG, "[RACE] Selecting extra race at option #${index + 1}.")
-        val target = filteredLocations[index]
-        game.tap(
-            target.x - game.imageUtils.relWidth((100 * 1.36).toInt()),
-            target.y - game.imageUtils.relHeight(70),
-            IconRaceListSelectionBracketBottomRight.template.path,
-            ignoreWaiting = true,
-        )
-
+        game.tap(selected.star.x, selected.star.y, IconRaceListPredictionDoubleStar.template.path, ignoreWaiting = true)
         return true
+    }
+
+    /**
+     * Reads the fans on a race list row from the "fans" label on the same row as its double-star icon.
+     *
+     * @param star The row's double-star icon, in screen coordinates.
+     * @param fansLabels Every "fans" label found in the screenshot.
+     * @param sourceBitmap The screenshot the icon and labels were found in.
+     * @return The fans the row gives, or -1 when no label sits on the row or the OCR failed.
+     */
+    private fun readRowFans(star: Point, fansLabels: List<Point>, sourceBitmap: Bitmap): Int {
+        val label = pairFansLabel(star, fansLabels, game.imageUtils.relHeight(40).toDouble()) ?: return -1
+        return game.imageUtils.readRaceRowFans(label, sourceBitmap)
     }
 }

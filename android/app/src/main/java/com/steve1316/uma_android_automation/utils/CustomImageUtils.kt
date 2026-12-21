@@ -3264,6 +3264,22 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
     }
 
     /**
+     * Checks a race list row for the Rival Racer label. Only Trackblazer has Rival Races.
+     *
+     * @param star The row's double-star icon, in screen coordinates.
+     * @param sourceBitmap The screenshot the icon was found in.
+     * @return True when the row is a Rival Race.
+     */
+    fun isRivalRaceRow(star: Point, sourceBitmap: Bitmap): Boolean {
+        if (game.scenario != "Trackblazer") return false
+        val rivalBitmap = createSafeBitmap(sourceBitmap, relX(star.x, -165), relY(star.y, -165), relWidth(320), relHeight(80), "isRivalRaceRow") ?: return false
+        val isRival = LabelRivalRacer.check(this, sourceBitmap = rivalBitmap, region = intArrayOf(0, 0, 0, 0))
+        // A crop the size of the whole screenshot comes back as the screenshot itself, which must stay alive.
+        if (rivalBitmap !== sourceBitmap) rivalBitmap.recycle()
+        return isRival
+    }
+
+    /**
      * Determines the number of fans given by an extra race if it matches predictions.
      *
      * @param extraRaceLocation The screen location of the extra race.
@@ -3272,26 +3288,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
      * @return RaceDetails containing the detected fan count and other race info.
      */
     fun determineExtraRaceFans(extraRaceLocation: Point, sourceBitmap: Bitmap, forceRacing: Boolean = false): RaceDetails {
-        // Check for Rival status.
-        val rivalCheck =
-            if (game.scenario == "Trackblazer") {
-                val rivalBitmap =
-                    createSafeBitmap(
-                        sourceBitmap,
-                        relX(extraRaceLocation.x, -165),
-                        relY(extraRaceLocation.y, -165),
-                        relWidth(320),
-                        relHeight(80),
-                        "determineExtraRaceFans rival",
-                    )
-                if (rivalBitmap != null) {
-                    LabelRivalRacer.check(this, sourceBitmap = rivalBitmap, region = intArrayOf(0, 0, 0, 0))
-                } else {
-                    false
-                }
-            } else {
-                false
-            }
+        val rivalCheck = isRivalRaceRow(extraRaceLocation, sourceBitmap)
 
         // Crop the source screenshot to show only the fan amount and the predictions.
         val croppedBitmap =
