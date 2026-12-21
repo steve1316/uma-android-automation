@@ -51,9 +51,21 @@ private val TAG: String = "[${MainActivity.loggerTag}]Dailies"
 
 /** Dialogs a Dailies part opens and handles itself, so the generic handler must leave them alone. */
 private val PART_OWNED_DIALOGS: List<String> =
-    listOf("confirm_donations", "display_settings", "item_request", "items_selected", "multi_race", "presents", "race_details", "rewards_collected", "special_missions")
+    listOf(
+        "confirm_donations",
+        "confirm_exchange",
+        "display_settings",
+        "exchange_complete",
+        "item_request",
+        "items_selected",
+        "multi_race",
+        "presents",
+        "race_details",
+        "rewards_collected",
+        "special_missions",
+    )
 
-/** Dialogs that would spend RP, tickets or money. Dailies always declines them. */
+/** Pop-ups that offer to spend RP, tickets or money. Dailies always declines them, and [DailySales] buys the sale itself at the end of the run. */
 private val SPENDING_DIALOGS: List<String> = listOf("confirm_restore_rp", "daily_sale", "purchase_daily_race_ticket")
 
 /** Each Dailies debug test's setting key and the part it runs on its own. */
@@ -65,6 +77,7 @@ val DAILIES_DEBUG_TEST_KEYS: Map<String, String> =
         "debugMode_startDailiesClubTest" to "Club",
         "debugMode_startDailiesMissionsTest" to "Missions",
         "debugMode_startDailiesPresentsTest" to "Presents",
+        "debugMode_startDailiesDailySalesTest" to "Daily Sales",
     )
 
 /** Matches a "current/total" counter, allowing spaces around the slash and a letter O for zero. */
@@ -601,6 +614,7 @@ class Dailies(game: Game) : Task(game) {
             Club(game, clubRequestEnabled, clubRequestItem, clubDonateEnabled),
             Missions(game, enableMissions),
             Presents(game, enablePresents),
+            DailySales(game),
         )
 
     /** Runs the parts and records their results. */
@@ -640,7 +654,7 @@ class Dailies(game: Game) : Task(game) {
         val deferred = result.dialog
         when (deferred.name) {
             "daily_sale" -> {
-                MessageLog.i(TAG, "[DAILIES] Declining the Daily Sale.")
+                MessageLog.i(TAG, "[DAILIES] Closing the Daily Sale pop-up. The sale is bought at the end of the run.")
                 ButtonCancel.click(game.imageUtils)
             }
 

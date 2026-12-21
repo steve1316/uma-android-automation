@@ -24,6 +24,7 @@ export interface DebugTestDescriptor {
         | "debugMode_startDailiesClubTest"
         | "debugMode_startDailiesMissionsTest"
         | "debugMode_startDailiesPresentsTest"
+        | "debugMode_startDailiesDailySalesTest"
     /** Stable id used for search registration and hero-chip deep-link highlighting. */
     searchId: string
     /** Visible Row title. */
@@ -189,5 +190,13 @@ export const DEBUG_TESTS: DebugTestDescriptor[] = [
         searchId: "debug-dailies-presents-test",
         title: "Start Dailies Presents Test",
         description: "Disables normal bot operations. Switch the Home card to Dailies and open the game's Home screen first. Runs only the Dailies Presents part: Collect All in the Presents box.",
+    },
+    {
+        key: "debugMode_startDailiesDailySalesTest",
+        runMode: "dailies",
+        searchId: "debug-dailies-daily-sales-test",
+        title: "Start Dailies Daily Sales Test",
+        description:
+            "Disables normal bot operations. Switch the Home card to Dailies and open the game's Home screen first. Runs only the Dailies Daily Sales part: buys everything in the Shop's Daily Sales with Monies.",
     },
 ]
