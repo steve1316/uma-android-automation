@@ -1,15 +1,15 @@
 {
-    "version": "2026-12-19T01:56:00Z",
-    "label": "2026-12-19",
+    "version": "2026-12-21T01:51:11Z",
+    "label": "Symboli Kris S 2026-12-20",
     "minAppVersion": "5.8.8",
     "files": {
-        "characters.json": "5e0fc7d7275bd535204e30d196bd27c5",
+        "characters.json": "3efa203c4f281469653a33661b8560ec",
         "supports.json": "f13611bb486009c6cab7efe68df9328f",
-        "skills.json": "d76af2b67fcae3609d2d94299aa56ce7",
-        "epithets.json": "115dfa2a4b68510575697beeffe5d039",
-        "characterPresets.json": "12dcd2a33ad7d2d660ea48353eca7e3b",
-        "character_objectives.json": "9aaa2c07d8e10825e5ef27c3e220bd6a",
-        "traineeCards.json": "fd4f4f5926b4ae7d4672fe64a5254378",
+        "skills.json": "ee974ab5b96788361e6468bdbbcdf21b",
+        "epithets.json": "b03f94ba9ac8d709d82945cd161451ee",
+        "characterPresets.json": "50cfc99de48dbdcda74a2886913304fb",
+        "character_objectives.json": "b072482afb6efb18a4f058bd0ce3c45a",
+        "traineeCards.json": "583fc34b53306bdd0a7e94c6f6c1f16a",
         "supportCards.json": "747fef8ffaee5db178d3983492354b7b"
     }
 }
