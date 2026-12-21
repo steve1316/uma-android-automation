@@ -257,6 +257,7 @@ export interface Settings {
         debugMode_startDailiesClubTest: boolean
         debugMode_startDailiesMissionsTest: boolean
         debugMode_startDailiesPresentsTest: boolean
+        debugMode_startDailiesDailySalesTest: boolean
         enableScreenRecording: boolean
         recordingBitRate: number
         recordingFrameRate: number
@@ -596,6 +597,7 @@ export const defaultSettings: Settings = {
         debugMode_startDailiesClubTest: false,
         debugMode_startDailiesMissionsTest: false,
         debugMode_startDailiesPresentsTest: false,
+        debugMode_startDailiesDailySalesTest: false,
         enableScreenRecording: false,
         recordingBitRate: 6,
         recordingFrameRate: 30,

@@ -1550,6 +1550,12 @@ const searchConfig: SearchOption[] = [
         page: "DebugSettings",
     },
     {
+        id: "debug-dailies-daily-sales-test",
+        title: "Start Dailies Daily Sales Test",
+        description: "Switch the Home card to Dailies and open the game's Home screen first. Runs only the Dailies Daily Sales part: buys everything in the Shop's Daily Sales with Monies.",
+        page: "DebugSettings",
+    },
+    {
         id: "debug-trackblazer-race-selection-test",
         title: "Start Trackblazer Race Selection Test",
         description:

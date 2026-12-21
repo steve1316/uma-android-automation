@@ -1768,10 +1768,12 @@ A Dailies run clears the game's daily chores instead of playing a career. Flip t
 | Club | Collects an expired item request, asks for your chosen shoes or Winner's Sash, and donates to everyone else's requests. |
 | Missions | Collects finished mission rewards. |
 | Presents | Collects everything in the Presents box. |
+| Daily Sales | Buys everything in the Shop's Daily Sales with Monies. Skipped when the Shop button has no "Daily" tag. |
 
-Each part can be turned off on the `Dailies Settings` page, which also holds the race, legend and item choices and the two Pleasing Parfait switches.
+Each part except Daily Sales can be turned off on the `Dailies Settings` page, which also holds the race, legend and item choices and the two Pleasing
+Parfait switches.
 
-The run never spends anything: it declines the Daily Sale, restoring RP, and buying Daily Race tickets. Runners are picked by sorting Runner Selection by
-Rating, highest first. If one part gets stuck, the bot logs it, goes back Home, and carries on with the next part. The run-end card lists every part as done,
-skipped (with the reason, such as "no RP"), or failed. Pausing mid-part restarts that part from Home when you resume, and each part checks its own tickets
-or RP first, so nothing runs twice.
+Daily Sales is the only part that spends Monies. The run closes any Daily Sale pop-up on the way, since the sale is bought at the end, and it declines
+restoring RP and buying Daily Race tickets. Runners are picked by sorting Runner Selection by Rating, highest first. If one part gets stuck, the bot
+logs it, goes back Home, and carries on with the next part. The run-end card lists every part as done, skipped (with the reason, such as "no RP"), or
+failed. Pausing mid-part restarts that part from Home when you resume, and each part checks its own tickets or RP first, so nothing runs twice.
