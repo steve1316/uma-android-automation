@@ -2621,6 +2621,29 @@
             "wit": 10
         }
     },
+    "108301": {
+        "name": "Symboli Kris S",
+        "title": "[Onyx Soldier]",
+        "aptitudes": {
+            "turf": "A",
+            "dirt": "G",
+            "sprint": "G",
+            "mile": "E",
+            "medium": "A",
+            "long": "A",
+            "front": "G",
+            "pace": "A",
+            "late": "A",
+            "end": "D"
+        },
+        "growth": {
+            "speed": 0,
+            "stamina": 15,
+            "power": 15,
+            "guts": 0,
+            "wit": 0
+        }
+    },
     "108501": {
         "name": "Daiichi Ruby",
         "title": "[Opulent Gem]",

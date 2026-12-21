@@ -792,6 +792,19 @@
             "Dirt": "G"
         }
     },
+    "Symboli Kris S": {
+        "name": "Symboli Kris S",
+        "distanceAptitudes": {
+            "Sprint": "G",
+            "Mile": "E",
+            "Medium": "A",
+            "Long": "A"
+        },
+        "surfaceAptitudes": {
+            "Turf": "A",
+            "Dirt": "G"
+        }
+    },
     "Symboli Rudolf": {
         "name": "Symboli Rudolf",
         "distanceAptitudes": {

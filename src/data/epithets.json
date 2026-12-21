@@ -1923,6 +1923,38 @@
             }
         ]
     },
+    "Jet-Black Emperor": {
+        "name": "Jet-Black Emperor",
+        "bullet_points": [
+            "Symboli Kris S only",
+            "Win the Tenno Sho (Autumn)",
+            "Win the Arima Kinen (Classic)",
+            "Win the Arima Kinen (Senior) with a lead of at least 9 horse lengths",
+            "Reach 1200 or more Power"
+        ],
+        "scenarios": [],
+        "characters": [
+            "Symboli Kris S"
+        ],
+        "matchers": [
+            {
+                "type": "winRace",
+                "name": "Tenno Sho (Autumn)",
+                "displayLabel": "Win the Tenno Sho (Autumn)"
+            },
+            {
+                "type": "winRace",
+                "name": "Arima Kinen",
+                "atClass": "Classic",
+                "displayLabel": "Win the Arima Kinen"
+            },
+            {
+                "type": "winRace",
+                "name": "Arima Kinen (Senior) with a lead of at least 9 horse lengths",
+                "displayLabel": "Win the Arima Kinen (Senior) with a lead of at least 9 horse lengths"
+            }
+        ]
+    },
     "Jinx Breaker": {
         "name": "Jinx Breaker",
         "bullet_points": [

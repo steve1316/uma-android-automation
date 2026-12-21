@@ -5431,6 +5431,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Imposing Innovation": {
+        "id": 108301211,
+        "name_en": "Imposing Innovation",
+        "desc_en": "Increase velocity and slightly recover endurance when positioned toward the back upon approaching late-race. (Medium/Long)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase_laterhalf_random==1&order_rate>=50@distance_type==4&phase_laterhalf_random==1&order_rate>=50",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "In Body and Mind": {
         "id": 200511,
         "name_en": "In Body and Mind",
@@ -6544,7 +6558,7 @@
         "icon_id": 20011,
         "cost": 160,
         "eval_pt": 217,
-        "condition": "distance_type==4&phase_laterhalf_random==1&order_rate>=40",
+        "condition": "distance_type==4&phase_laterhalf_random==1&order_rate>=50",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
@@ -10205,6 +10219,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Simple and Sturdy": {
+        "id": 108301111,
+        "name_en": "Simple and Sturdy",
+        "desc_en": "Moderately expend endurance to increase acceleration when in midpack or further back in the last spurt. If at Nakayama Racecourse, slightly recover endurance instead of expending it. (Late, Long)",
+        "icon_id": 20046,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==4&running_style==3&is_lastspurt==1&order_rate>=40&track_id==10005@distance_type==4&running_style==3&is_lastspurt==1&order_rate>=40",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Singularity": {
         "id": 202701,
         "name_en": "Singularity",
@@ -11416,7 +11444,7 @@
         "icon_id": 20012,
         "cost": 160,
         "eval_pt": 508,
-        "condition": "distance_type==4&phase_laterhalf_random==1&order_rate>=40",
+        "condition": "distance_type==4&phase_laterhalf_random==1&order_rate>=50",
         "precondition": "",
         "inherited": false,
         "community_tier": null,
