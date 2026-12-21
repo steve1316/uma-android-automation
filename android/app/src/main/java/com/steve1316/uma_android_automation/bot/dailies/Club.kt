@@ -156,7 +156,8 @@ class Club(private val game: Game, private val requestEnabled: Boolean, private 
      * @throws DailyStepFailed When the picker's list is not on screen.
      */
     private fun tapItemInList(): Boolean {
-        val list = createDialogScrollList(game) ?: throw DailyStepFailed("Item picker list not found")
+        // The picker's thumb is a real handle, so the list is scrolled by dragging it. A swipe here flings the long sash list past unread rows.
+        val list = createDialogScrollList(game, bThumbIsHandle = true) ?: throw DailyStepFailed("Item picker list not found")
         var picked = false
         list.process(entryComponent = LabelItemRequestHeld, bForceComponentDetection = true) { _, entry ->
             val heldX = entry.refX ?: return@process false
@@ -172,6 +173,7 @@ class Club(private val game: Game, private val requestEnabled: Boolean, private 
                     debugName = "item_request_row",
                     bitmap = entry.bitmap,
                 )
+            MessageLog.d(TAG, "[DEBUG] tapItemInList:: Item row reads \"$title\".")
             if (!matchItemName(title, item)) return@process false
             MessageLog.i(TAG, "[DAILIES] Requesting $item.")
             game.tap(game.imageUtils.relX(heldX.toDouble(), ROW_TAP_DX).toDouble(), game.imageUtils.relY((entry.bbox.y + heldY).toDouble(), ROW_TAP_DY).toDouble())
