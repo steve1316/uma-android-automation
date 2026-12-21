@@ -43,9 +43,11 @@ import com.steve1316.uma_android_automation.components.LabelDoneForToday
 import com.steve1316.uma_android_automation.components.LabelMainRewards
 import com.steve1316.uma_android_automation.components.LabelRunnerSelection
 import com.steve1316.uma_android_automation.components.LabelRunnerSpeedHeader
+import net.ricecode.similarity.LevenshteinDistanceStrategy
 import org.json.JSONArray
 import org.json.JSONObject
 import org.opencv.core.Point
+import kotlin.math.roundToInt
 
 private val TAG: String = "[${MainActivity.loggerTag}]Dailies"
 
@@ -79,6 +81,9 @@ val DAILIES_DEBUG_TEST_KEYS: Map<String, String> =
         "debugMode_startDailiesPresentsTest" to "Presents",
         "debugMode_startDailiesDailySalesTest" to "Daily Sales",
     )
+
+/** Measures how many letters an OCR'd item name is away from the real one. */
+private val ITEM_NAME_SIMILARITY = LevenshteinDistanceStrategy()
 
 /** Matches a "current/total" counter, allowing spaces around the slash and a letter O for zero. */
 private val COUNTER_REGEX = Regex("""([0-9oO]+)\s*/\s*([0-9oO]+)""")
@@ -357,25 +362,32 @@ fun firstInReadingOrder(points: List<Pair<Int, Int>>, rowTolerance: Int = 30): P
 }
 
 /**
- * Reduces an item name to lower-case letters and digits so OCR that drops punctuation still compares equal.
+ * Reduces an item name to lower-case letters and digits so OCR that drops punctuation still compares equal. The look-alikes i, l and 1 become the
+ * same letter, since ML Kit reads "Queen Elizabeth II Cup" as "Queen Elizabeth Il Cup".
  *
  * @param name The item name.
  * @return The normalized name.
  */
-fun normalizeItemName(name: String): String = name.lowercase().replace(Regex("[^a-z0-9]"), "")
+fun normalizeItemName(name: String): String = name.lowercase().replace(Regex("[^a-z0-9]"), "").replace('l', 'i').replace('1', 'i')
 
 /**
  * Whether an OCR'd item row title is the target item. Up to two dropped leading characters still match, since ML Kit can lose the first letter
- * at a crop edge. No two item names differ only by their first two characters, so this never matches the wrong item.
+ * at a crop edge. One wrong, extra or missing letter also matches, such as "VWinner's Sash", but only when the first letter is right. Without that,
+ * "Shuka Sho" with its first two letters dropped would match "Oka Sho". No OCR text can match two item names under these rules.
  *
  * @param ocr The OCR text of the row title.
  * @param target The item name chosen in settings.
- * @return True when the OCR text is the target name, or the target name missing at most its first two characters.
+ * @return True when the OCR text is the target name, the target name missing at most its first two characters, or one letter away from it.
  */
 fun matchItemName(ocr: String, target: String): Boolean {
     val read = normalizeItemName(ocr)
     val wanted = normalizeItemName(target)
-    return read.isNotEmpty() && wanted.endsWith(read) && wanted.length - read.length <= 2
+    if (read.isEmpty()) return false
+    if (wanted.endsWith(read) && wanted.length - read.length <= 2) return true
+    if (read.first() != wanted.first()) return false
+    // The score is the share of letters that agree, so this turns it back into a count of wrong letters.
+    val wrongLetters = ((1.0 - ITEM_NAME_SIMILARITY.score(read, wanted)) * maxOf(read.length, wanted.length)).roundToInt()
+    return wrongLetters <= 1
 }
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////
