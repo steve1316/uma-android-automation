@@ -1,36 +1,27 @@
 <AppUpdater>
   <update>
-    <latestVersion>5.9.4</latestVersion>
+    <latestVersion>6.0.0</latestVersion>
     <url>https://github.com/steve1316/uma-android-automation/releases</url>
     <releaseNotes>
-v5.9.4 - Changelog
+v6.0.0 - Changelog
 
 New
 ---
-- Buy gold skills marked "Ready to evolve!" before any other skill, so they can evolve at the end of the career. Each skill plan has a "Buy Skills That Are Ready to Evolve" switch, on by default.
-- Evolve skills when the bot completes a career by itself. Turn off "Evolve Skills On Completion" in Career Setup to skip it. Runs that stop at the end of the career still leave this to you.
-- Buy everything in the Shop's Daily Sales with Monies at the end of every Dailies run.
-- Add a "Restore List Filters" option in Career Setup, off by default, to put your own Legacy and Borrow Card list filters back afterwards.
+- Add the Grandmasters scenario. Pick it on the Home page and the bot plays it from Career Setup through the final race on turn 78.
+- Pick trainings that steer the Insight Tree toward the goddess it needs.
+- Use each Divine Wisdom when it helps most. Red ones are saved for the year-end races and the final, and blue or yellow ones go to good training turns.
+- Run the three year-end races and retry a loss until 1st place while the career has retries left. This may spend Alarm Clocks unless "Disable Race Retries" is on.
+- Pick the options of the goddess events.
 
 Adjustments
 ---
-- Update game data up to `Symboli Kris S 2026-12-20`.
-- Make Career Setup about 30% faster by using the game's own filters on the Legacy and Borrow Card lists.
-- Stop the bot when the game shows "Data Update", since the game then returns to the title screen. Start the bot again once the download finishes.
-- Make repeated taps slower.
-- Say in the log what stopped a run, such as the overlay button, the notification or the bot being shut down.
+- Borrow more kinds of friend cards by default for Trackblazer and Unity Cup.
 
 Fixes
 ---
-- Fix the wrong extra race being picked when a race with one star sits between races with two.
-- Fix a lone extra race being skipped when its fan count could not be read.
-- Fix TP being misread on Scenario Select, such as 89 read as 68, which could stop Career Setup for no reason or let it carry on without enough TP.
-- Fix Career Setup borrowing the selected trainee's own support card, which the game does not allow.
-- Fix Career Setup never recognizing the "Progenitors and Guides" friend card.
-- Fix the Dailies Club part not finding many of the Winner's Sashes.
-- Fix Trackblazer picking a training whose failure chance could not be read, on Good-Luck Charm turns and after a Reset Whistle.
-- Fix the bot not knowing the game was in front while the Play Games sign-in banner was showing.
-- Fix a facility's failure chance being read from the previous facility when Training Analysis Validation is on.
+- Fix switching between training facilities sometimes starting a training by accident.
+- Fix the bot getting stuck on the popup that asks who to go on Recreation with.
+- Fix Career Setup tapping the Legacy Reset button while it was greyed out.
 
 </releaseNotes>
   </update>
