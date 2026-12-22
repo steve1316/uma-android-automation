@@ -453,12 +453,12 @@ class Grandmasters(game: Game) : Campaign(game) {
     }
 
     override fun handleRaceEvents(isScheduledRace: Boolean): Boolean {
-        // A career race-day home skips the main-screen hook, so a ready Wisdom is weighed here before racing. Race days drop no fragments either way.
+        // A career race-day home skips the main-screen hook, and that hook can not know an extra race is coming, so a ready Wisdom is weighed here.
         val bitmap = game.imageUtils.getSourceBitmap()
         // The year-end race-day home follows the day's career race, which already had its chance to absorb.
         if (ButtonGrandmastersYearEndRace.check(game.imageUtils, sourceBitmap = bitmap)) return enterYearEndRace()
         // The absorb goes first, while the bitmap still matches the screen. The skill list can stay up for a moment after the skill plan is done.
-        if (IconRaceDayRibbon.check(game.imageUtils, sourceBitmap = bitmap)) considerAbsorbing(bitmap, isRaceDay = true)
+        considerAbsorbing(bitmap, isRaceDay = IconRaceDayRibbon.check(game.imageUtils, sourceBitmap = bitmap), point = AbsorbPoint.RACE)
         // The final race-day home has no Training button, so the main-screen checks that run the pre-finals skill plan never see it.
         if (date.day >= preFinalsDay && runPreFinalsPlanIfDue() == false) return false
         return super.handleRaceEvents(isScheduledRace)

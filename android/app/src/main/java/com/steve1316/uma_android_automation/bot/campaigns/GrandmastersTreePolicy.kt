@@ -27,7 +27,7 @@ private val GATES = listOf(24 to 1, 48 to 2, 72 to 3)
  * Late December race days of Classic and Senior, where a red Wisdom's race bonus lifts the year-end race rewards, each with the most turns a red may
  * wait for it. A full tree blocks new fragments, and a new tree fills in about 6 turns, so a longer wait costs a whole Wisdom.
  */
-private val RED_GATES = mapOf(48 to 3, 72 to 5)
+private val RED_GATES = mapOf(48 to 2, 72 to 3)
 
 /** First turn of the final phase. */
 private const val FINAL_PHASE_START = 73
@@ -44,14 +44,17 @@ private const val MAX_FRAGMENTS_PER_TURN = 2
 /** The Insight Level that turns the Those Who Ran Before skill hint gold. */
 private const val GOLD_HINT_LEVEL = 4
 
-/** Turns a full tree may wait before it is absorbed anyway. */
-private const val MAX_HOLD = 2
+/** Turns a full tree may wait. A blue or yellow is then absorbed on the next training turn or race day, and an unreserved red right away. */
+private const val MAX_HOLD = 1
+
+/** Turns a full blue or yellow tree may wait before it is absorbed even on a turn that may not train. */
+private const val MAX_HOLD_WITHOUT_TRAINING = 2
 
 /** An unreserved red Wisdom waits until energy is at most this, so its +50 energy is not wasted. */
-private const val RED_ENERGY_MAX = 50
+private const val RED_ENERGY_MAX = 60
 
 /** Supports on the best facility that make a blue or yellow Wisdom worth absorbing on the Training screen. */
-private const val GOOD_SUPPORTS = 3
+private const val GOOD_SUPPORTS = 2
 
 /** Highest Insight Level. */
 private const val MAX_LEVEL = 5
@@ -168,6 +171,9 @@ enum class AbsorbPoint {
 
     /** The Training screen, after the facilities are read. */
     TRAINING,
+
+    /** The home screen, right before a career race or an extra race. */
+    RACE,
 }
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -244,6 +250,14 @@ object GrandmastersTreePolicy {
     }
 
     /**
+     * Whether a tree of unknown colour could still give a red Wisdom: slot 1 or 5 holds red, or was not read.
+     *
+     * @param slots Slots 1 to 8, from `InsightFragmentReader.readSlots`.
+     * @return True when red is possible.
+     */
+    private fun mayBeRed(slots: List<Goddess?>): Boolean = KEY_SLOTS.any { slots[it] == null || slots[it] == Goddess.RED }
+
+    /**
      * Values an action's fragment for steering the tree, as a fraction of the training score. The fragment lands in the next free slot, or the next
      * two for a double.
      *
@@ -284,9 +298,10 @@ object GrandmastersTreePolicy {
      * Decides whether to absorb the ready Divine Wisdom now. Call it only while a Wisdom is ready.
      *
      * @param state The current tree state.
-     * @param wisdom The Wisdom's colour, from `wisdomColour`, or null when unknown. An unknown colour may be red, so it goes when a red would not be wasted or in a red run-up.
+     * @param wisdom The Wisdom's colour, from `wisdomColour`, or null when unknown. An unknown colour that may be red goes when a red would not be wasted or in a red
+     *   run-up. Any other follows the blue and yellow rule.
      * @param point Where the decision is made.
-     * @param bestSupports Supports on the best facility, for a decision on the Training screen.
+     * @param bestSupports Supports on the best facility, for a decision on the Training screen. It is 0 when no facility can be trained.
      * @return True to absorb now.
      */
     fun shouldAbsorb(state: TreeState, wisdom: Goddess?, point: AbsorbPoint, bestSupports: Int = 0): Boolean {
@@ -300,11 +315,11 @@ object GrandmastersTreePolicy {
         }
         if (state.day >= ALWAYS_ABSORB_DAY) return true
 
-        // In the two trees before a red race day, holding a blue or yellow eats the turns the red tree after it needs.
-        val redRunUp = RED_GATES.keys.any { state.day < it && it - state.day < 2 * NEXT_TREE_TURNS }
+        // In the two trees before a red race day, holding a Wisdom eats the turns the red tree after it needs. On the day itself the level still counts.
+        val redRunUp = RED_GATES.keys.any { state.day <= it && it - state.day < 2 * NEXT_TREE_TURNS }
 
         // The red-gate wait is skipped, since the colour may as well be blue. The run-up still wins, since a late red tree costs more than energy.
-        if (wisdom == null) return redNotWasted || redRunUp
+        if (wisdom == null && mayBeRed(state.slots)) return redNotWasted || redRunUp
 
         if (wisdom == Goddess.RED) {
             // A red waits for its Late December race day, or the turn before when that day has no career race. The wait counts from the turn the
@@ -314,7 +329,12 @@ object GrandmastersTreePolicy {
             return state.day >= (if (state.lateDecHasCareerRace) gate else gate - 1)
         }
 
-        return redRunUp || state.isRaceDay || heldTooLong || (point == AbsorbPoint.TRAINING && bestSupports >= GOOD_SUPPORTS)
+        // A blue or yellow only pays on a turn that trains, so the home screen leaves it to the Training screen and holds it through one race.
+        return when {
+            point == AbsorbPoint.TRAINING -> bestSupports >= GOOD_SUPPORTS || (heldTooLong && bestSupports > 0) || redRunUp
+            point == AbsorbPoint.RACE || state.isRaceDay -> state.day in RED_GATES.keys || heldTooLong
+            else -> state.turnsHeld >= MAX_HOLD_WITHOUT_TRAINING
+        }
     }
 
     /**

@@ -1395,9 +1395,9 @@ Fragments are read by pixel colour, not OCR:
 
 ### 13.2 The Tree Policy
 
-The Wisdom's colour is decided by **slots 1 and 5**. When they match, that colour is locked. Otherwise the majority of the eight wins. So the bot steers the first and fifth fragment of each tree toward a **target colour**, chosen in this order:
+The Wisdom's colour is decided by **slots 1 and 5**. When they match, that colour is locked. Otherwise whichever of the two has more fragments wins, and a tie is random. So the bot steers the first and fifth fragment of each tree toward a **target colour**, chosen in this order:
 
-1. **Red reservation:** red is due on the Late December race days of Classic and Senior (turns 48 and 72) and on the final (turn 78), where its race bonus lifts the race rewards. Red is targeted when the current tree should fill within 3 turns before turn 48, within 5 turns before turn 72, or on turns 73-78.
+1. **Red reservation:** red is due on the Late December race days of Classic and Senior (turns 48 and 72) and on the final (turn 78), where its race bonus lifts the race rewards. Red is targeted when the current tree should fill within 2 turns before turn 48, within 3 turns before turn 72, or on turns 73-78.
 2. **Gold hint:** when no goddess is at Lv4 and blue or yellow is at Lv3 while red is lower, a tree that should fill on turns 73-77 goes to the strongest goddess instead of red. Lv4 makes the Those Who Ran Before hint gold. A tree that can no longer fill by the final also goes to the strongest goddess.
 3. **Year-end gates:** each goddess needs Lv1 by turn 24, Lv2 by turn 48 and Lv3 by turn 72 for its year-end reward. A goddess below the next gate is targeted, blue > yellow > red.
 4. **Otherwise** blue > yellow > red.
@@ -1417,15 +1417,16 @@ Once slots 1 and 5 both hold the target, colour no longer matters.
 
 | Wisdom | Absorb |
 |---|---|
-| Red that filled up to 3 turns before turn 48 or 5 before turn 72 | On that race day, before the career race. When that day has no career race, on the turn before. |
+| Red that filled up to 2 turns before turn 48 or 3 before turn 72 | On turn 48 or 72, before that day's races. |
 | Red on turns 73-77 | On turn 78, before the final. The exception is a red that brings the first goddess to Lv4, which is absorbed by turn 77. |
-| Any other red | When energy is 50 or less (so its +50 energy is not wasted), on a race day, or after holding it 2 turns. |
-| Blue / yellow | On a race day, on a training turn where the best facility has 3+ supports, or after holding it 2 turns. Never on a Rest turn unless the hold limit is hit. |
+| Any other red | When energy is 60 or less (so its +50 energy is not wasted), on a race day, or after holding it 1 turn. |
+| Blue / yellow | On a training turn where the best facility has 2+ supports, after holding it 1 turn, or on turn 48 or 72 and in the 13 turns before. It is held through one race, except on turns 48 and 72. After holding it 2 turns it goes on any turn, even a Rest. |
+| Unknown colour (slots 1 and 5 tie) | Like blue / yellow when neither slot is red. Otherwise like any other red, and always on turn 48 or 72 and in the 13 turns before. |
 | Any other | Always on turn 77 (the level counts for Those Who Ran Before) and on turn 78 before the final. |
 
 A full tree blocks new fragments, so a red that filled earlier than that is not held for the race day.
 
-Red and race-day absorbs happen from the home screen. Blue and yellow are absorbed from the Training screen's Tree pill after the facilities are read, and the facilities are read again before the pick, since yellow turns every support into Friendship Training and red lifts facilities past Lv5.
+Red, race-turn and 2-turn-limit absorbs happen from the home screen. Other blue and yellow absorbs happen from the Training screen's Tree pill after the facilities are read, and the facilities are read again before the pick, since yellow turns every support into Friendship Training and red lifts facilities past Lv5.
 
 **Skill hints:** the Skill Hint Prioritization shortcut passes over hints on blacklisted trainings here (the blacklist is off in Junior Year, as always). It is also skipped while a Wisdom waits, on the turn a Wisdom is absorbed, and while a tree reserved for red needs slot 1 or 5.
 
