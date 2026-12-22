@@ -11,7 +11,7 @@ import kotlin.math.ceil
 // Constants
 
 /** Slots in an Insight Tree. */
-private const val TREE_SLOTS = 8
+internal const val TREE_SLOTS = 8
 
 /** Average fragments gained per turn: 88 fragments over about 58 gathering turns in the manual run. */
 private const val FRAGMENTS_PER_TURN = 1.5
