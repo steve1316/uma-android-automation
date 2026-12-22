@@ -38,10 +38,10 @@ private const val WHITE_MAX_SATURATION = 60
 private const val WHITE_MIN_VALUE = 215
 
 /** Half the side of the square patch read around each slot centre. */
-private const val SLOT_HALF = 15
+private const val SLOT_HALF = 25
 
-/** Pixels one colour band needs for a slot to count as filled. Filled slots measure 100 or more of the 900, empty ones about 0. */
-private const val SLOT_MIN_PIXELS = 80
+/** Pixels one colour band needs for a slot to count as filled. Filled slots measure 1150 or more of the 2500, empty ones about 0. */
+private const val SLOT_MIN_PIXELS = 500
 
 /** Margin around the glyph whose saturated pixels give the gem's colour. */
 private const val RING = 12
@@ -171,7 +171,7 @@ object InsightFragmentReader {
         )
 
     /** Fragment slot centres on the home and Training screens, slot 1 to 8, filled row by row. Slots 1 and 5 decide the Wisdom's colour. */
-    private val SLOT_CENTRES: List<Pair<Int, Int>> = listOf(645, 729, 813, 897).flatMap { y -> listOf(75 to y, 165 to y) }
+    private val SLOT_CENTRES: List<Pair<Int, Int>> = listOf(640, 732, 824, 915).flatMap { y -> listOf(76 to y, 169 to y) }
 
     /** The glyph masks, loaded on the first gem read. */
     @Volatile
