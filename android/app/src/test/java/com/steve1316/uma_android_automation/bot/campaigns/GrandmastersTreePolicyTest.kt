@@ -21,6 +21,15 @@ private val EMPTY: List<Goddess?> = List(8) { null }
 /** A full tree whose slots 1 and 5 lock it blue. */
 private val FULL_BLUE: List<Goddess?> = List(8) { BLUE }
 
+/** A full tree whose slots 1 and 5 lock it red. */
+private val FULL_RED: List<Goddess?> = List(8) { RED }
+
+/** A full tree tied between blue and red, so its unknown colour may be red. */
+private val TIED_WITH_RED: List<Goddess?> = List(4) { BLUE } + List(4) { RED }
+
+/** A full tree tied between blue and yellow, so its unknown colour cannot be red. */
+private val TIED_WITHOUT_RED: List<Goddess?> = List(4) { BLUE } + List(4) { YELLOW }
+
 /**
  * Builds a tree state for a test.
  *
@@ -54,7 +63,8 @@ class GrandmastersTreePolicyTest {
     @DisplayName("Target colour follows the manual run")
     inner class TargetFromManualRun {
         @Test
-        fun `matches every tree of the manual run`() {
+        fun `matches the manual run outside the red windows`() {
+            // Its trees of turns 39 and 73 are left out, since the windows for turn 48 and the final now decide those.
             val expected =
                 listOf(
                     Triple(3, intArrayOf(0, 0, 0), BLUE),
@@ -62,12 +72,10 @@ class GrandmastersTreePolicyTest {
                     Triple(18, intArrayOf(1, 0, 1), RED),
                     Triple(25, intArrayOf(1, 1, 1), BLUE),
                     Triple(32, intArrayOf(2, 1, 1), YELLOW),
-                    Triple(39, intArrayOf(2, 1, 2), RED),
                     Triple(49, intArrayOf(2, 2, 2), BLUE),
                     Triple(51, intArrayOf(3, 2, 2), YELLOW),
                     Triple(58, intArrayOf(3, 2, 3), BLUE),
                     Triple(63, intArrayOf(4, 2, 3), RED),
-                    Triple(73, intArrayOf(4, 3, 3), BLUE),
                 )
             for ((day, levels, goddess) in expected) {
                 assertEquals(goddess, GrandmastersTreePolicy.targetGoddess(state(day, levels[0], levels[1], levels[2])), "Turn $day")
@@ -86,17 +94,18 @@ class GrandmastersTreePolicyTest {
     inner class RedReservation {
         @Test
         fun `too early for the last tree before turn 48`() {
-            assertNotEquals(RED, GrandmastersTreePolicy.targetGoddess(state(35, 2, 1, 2)))
+            assertNotEquals(RED, GrandmastersTreePolicy.targetGoddess(state(39, 2, 1, 2)))
         }
 
         @Test
-        fun `reserves red when the next tree would miss turn 48`() {
-            assertEquals(RED, GrandmastersTreePolicy.targetGoddess(state(36, 2, 1, 2)))
+        fun `reserves red when the tree should fill at most two turns before turn 48`() {
+            assertEquals(RED, GrandmastersTreePolicy.targetGoddess(state(40, 2, 1, 2)))
         }
 
         @Test
         fun `a partly filled tree is counted from its free slots`() {
-            assertEquals(RED, GrandmastersTreePolicy.targetGoddess(state(38, 2, 1, 2, slots = listOf(YELLOW, YELLOW, YELLOW))))
+            assertEquals(RED, GrandmastersTreePolicy.targetGoddess(state(43, 2, 1, 2, slots = listOf(YELLOW, YELLOW, YELLOW))))
+            assertNotEquals(RED, GrandmastersTreePolicy.targetGoddess(state(43, 2, 1, 2)))
         }
 
         @Test
@@ -105,21 +114,25 @@ class GrandmastersTreePolicyTest {
         }
 
         @Test
-        fun `isRedReserved is true only inside the window`() {
-            assertTrue(GrandmastersTreePolicy.isRedReserved(state(36, 2, 1, 2)))
-            assertTrue(GrandmastersTreePolicy.isRedReserved(state(61, 3, 2, 2)))
-            assertFalse(GrandmastersTreePolicy.isRedReserved(state(35, 2, 1, 2)))
-            assertFalse(GrandmastersTreePolicy.isRedReserved(state(45, 2, 2, 2)))
-            assertFalse(GrandmastersTreePolicy.isRedReserved(state(74, 4, 3, 3)))
+        fun `isRedReserved is true only inside the windows`() {
+            for (day in listOf(40, 42, 63, 66)) assertTrue(GrandmastersTreePolicy.isRedReserved(state(day, 3, 2, 2)), "Turn $day")
+            for (day in listOf(39, 43, 62)) assertFalse(GrandmastersTreePolicy.isRedReserved(state(day, 3, 2, 2)), "Turn $day")
+        }
+
+        @Test
+        fun `a tree that can still fill for the final is reserved for red`() {
+            assertTrue(GrandmastersTreePolicy.isRedReserved(state(68, 4, 2, 3)))
+            assertTrue(GrandmastersTreePolicy.isRedReserved(state(74, 4, 3, 3)))
+            assertFalse(GrandmastersTreePolicy.isRedReserved(state(75, 4, 3, 3)), "eight slots cannot fill in three turns")
         }
 
         @Test
         fun `a reserved red tree skips the skill hint while a key slot is next`() {
-            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(36, 2, 1, 2)), "slot 1 is next")
-            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(64, 3, 2, 2, slots = listOf(RED, BLUE, BLUE, YELLOW))), "slot 5 is next")
-            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(63, 3, 2, 2, slots = listOf(RED, BLUE))), "slot 3 is not a key slot")
+            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(40, 2, 1, 2)), "slot 1 is next")
+            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(67, 3, 2, 2, slots = listOf(RED, BLUE, BLUE, YELLOW))), "slot 5 is next")
+            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(66, 3, 2, 2, slots = listOf(RED, BLUE))), "slot 3 is not a key slot")
             assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(20, 1, 0, 1)), "no red reserved")
-            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(36, 2, 1, 2, slots = FULL_BLUE)), "full tree")
+            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(46, 2, 1, 2, slots = FULL_BLUE)), "full tree")
         }
 
         @Test
@@ -130,82 +143,145 @@ class GrandmastersTreePolicyTest {
 
         @Test
         fun `a double from slot 4 can reach slot 5 on a reserved red tree`() {
-            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(64, 3, 2, 2, slots = listOf(RED, BLUE, BLUE))))
+            assertTrue(GrandmastersTreePolicy.shouldSkipSkillHint(state(66, 3, 2, 2, slots = listOf(RED, BLUE, BLUE))))
         }
 
         @Test
         fun `a full reserved tree has no next slot to guard`() {
-            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(44, 2, 1, 2, slots = FULL_BLUE)))
+            assertFalse(GrandmastersTreePolicy.shouldSkipSkillHint(state(48, 2, 1, 2, slots = FULL_BLUE)))
         }
     }
 
     @Nested
     @DisplayName("When to absorb a full tree")
     inner class Absorb {
+        /**
+         * Asks the policy about a full tree on a plain turn 20 unless told otherwise.
+         *
+         * @param wisdom The Wisdom's colour, or null when unknown.
+         * @param point Where the decision is made.
+         * @param day The turn.
+         * @param slots The full tree.
+         * @param energy The trainee's energy.
+         * @param isRaceDay Whether this is a race day.
+         * @param held Turns the full tree has waited.
+         * @param supports Supports on the best facility.
+         * @return Whether the policy absorbs now.
+         */
+        private fun absorbs(
+            wisdom: Goddess?,
+            point: AbsorbPoint,
+            day: Int = 20,
+            slots: List<Goddess?> = FULL_BLUE,
+            energy: Int = 80,
+            isRaceDay: Boolean = false,
+            held: Int = 0,
+            supports: Int = 0,
+        ): Boolean = GrandmastersTreePolicy.shouldAbsorb(state(day, slots = slots, energy = energy, isRaceDay = isRaceDay, turnsHeld = held), wisdom, point, supports)
+
         @Test
         fun `holds a reserved red until the Late Dec race day`() {
-            val red = List(8) { RED }
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(44, slots = red, energy = 30), RED, AbsorbPoint.HOME))
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(47, slots = red), RED, AbsorbPoint.HOME))
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(48, slots = red, isRaceDay = true), RED, AbsorbPoint.HOME))
+            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 46, slots = FULL_RED, energy = 30))
+            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 47, slots = FULL_RED, held = 1))
+            assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 48, slots = FULL_RED, held = 2, isRaceDay = true))
+            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 71, slots = FULL_RED, held = 2))
+            assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 72, slots = FULL_RED, held = 3, isRaceDay = true))
+        }
+
+        @Test
+        fun `a red that fills too early for the race day does not wait for it`() {
+            for (day in listOf(45, 68)) {
+                assertTrue(absorbs(RED, AbsorbPoint.HOME, day = day, slots = FULL_RED, energy = 60), "Turn $day with room for the energy")
+                assertFalse(absorbs(RED, AbsorbPoint.HOME, day = day, slots = FULL_RED, energy = 61), "Turn $day with energy to waste")
+                assertTrue(absorbs(RED, AbsorbPoint.HOME, day = day + 1, slots = FULL_RED, energy = 100, held = 1), "The turn after $day")
+            }
         }
 
         @Test
         fun `absorbs reserved red the day before when Late Dec has no career race`() {
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(47, slots = List(8) { RED }, lateDecHasCareerRace = false), RED, AbsorbPoint.HOME))
+            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(47, slots = FULL_RED, lateDecHasCareerRace = false), RED, AbsorbPoint.HOME))
         }
 
         @Test
-        fun `an unknown colour is held while energy would waste a red`() {
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(19, slots = FULL_BLUE, energy = 78), null, AbsorbPoint.HOME))
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(19, slots = FULL_BLUE, energy = 78), null, AbsorbPoint.TRAINING, bestSupports = 4))
+        fun `absorbs an unreserved red once energy is 60 or less`() {
+            assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 10, slots = FULL_RED, energy = 60))
+            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 10, slots = FULL_RED, energy = 61))
         }
 
         @Test
-        fun `an unknown colour is absorbed at low energy, on a race day, after two turns, or at the end`() {
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(19, slots = FULL_BLUE, energy = 50), null, AbsorbPoint.HOME))
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(20, slots = FULL_BLUE, isRaceDay = true), null, AbsorbPoint.HOME))
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(20, slots = FULL_BLUE, turnsHeld = 2), null, AbsorbPoint.HOME))
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(77, slots = FULL_BLUE, energy = 90), null, AbsorbPoint.HOME))
+        fun `a red in the final phase waits for the final race`() {
+            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 77, slots = FULL_RED, energy = 30, held = 3))
+            assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 78, slots = FULL_RED, isRaceDay = true))
         }
 
         @Test
-        fun `holds blue at home on a plain turn`() {
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(20, slots = FULL_BLUE, turnsHeld = 1), BLUE, AbsorbPoint.HOME))
+        fun `an unknown colour that may be red is held while energy would waste it`() {
+            assertFalse(absorbs(null, AbsorbPoint.HOME, slots = TIED_WITH_RED, energy = 61))
+            assertFalse(absorbs(null, AbsorbPoint.TRAINING, slots = TIED_WITH_RED, energy = 61, supports = 4))
         }
 
         @Test
-        fun `absorbs blue on Training only over three supports`() {
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(20, slots = FULL_BLUE), BLUE, AbsorbPoint.TRAINING, bestSupports = 3))
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(20, slots = FULL_BLUE), BLUE, AbsorbPoint.TRAINING, bestSupports = 2))
+        fun `an unknown colour that may be red is absorbed at low energy, on a race day, after a turn, or in a red run-up`() {
+            assertTrue(absorbs(null, AbsorbPoint.HOME, slots = TIED_WITH_RED, energy = 60))
+            assertTrue(absorbs(null, AbsorbPoint.HOME, slots = TIED_WITH_RED, isRaceDay = true))
+            assertTrue(absorbs(null, AbsorbPoint.HOME, slots = TIED_WITH_RED, held = 1))
+            assertTrue(absorbs(null, AbsorbPoint.HOME, day = 35, slots = TIED_WITH_RED))
+            assertFalse(absorbs(null, AbsorbPoint.HOME, day = 34, slots = TIED_WITH_RED))
         }
 
         @Test
-        fun `absorbs blue after holding it two turns`() {
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(20, slots = FULL_BLUE, turnsHeld = 2), BLUE, AbsorbPoint.HOME))
+        fun `a tie between blue and yellow follows the blue and yellow rule`() {
+            assertFalse(absorbs(null, AbsorbPoint.HOME, slots = TIED_WITHOUT_RED, energy = 30), "low energy only matters for a red")
+            assertTrue(absorbs(null, AbsorbPoint.TRAINING, slots = TIED_WITHOUT_RED, energy = 100, supports = 2))
         }
 
         @Test
-        fun `always absorbs on turns 77 and 78`() {
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(77, slots = FULL_BLUE), BLUE, AbsorbPoint.HOME))
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(78, slots = FULL_BLUE), YELLOW, AbsorbPoint.HOME))
+        fun `absorbs blue on Training over two supports`() {
+            assertTrue(absorbs(BLUE, AbsorbPoint.TRAINING, supports = 2))
+            assertFalse(absorbs(BLUE, AbsorbPoint.TRAINING, supports = 1))
         }
 
         @Test
-        fun `a blue or yellow in the run-up to a red race day is used at once`() {
+        fun `a held blue takes any turn that can train`() {
+            assertTrue(absorbs(BLUE, AbsorbPoint.TRAINING, held = 1, supports = 1))
+            assertFalse(absorbs(BLUE, AbsorbPoint.TRAINING, held = 1, supports = 0), "nothing can be trained")
+        }
+
+        @Test
+        fun `with energy too low to train a blue is absorbed on the second held turn`() {
+            assertFalse(absorbs(BLUE, AbsorbPoint.HOME, energy = 10))
+            assertFalse(absorbs(BLUE, AbsorbPoint.HOME, energy = 10, held = 1))
+            assertTrue(absorbs(BLUE, AbsorbPoint.HOME, energy = 10, held = 2))
+        }
+
+        @Test
+        fun `a blue is held through one race, not several`() {
+            for (raceDay in listOf(true, false)) {
+                assertFalse(absorbs(BLUE, AbsorbPoint.RACE, isRaceDay = raceDay), "First race, career race $raceDay")
+                assertTrue(absorbs(BLUE, AbsorbPoint.RACE, isRaceDay = raceDay, held = 1), "Second race, career race $raceDay")
+            }
+        }
+
+        @Test
+        fun `a blue that fills on a red race day still counts for the year-end level`() {
+            for (day in listOf(48, 72)) assertTrue(absorbs(BLUE, AbsorbPoint.RACE, day = day, isRaceDay = true), "Turn $day")
+            assertFalse(absorbs(BLUE, AbsorbPoint.RACE, day = 24, isRaceDay = true))
+        }
+
+        @Test
+        fun `a blue or yellow in the run-up to a red race day is used on the Training screen at once`() {
             // Holding it would leave the next tree, the red one, too little time before the race day.
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(66, slots = FULL_BLUE), BLUE, AbsorbPoint.HOME))
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(35, slots = FULL_BLUE), null, AbsorbPoint.HOME))
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(60, slots = List(8) { YELLOW }), YELLOW, AbsorbPoint.HOME))
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(34, slots = FULL_BLUE), BLUE, AbsorbPoint.HOME))
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(52, slots = FULL_BLUE), BLUE, AbsorbPoint.HOME))
+            for (day in listOf(35, 47, 59, 71)) assertTrue(absorbs(BLUE, AbsorbPoint.TRAINING, day = day), "Turn $day")
+            for (day in listOf(34, 58)) assertFalse(absorbs(BLUE, AbsorbPoint.TRAINING, day = day), "Turn $day")
         }
 
         @Test
-        fun `absorbs an unreserved red once energy is 50 or less`() {
-            val red = List(8) { RED }
-            assertTrue(GrandmastersTreePolicy.shouldAbsorb(state(10, slots = red, energy = 50), RED, AbsorbPoint.HOME))
-            assertFalse(GrandmastersTreePolicy.shouldAbsorb(state(10, slots = red, energy = 51), RED, AbsorbPoint.HOME))
+        fun `always absorbs a blue, yellow or unread Wisdom on turns 77 and 78`() {
+            assertTrue(absorbs(BLUE, AbsorbPoint.HOME, day = 77))
+            assertTrue(absorbs(YELLOW, AbsorbPoint.HOME, day = 78))
+            // The final race day shows no Fragments panel, so a tree that filled on turn 77 still has an empty slot in the last read.
+            val lastRead = List(7) { YELLOW } + null
+            assertTrue(absorbs(null, AbsorbPoint.HOME, day = 78, slots = lastRead, energy = 100, isRaceDay = true))
         }
     }
 
