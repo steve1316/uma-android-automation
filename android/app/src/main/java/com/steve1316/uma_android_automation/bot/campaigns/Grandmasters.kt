@@ -254,6 +254,8 @@ class Grandmasters(game: Game) : Campaign(game) {
     /**
      * Decides whether to absorb a ready Divine Wisdom now, and absorbs it if so. Does nothing unless the screen shows the Wisdom Ready badge.
      *
+     * The final race day shows no Fragments panel, so its slots come from the last read. The colour is unknown when that read was not a full tree.
+     *
      * @param bitmap The current home or race-day home screenshot.
      * @param isRaceDay Whether this is a career race day.
      * @param point Where the decision is made.
@@ -265,12 +267,14 @@ class Grandmasters(game: Game) : Campaign(game) {
         treeFullSinceDay = treeFullSince(treeFullSinceDay, badgeShown, point, date.day)
         if (!badgeShown) return false
 
-        val state = readTreeState(bitmap, isRaceDay)
-        val wisdom = GrandmastersTreePolicy.wisdomColour(state.slots)
+        val panelHidden = date.day >= preFinalsDay
+        val state = if (panelHidden) treeStateFor(slotCache.last, isRaceDay) else readTreeState(bitmap, isRaceDay)
+        val wisdom = if (panelHidden && null in state.slots) null else GrandmastersTreePolicy.wisdomColour(state.slots)
+        val slotLetters = state.slots.joinToString("") { it?.name?.take(1) ?: "." }
         val absorb = GrandmastersTreePolicy.shouldAbsorb(state, wisdom, point, bestSupports)
         MessageLog.i(
             TAG,
-            "[GRANDMASTERS] Divine Wisdom ready (${wisdom ?: "unknown colour"}, held ${state.turnsHeld} turn(s), energy ${state.energy}, levels ${state.levels}): " +
+            "[GRANDMASTERS] Divine Wisdom ready (${wisdom ?: "unknown colour"}, held ${state.turnsHeld} turn(s), energy ${state.energy}, levels ${state.levels}, slots $slotLetters): " +
                 if (absorb) "absorbing now." else "holding.",
         )
         return absorb && absorbWisdom(wisdom, fromTraining = point == AbsorbPoint.TRAINING)
