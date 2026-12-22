@@ -2,7 +2,6 @@ package com.steve1316.uma_android_automation.bot.campaigns
 
 import com.steve1316.uma_android_automation.utils.FragmentGem
 import com.steve1316.uma_android_automation.utils.Goddess
-import com.steve1316.uma_android_automation.utils.InsightFragmentReader
 import net.ricecode.similarity.LevenshteinDistanceStrategy
 import net.ricecode.similarity.StringSimilarityServiceImpl
 import kotlin.math.ceil

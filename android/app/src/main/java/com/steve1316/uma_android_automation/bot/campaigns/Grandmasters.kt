@@ -246,7 +246,10 @@ class Grandmasters(game: Game) : Campaign(game) {
         treeFullSinceDay = null
         lastAbsorbDay = date.day
         slotCache.emptied()
-        MessageLog.i(TAG, "[GRANDMASTERS] Absorbed the ${wisdom ?: "unknown-colour"} Divine Wisdom on turn ${date.day}. Insight Levels $before -> ${if (bLevelsStale) "re-read next turn" else levels}.")
+        MessageLog.i(
+            TAG,
+            "[GRANDMASTERS] Absorbed the ${wisdom ?: "unknown-colour"} Divine Wisdom on turn ${date.day}. Insight Levels $before -> ${if (bLevelsStale) "re-read next turn" else levels}.",
+        )
         if (!fromTraining) trainee.updateEnergy(game.imageUtils)
         return true
     }
