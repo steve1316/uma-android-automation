@@ -116,4 +116,49 @@ class TrainingTabSwitchTest {
         assertEquals(1, button.taps)
         assertEquals(0, clock.pauses, "the header check comes before the first pause")
     }
+
+    @Test
+    @DisplayName("No tap while no training's header is known to show")
+    fun testNoTapWhileNoHeaderIsKnown() {
+        val clock = Clock()
+        val button = FakeButton()
+        val switched = switchTrainingTab(button::tap, { false }, clock::pause, elsewhere = { false }, nowMs = { clock.now })
+        assertFalse(switched)
+        assertEquals(0, button.taps, "a tap could land on the selected training and start it")
+    }
+
+    @Test
+    @DisplayName("No second tap once the old header is gone")
+    fun testNoSecondTapOnceTheOldHeaderIsGone() {
+        val clock = Clock()
+        val button = FakeButton()
+        var elsewhere = true
+        val tap = { button.tap().also { elsewhere = false } }
+        val switched = switchTrainingTab(tap, { false }, clock::pause, elsewhere = { elsewhere }, nowMs = { clock.now })
+        assertFalse(switched)
+        assertEquals(1, button.taps, "the first tap may have selected a training whose header did not match")
+    }
+
+    @Test
+    @DisplayName("A tap goes through while another training's header shows")
+    fun testTapsWhenAnotherHeaderShows() {
+        val clock = Clock()
+        val button = FakeButton()
+        val switched = switchTrainingTab(button::tap, { button.taps > 0 }, clock::pause, elsewhere = { true }, nowMs = { clock.now })
+        assertTrue(switched)
+        assertEquals(1, button.taps)
+    }
+
+    @Test
+    @DisplayName("With no header ever showing, it gives up after each attempt's wait without tapping")
+    fun testGivesUpWithoutTappingWhenNoHeaderEverShows() {
+        val clock = Clock()
+        val button = FakeButton()
+        var misses = 0
+        val switched = switchTrainingTab(button::tap, { false }, clock::pause, elsewhere = { false }, onMiss = { misses++ }, nowMs = { clock.now })
+        assertFalse(switched)
+        assertEquals(0, button.taps)
+        assertEquals(3, misses, "every attempt counts as a miss, so the turn moves on")
+        assertTrue(clock.now <= 3 * 1000L + 200, "no attempt waits longer than its header wait")
+    }
 }

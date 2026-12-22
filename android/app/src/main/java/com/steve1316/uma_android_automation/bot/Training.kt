@@ -125,6 +125,16 @@ internal fun isStaminaFloorActive(stamina: Int, turnsToGoal: Int?): Boolean = tu
  */
 internal fun staminaFirst(priority: List<StatName>): List<StatName> = listOf(StatName.STAMINA) + (priority - StatName.STAMINA)
 
+/**
+ * Picks the skill hint the hint shortcut takes: the first one that is not on a skipped training. A hint that matched no training button counts as
+ * usable, so the caller still reports it.
+ *
+ * @param hintStats Each hint's training in screen order, null when it matched no training button.
+ * @param skipped The trainings whose hints are passed over.
+ * @return The index of the hint to take, or null when every hint is on a skipped training.
+ */
+internal fun firstUsableHint(hintStats: List<StatName?>, skipped: Collection<StatName?>): Int? = hintStats.indices.firstOrNull { hintStats[it] == null || hintStats[it] !in skipped }
+
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // Training tab switch
@@ -133,11 +143,13 @@ internal fun staminaFirst(priority: List<StatName>): List<StatName> = listOf(Sta
  * Taps a training button and waits for its header, tapping again only after the header had [headerWaitMs] to show.
  *
  * A tap on the training that is already selected starts it, so a header that is merely slow must not lead to a second tap. A tap that did not land is still
- * retried, so one dropped tap does not cost the switch.
+ * retried, so one dropped tap does not cost the switch. A tap also needs another training's header on screen. When no header matches, the selected
+ * training is unknown and may be this one, so the attempt only waits.
  *
  * @param tap Finds and taps the button. False when the button was not found, so nothing was tapped and it is safe to look again.
  * @param headerShown Whether the training's header shows.
  * @param pause Waits between looks.
+ * @param elsewhere Whether another training's header shows, which makes a tap safe.
  * @param onMiss Runs after each attempt that did not show the header, like forgetting a saved tap spot so the button is matched again.
  * @param headerWaitMs How long to wait for the header after each tap before tapping again.
  * @param nowMs The current time in milliseconds.
@@ -147,12 +159,14 @@ internal fun switchTrainingTab(
     tap: () -> Boolean,
     headerShown: () -> Boolean,
     pause: () -> Unit,
+    elsewhere: () -> Boolean = { true },
     onMiss: () -> Unit = {},
     headerWaitMs: Long = 1000L,
     nowMs: () -> Long = System::currentTimeMillis,
 ): Boolean {
     repeat(TAB_SWITCH_ATTEMPTS) {
-        if (tap()) {
+        if (!elsewhere() || tap()) {
+            // After a tap, or with no header known, wait the full header time. Without a known header nothing is tapped.
             val deadline = nowMs() + headerWaitMs
             do {
                 if (headerShown()) return true
@@ -1517,19 +1531,42 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
     }
 
     /**
-     * Switches the Training screen to a facility that is not selected, checking its header after each tap.
+     * Whether another facility's header shows, which proves `statName` is not selected and a tap on its button cannot start it.
+     *
+     * @param statName The facility about to be tapped.
+     * @return True if one of the other four headers matches the current screen.
+     */
+    private fun otherHeaderShown(statName: StatName): Boolean {
+        val bitmap = game.imageUtils.getSourceBitmap()
+        return iconTrainingHeaders.any { (stat, header) -> stat != statName && header.check(game.imageUtils, sourceBitmap = bitmap) }
+    }
+
+    /**
+     * Switches the Training screen to a facility that is not selected, checking its header after each tap. A tap needs another facility's header
+     * on screen first, since a tap on the selected facility trains it.
      *
      * @param statName The facility to switch to.
+     * @param knownElsewhere Whether the caller just confirmed another facility's header, which spares the first check.
      * @return True once the facility's header shows.
      */
-    private fun switchToFacility(statName: StatName): Boolean {
+    private fun switchToFacility(statName: StatName, knownElsewhere: Boolean = false): Boolean {
         val header: ComponentInterface = iconTrainingHeaders[statName]!!
+        var confirmed = knownElsewhere
         // A miss means the tap at the saved spot did not land, so the next tap matches the button again.
         if (
             switchTrainingTab(
                 { tapUnselectedTrainingButton(statName) },
                 { header.check(game.imageUtils) },
                 { game.wait(0.2, skipWaitingForLoading = true) },
+                elsewhere = {
+                    // The caller's confirmation covers the first tap only. Later taps need a fresh look.
+                    if (confirmed) {
+                        confirmed = false
+                        true
+                    } else {
+                        otherHeaderShown(statName)
+                    }
+                },
                 onMiss = { unselectedButtonLocations.remove(statName) },
             )
         ) {
@@ -1730,7 +1767,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
 
             // If this option isn't enabled, then we just do a fast lazy validation.
             if (!enableTrainingAnalysisValidation) {
-                return switchToFacility(statName)
+                return switchToFacility(statName, knownElsewhere = selectedStat != null)
             }
 
             // Perform full validation.
@@ -1858,28 +1895,33 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         }
 
         // Early skill hint detection: If prioritization is enabled, scan for skill hints before analyzing trainings.
-        // This ensures skill hints are detected even if some trainings are blacklisted.
-        if (!test && enablePrioritizeSkillHints) {
+        // This ensures skill hints are detected even if some trainings are blacklisted, unless the scenario makes hints obey the blacklist.
+        if (!test && enablePrioritizeSkillHints && !skipSkillHintPriority()) {
             val isFinals = campaign.checkFinals()
             MessageLog.v(TAG, "[TRAINING] Skill hint prioritization is enabled. Scanning for skill hints before training analysis...")
             val hintSourceBitmap = game.imageUtils.getSourceBitmap()
             val skillHintLocations: ArrayList<Point> = IconStatSkillHint.findAll(game.imageUtils, sourceBitmap = hintSourceBitmap, region = game.imageUtils.regionBottomHalf)
             if (skillHintLocations.isNotEmpty()) {
-                val firstHint = skillHintLocations.first()
+                // Map each hint icon to the nearest training button to learn which stat it belongs to.
+                val buttonLocations: List<Pair<StatName, Point>> =
+                    trainingButtons.entries.mapNotNull { (statName, button) ->
+                        button.findImageWithBitmap(game.imageUtils, hintSourceBitmap, region = game.imageUtils.regionBottomHalf)?.let { statName to it }
+                    }
+                val hintStats: List<StatName?> =
+                    skillHintLocations.map { hint ->
+                        buttonLocations
+                            .minByOrNull { (_, button) ->
+                                val dx = button.x - hint.x
+                                val dy = button.y - hint.y
+                                dx * dx + dy * dy
+                            }?.first
+                    }
+                val hintIndex: Int? = firstUsableHint(hintStats, if (skillHintsObeyBlacklist()) effectiveBlacklist() else emptyList())
+                val hintStat: StatName? = hintIndex?.let { hintStats[it] }
 
-                // Map the hint icon to the nearest training button to learn which stat it belongs to.
-                val hintStat: StatName? =
-                    trainingButtons.entries
-                        .mapNotNull { (statName, button) ->
-                            val buttonLocation = button.findImageWithBitmap(game.imageUtils, hintSourceBitmap, region = game.imageUtils.regionBottomHalf) ?: return@mapNotNull null
-                            val dx = buttonLocation.x - firstHint.x
-                            val dy = buttonLocation.y - firstHint.y
-                            statName to (dx * dx + dy * dy)
-                        }
-                        .minByOrNull { it.second }
-                        ?.first
-
-                if (hintStat == null) {
+                if (hintIndex == null) {
+                    MessageLog.i(TAG, "[TRAINING] Every skill hint is on a blacklisted training. Proceeding with normal training analysis.")
+                } else if (hintStat == null) {
                     MessageLog.w(
                         TAG,
                         "[WARN] analyzeTrainings:: Found ${skillHintLocations.size} skill hint(s) but could not map any to a training button. Falling back to normal training analysis.",
@@ -1907,7 +1949,8 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                                 "its failure chance ($hintFailureChance%) is within the threshold ($effectiveFailureChance%)"
                             }
                         MessageLog.i(TAG, "[TRAINING] Tapping skill hint on $hintStat training because $reason. Skipping further training analysis.")
-                        game.tap(firstHint.x, firstHint.y, IconStatSkillHint.template.path, taps = 3)
+                        val hintLocation = skillHintLocations[hintIndex]
+                        game.tap(hintLocation.x, hintLocation.y, IconStatSkillHint.template.path, taps = 3)
                         hintTrainingExecuted = hintStat
                         hintTrainingFailureChance = hintFailureChance
                         game.waitForLoading()
@@ -2674,6 +2717,27 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
     open fun getExtraLogFields(training: TrainingOption): List<String> = emptyList()
 
     /**
+     * Lets a scenario turn off the skill hint shortcut for this turn, so every facility is scored instead.
+     *
+     * @return True to skip the shortcut this turn.
+     */
+    open fun skipSkillHintPriority(): Boolean = false
+
+    /**
+     * Lets a scenario make the skill hint shortcut pass over hints on blacklisted trainings.
+     *
+     * @return True to pass over them. By default every hint counts, blacklisted or not.
+     */
+    open fun skillHintsObeyBlacklist(): Boolean = false
+
+    /**
+     * Runs a scenario side-action once the facilities are read, before the pick.
+     *
+     * @return True when the action changed the Training screen, so the facilities must be read again.
+     */
+    open fun onTrainingsAnalyzed(): Boolean = false
+
+    /**
      * Returns the per-mode key factors for the selection explanation. The dispatch is exhaustive so every scoring mode has explanation logic that matches
      * the scorer that produced the score. Override only to add scenario-specific factors on top of the base per-mode set.
      *
@@ -3008,7 +3072,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         if (trainingMap.isEmpty() && skippedTrainingMap.isEmpty()) {
             if (!needsEnergyRecovery) {
                 sb.appendLine("Could not confirm bot is on the Training screen. No analysis performed.")
-            } else if (trainWitDuringFinale && campaign.date.day > 72) {
+            } else if (trainWitDuringFinale && campaign.checkFinals()) {
                 sb.appendLine("Energy recovery needed. No analysis performed. Bot will force Wit training during Finale.")
             } else {
                 sb.appendLine("Energy recovery needed. No analysis performed.")
@@ -3118,6 +3182,12 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             game.wait(0.5)
             // Acquire the percentages and stat gains for each training.
             analyzeTrainings()
+            // A scenario side-action can change the screen (Grandmasters absorbing a Divine Wisdom), so the facilities are read again.
+            // The cache holds this turn's pre-absorb reads, so it is cleared first or the re-read would just return it.
+            if (hintTrainingExecuted == null && onTrainingsAnalyzed()) {
+                clearAnalysisCache()
+                analyzeTrainings()
+            }
             val hintStat = hintTrainingExecuted
             trainingSelected =
                 when {
@@ -3132,12 +3202,13 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             // The hint taps already started their training, so backing out or tapping again would land on its animation.
             if (hintStat == null && trainingMap.isEmpty()) {
                 // Check if we should force Wit training during the Finale instead of recovering energy.
-                // Always force Wit on turn 75 since recovering energy on the very last turn is completely useless.
-                if ((trainWitDuringFinale && campaign.date.day > 72) || campaign.date.day == 75) {
+                // Always force Wit on the last training turn since recovering energy then is completely useless.
+                val bIsLastTrainingTurn = campaign.date.day == campaign.lastTrainingTurn
+                if ((trainWitDuringFinale && campaign.checkFinals()) || bIsLastTrainingTurn) {
                     val finaleReason =
-                        if (campaign.date.day == 75) {
-                            MessageLog.v(TAG, "[TRAINING] It is the final turn. Forcing Wit training instead of recovering energy since resting provides zero benefit now.")
-                            "Finale Turn 75: forcing WIT via direct button click (resting on final turn is wasteful)"
+                        if (bIsLastTrainingTurn) {
+                            MessageLog.v(TAG, "[TRAINING] It is the last training turn. Forcing Wit training instead of recovering energy since resting provides zero benefit now.")
+                            "Last training turn ${campaign.lastTrainingTurn}: forcing WIT via direct button click (resting on the last training turn is wasteful)"
                         } else {
                             MessageLog.v(TAG, "[TRAINING] There is not enough energy for training to be done but the setting to train Wit during the Finale is enabled. Forcing Wit training...")
                             "Finale forced WIT (trainWitDuringFinale enabled and day>72, no other training viable)"

@@ -22,6 +22,24 @@ class CampaignDecisionTest {
     }
 
     @Test
+    @DisplayName("Grandmasters skips mood recovery only for its last three training turns")
+    fun testGrandmastersMoodRecoverySkip() {
+        assertFalse(shouldSkipMoodRecoveryForFinale(73, lastTrainingTurn = 77), "Turn 73 has five training turns left")
+        assertFalse(shouldSkipMoodRecoveryForFinale(74, lastTrainingTurn = 77), "Turn 74 has four training turns left")
+        assertTrue(shouldSkipMoodRecoveryForFinale(75, lastTrainingTurn = 77), "Turn 75 has three training turns left")
+        assertTrue(shouldSkipMoodRecoveryForFinale(77, lastTrainingTurn = 77), "Turn 77 is the last training turn")
+    }
+
+    @Test
+    @DisplayName("Stop Before Finals stops only on the stop day")
+    fun testShouldStopBeforeFinals() {
+        assertTrue(shouldStopBeforeFinals(day = 73, stopDay = 73), "Grandmasters stops on turn 73, after the SWBC")
+        assertFalse(shouldStopBeforeFinals(day = 72, stopDay = 73), "Turn 72 still plays the SWBC")
+        assertFalse(shouldStopBeforeFinals(day = 74, stopDay = 73), "Past the stop day the check is skipped")
+        assertTrue(shouldStopBeforeFinals(day = 72, stopDay = 72), "Other scenarios stop on turn 72")
+    }
+
+    @Test
     @DisplayName("Mood recovery floor parses the setting and falls back to GOOD on anything unexpected")
     fun testParseMoodRecoveryFloor() {
         assertEquals(Mood.GOOD, parseMoodRecoveryFloor("GOOD"), "GOOD keeps the base recover-below-Good behavior")

@@ -152,6 +152,24 @@ val ButtonGrandLiveLessonsBig = button("grandlive_lessons_big", Region.bottomHal
 val ButtonGrandLiveConcert = button("grandlive_concert", Region.bottomHalf)
 val ButtonGrandLiveGrandConcert = button("grandlive_grand_concert", Region.bottomHalf)
 val ButtonGrandLiveStart = button("grandlive_start", Region.bottomHalf)
+
+/** Grandmasters home Insight Tree button, also on the race-day home. */
+val ButtonGrandmastersTree = button("grandmasters_tree", Region.bottomHalf)
+
+/** Grandmasters orange "Tree" pill above the Fragments panel on the Training screen. */
+val ButtonGrandmastersTreeTraining = button("grandmasters_tree_training", Region.topHalf)
+
+/** Grandmasters Absorb button in the Insight Tree dialog and its confirmation. */
+val ButtonGrandmastersAbsorb = button("grandmasters_absorb", Region.bottomHalf)
+
+/** Grandmasters year-end race button (GUR / WBC / SWBC) on the Late December race-day home. */
+val ButtonGrandmastersYearEndRace = button("grandmasters_year_end_race", Region.bottomHalf)
+
+/** Grandmasters final race button ("GRAND MASTERS Race!") on the last race-day home. */
+val ButtonGrandmastersFinalRace = button("grandmasters_final_race", Region.bottomHalf)
+
+/** Grandmasters home Recreation button, smaller than the standard and mini templates. */
+val ButtonGrandmastersRecreation = button("grandmasters_recreation", Region.bottomHalf)
 val ButtonRest = button("rest", Region.bottomHalf)
 val ButtonRestAndRecreation = button("rest_and_recreation", Region.bottomHalf)
 val ButtonInfirmary = button("infirmary", Region.bottomHalf)

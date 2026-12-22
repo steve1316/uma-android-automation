@@ -53,6 +53,15 @@ class CountParsingTest {
     }
 
     @Test
+    @DisplayName("normalizeTurnsRemainingText reads the countdown's 3, which OCR sees as m, as 3")
+    fun testNormalizeTurnsRemainingText() {
+        assertEquals("3", normalizeTurnsRemainingText("m"), "the stylized 3 read as m")
+        assertEquals("3", normalizeTurnsRemainingText(" M "), "upper case with spaces")
+        assertEquals("11", normalizeTurnsRemainingText("11"), "a real countdown is untouched")
+        assertEquals("Race Day", normalizeTurnsRemainingText("Race Day"), "a label is untouched")
+    }
+
+    @Test
     @DisplayName("parseTurnsRemaining returns null when the read overflows")
     fun testParseTurnsRemainingOverflow() {
         assertNull(parseTurnsRemaining("123456789012"), "too large for an Int")

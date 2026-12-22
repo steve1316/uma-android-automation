@@ -3,12 +3,16 @@
         "favorites": ["30052", "30028", "30101", "30107"],
         "types": ["Speed", "Wit"]
     },
+    "Grandmasters": {
+        "favorites": ["30137", "30028", "30101"],
+        "types": ["Speed", "Wit"]
+    },
     "Trackblazer": {
-        "favorites": ["30028", "30078", "30097", "30054"],
+        "favorites": ["30028", "30078", "30097", "30054", "30086", "30067"],
         "types": ["Speed", "Wit"]
     },
     "Unity Cup": {
-        "favorites": ["30101", "30028", "30010", "30097"],
+        "favorites": ["30101", "30028", "30010", "30097", "30036"],
         "types": ["Wit", "Speed"]
     },
     "URA Finale": {

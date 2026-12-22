@@ -82,6 +82,18 @@ val LabelGrandLiveMaxHype = label("grandlive_max_hype")
 val LabelGrandLivePerformancePoints = label("grandlive_performance_points", Region.leftHalf)
 val LabelGrandLiveLessonCost = label("grandlive_performance_point_cost", Region.leftHalf)
 
+/** Grandmasters "Fragments" panel header on the home and Training screens. */
+val LabelGrandmastersFragments = label("grandmasters_fragments", Region.leftHalf)
+
+/** Grandmasters "Wisdom Ready" badge over the Tree button on the home, race-day home and Training screens while a Divine Wisdom waits. */
+val LabelGrandmastersWisdomReady = label("grandmasters_wisdom_ready")
+
+/** Grandmasters "Wisdom Acquired!" turn-start popup and merge splash. */
+val LabelGrandmastersWisdomAcquired = label("grandmasters_wisdom_acquired")
+
+/** Grandmasters "Learnable!" tag under a Divine Wisdom in the Insight Tree dialog. */
+val LabelGrandmastersLearnable = label("grandmasters_learnable")
+
 // Dailies
 val LabelClubMenu = label("club_menu", Region.topQuarter)
 

@@ -526,4 +526,92 @@ class GameDateTest {
             assertNull(GameDate.preDebutTurnFromCountdown(""))
         }
     }
+
+    // =========================================================================
+    // Grandmasters final phase (turns 73-78)
+    // =========================================================================
+
+    @Nested
+    @DisplayName("parseGrandmastersFinalDay()")
+    inner class ParseGrandmastersFinalDayTests {
+        @Test
+        fun `turns left count down to the final`() {
+            assertEquals(73, GameDate.parseGrandmastersFinalDay("5 turn(s) left"))
+            assertEquals(75, GameDate.parseGrandmastersFinalDay("3 turns left"))
+            assertEquals(77, GameDate.parseGrandmastersFinalDay("1 turn(s) left"))
+        }
+
+        @Test
+        fun `reads the digit next to a misread unit`() {
+            assertEquals(73, GameDate.parseGrandmastersFinalDay("5 turnis) left"))
+        }
+
+        @Test
+        fun `reads a crop that holds only the digit`() {
+            assertEquals(74, GameDate.parseGrandmastersFinalDay("4"))
+        }
+
+        @Test
+        fun `GOAL is the final race turn`() {
+            assertEquals(78, GameDate.parseGrandmastersFinalDay("GOAL"))
+            assertEquals(78, GameDate.parseGrandmastersFinalDay("G0AL"))
+            assertEquals(78, GameDate.parseGrandmastersFinalDay("GO"))
+        }
+
+        @Test
+        fun `rejects reads the counter never shows`() {
+            assertNull(GameDate.parseGrandmastersFinalDay(""))
+            assertNull(GameDate.parseGrandmastersFinalDay("9 turn(s) left"))
+            assertNull(GameDate.parseGrandmastersFinalDay("0"))
+        }
+    }
+
+    @Nested
+    @DisplayName("grandmastersFinalDayOrKeep()")
+    inner class GrandmastersFinalDayOrKeepTests {
+        @Test
+        fun `a good read wins`() {
+            assertEquals(76, GameDate.grandmastersFinalDayOrKeep("2 turn(s) left", previousDay = 74))
+        }
+
+        @Test
+        fun `an unreadable counter keeps a final-phase turn instead of going back to 73`() {
+            assertEquals(77, GameDate.grandmastersFinalDayOrKeep("l turn(s) left", previousDay = 77))
+            assertEquals(78, GameDate.grandmastersFinalDayOrKeep("", previousDay = 78))
+        }
+
+        @Test
+        fun `an unreadable counter right after turn 72 starts the final phase`() {
+            assertEquals(73, GameDate.grandmastersFinalDayOrKeep("", previousDay = 72))
+            assertEquals(73, GameDate.grandmastersFinalDayOrKeep("", previousDay = null))
+        }
+    }
+
+    @Nested
+    @DisplayName("Grandmasters final phase date")
+    inner class GrandmastersFinalPhaseTests {
+        @Test
+        fun `GM Underway is the final phase only in Grandmasters`() {
+            assertTrue(GameDate.isFinaleString("GM Underway", "Grandmasters"))
+            assertFalse(GameDate.isFinaleString("GM Underway", "URA Finale"))
+            assertFalse(GameDate.isFinaleString("Classic Year Late Mar", "Grandmasters"))
+        }
+
+        @Test
+        fun `days 73 to 78 are final-phase days`() {
+            for (day in 73..78) {
+                val date = GameDate(day)
+                assertTrue(date.bIsFinaleSeason, "Expected day $day in the final phase")
+                assertEquals(day, date.day)
+            }
+        }
+
+        @Test
+        fun `final-phase days read as Grandmasters turns`() {
+            val date = GameDate(73).apply { bIsGrandmastersFinal = true }
+            assertEquals("Grandmasters Final Phase 1/5 (Turn 73)", date.toString())
+            date.updateDay(78)
+            assertEquals("Grandmasters Final Race (Turn 78)", date.toString())
+        }
+    }
 }

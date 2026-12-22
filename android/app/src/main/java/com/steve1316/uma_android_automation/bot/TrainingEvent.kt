@@ -702,6 +702,9 @@ class TrainingEvent(private val game: Game, private val campaign: Campaign) {
         // Check for special event overrides first.
         val specialEventResult = checkSpecialEventOverride(eventTitle)
 
+        // Scenario events missing from the event database are matched on the raw OCR title, which a fuzzy match would map to an unrelated event.
+        val scenarioOption: Int? = campaign.pickScenarioEventOption(rawTitle)
+
         // Handle Tutorial events by detecting the number of options on screen.
         if (eventTitle == "Tutorial") {
             isTutorialEvent = true
@@ -747,6 +750,10 @@ class TrainingEvent(private val game: Game, private val campaign: Campaign) {
             campaign.training.onDuelEntered()
             specialEventHandled = true
             duelHandled = true
+        } else if (scenarioOption != null) {
+            MessageLog.i(TAG, "[TRAINING_EVENT] Scenario event \"$rawTitle\" detected. The scenario picked option ${scenarioOption + 1}.")
+            optionSelected = scenarioOption
+            specialEventHandled = true
         } else if (specialEventResult != null) {
             val (selectedOptionIndex, _) = specialEventResult
             optionSelected = selectedOptionIndex

@@ -79,6 +79,9 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
     private val targets: List<String> =
         settings.friendCard.takeIf { it.isNotEmpty() }?.let { listOf(it) } ?: settings.friendFavorites[settings.scenario]?.favorites.orEmpty()
 
+    /** How many times the list may be refreshed while no target is in it. */
+    private val maxRefreshes: Int = CareerCatalog.friendRefreshes(settings.scenario, settings.friendCard, settings.friendMaxRefreshes)
+
     /** The target cards in the catalog. */
     private val targetCards: List<SupportCard> = targets.mapNotNull { settings.supportCards[it] }
 
@@ -118,9 +121,9 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
     private fun borrowTarget(): Boolean {
         if (targetCards.isEmpty()) return false
         val kinds = targetCards.flatMap { listOf(it.rarity, it.type) }.toSet()
-        for (attempt in 0..settings.friendMaxRefreshes) {
+        for (attempt in 0..maxRefreshes) {
             if (attempt > 0) {
-                MessageLog.i(TAG, "[CAREER SETUP] No wanted friend card in the list. Refreshing ($attempt/${settings.friendMaxRefreshes}).")
+                MessageLog.i(TAG, "[CAREER SETUP] No wanted friend card in the list. Refreshing ($attempt/$maxRefreshes).")
                 if (!ButtonCareerStartFriendRefresh.click(game.imageUtils, tries = 5)) return false
                 game.wait(1.5)
             }

@@ -37,6 +37,9 @@ val IconDoubleCircle = icon("double_circle")
 val IconUnityCupRaceEndLogo = icon("unity_cup_race_end_logo", Region.topHalf)
 val IconTazuna = icon("tazuna", Region.topHalf)
 val IconGrandLiveGreatHype = icon("grandlive_great_hype", Region.topHalf)
+
+/** Grandmasters "x2" double-fragment badge on an action's gem. It needs 0.9, since a wrong screen scores up to 0.83. */
+val IconGrandmastersDouble = icon("grandmasters_x2", confidence = 0.9)
 val IconRaceDayRibbon = icon("race_day_ribbon", Region.bottomHalf)
 val IconRaceHistory1st = icon("race_history_1st")
 val IconGoalRibbon = icon("goal_ribbon", Region.leftHalf)

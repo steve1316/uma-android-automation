@@ -49,6 +49,7 @@ import com.steve1316.uma_android_automation.components.LabelCareerStartPotential
 import com.steve1316.uma_android_automation.components.LabelCareerStartScenarioSelectHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartSupportFormationHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartTraineeSelectHeader
+import com.steve1316.uma_android_automation.components.LabelGrandmastersWisdomAcquired
 import com.steve1316.uma_android_automation.types.TrackDistance
 import com.steve1316.uma_android_automation.utils.Anchor
 import com.steve1316.uma_android_automation.utils.CustomImageUtils
@@ -64,17 +65,21 @@ import kotlin.math.roundToInt
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // Screen geometry, measured at 1080x1920 as offsets from a template on the same screen so it holds wherever the screen puts that template
 
-/** The orange keyword in each scenario's description on Scenario Select, keyed by the `general.scenario` value. */
+/**
+ * The orange keyword in each scenario's description on Scenario Select, keyed by the `general.scenario` value.
+ * The Grandmasters keyword ends at a line end, where ML Kit drops the last letters on some crops, so only its stem is matched.
+ */
 private val SCENARIO_KEYWORDS: Map<String, String> =
     mapOf(
         "URA Finale" to "urafinale",
         "Unity Cup" to "unitycup",
         "Trackblazer" to "twinklestar",
         "Grand Live" to "grandconcert",
+        "Grandmasters" to "grandmast",
     )
 
-/** The scenario description box on Scenario Select, from the Next button. */
-private val SCENARIO_DESCRIPTION = intArrayOf(-455, -316, 900, 180)
+/** The scenario description box on Scenario Select, from the Next button. It has spare room above and below, since the box lands lower at 1080x2340. */
+private val SCENARIO_DESCRIPTION = intArrayOf(-455, -336, 900, 240)
 
 /**
  * A one-pixel row across the middle of the TP bar in the top bar on Scenario Select, from the screen's header. The bar is read instead of the
@@ -528,6 +533,10 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             } else if (ButtonHomeFullStats.check(game.imageUtils, sourceBitmap = bitmap)) {
                 MessageLog.i(TAG, "[CAREER SETUP] Already inside a career. Handing over to the career loop.")
                 return false
+            } else if (LabelGrandmastersWisdomAcquired.check(game.imageUtils, sourceBitmap = bitmap)) {
+                // A resumed Grandmasters career can open on this popup. Its artwork title defeats the dialog OCR, and the career loop closes it.
+                MessageLog.i(TAG, "[CAREER SETUP] Already inside a career behind the Wisdom Acquired popup. Handing over to the career loop.")
+                return false
             } else if (LabelCareerStartSupportFormationHeader.check(game.imageUtils, sourceBitmap = bitmap)) {
                 handleSupportFormation(bitmap)
             } else if (LabelCareerStartLegacySelectHeader.check(game.imageUtils, sourceBitmap = bitmap)) {
@@ -564,7 +573,12 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
         // The description box is centered on screen while Next is pinned to the bottom, so on a tall screen the box sits farther above Next.
         val description = ScreenLayout.region(SCENARIO_DESCRIPTION, Anchor.CENTER, relativeTo = Anchor.BOTTOM)
         repeat(MAX_CAROUSEL_TAPS) {
-            val text = ocr(game.imageUtils.getSourceBitmap(), next, description, "scenarioDescription").lowercase().filter { it.isLetter() }
+            // ML Kit can split the description into several blocks, and the keyword may be in any of them.
+            val (x, y, w, h) = anchoredRegion(game.imageUtils, next, description).toList()
+            val text =
+                game.imageUtils.performOCROnRegion(game.imageUtils.getSourceBitmap(), x, y, w, h, useThreshold = false, ocrEngine = "mlkit", debugName = "scenarioDescription", joinAllBlocks = true)
+                    .lowercase()
+                    .filter { it.isLetter() }
             if (text.contains(keyword)) {
                 MessageLog.i(TAG, "[CAREER SETUP] Selected the ${settings.scenario} scenario.")
                 ButtonNext.click(game.imageUtils, tries = 5)
@@ -645,9 +659,11 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             if (settings.legacyMode == "keep") {
                 if (!keepLastParents(bitmap)) return
             } else {
-                // Clear both slots first so neither picker shows the other slot's parent as taken.
-                ButtonCareerStartLegacyReset.click(game.imageUtils, sourceBitmap = bitmap)
-                game.wait(1.5)
+                // Clear both slots first so neither picker shows the other slot's parent as taken. Reset is greyed out while both slots are empty.
+                if (ButtonCareerStartLegacyReset.checkDisabled(game.imageUtils, bitmap) == false) {
+                    ButtonCareerStartLegacyReset.click(game.imageUtils, sourceBitmap = bitmap)
+                    game.wait(1.5)
+                }
                 val wanted = if (settings.legacyMode == "custom") settings.sparkWishList else smartWishList
                 val picker = LegacyPicker(game, settings, wanted)
                 for (slot in 1..2) pickParent(slot, picker)
