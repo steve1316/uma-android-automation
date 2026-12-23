@@ -211,7 +211,7 @@ abstract class Task(game: Game) : DialogHandler(game) {
         var bWasDialogHandled = false
         var dialogResult: DialogHandlerResult = DialogHandlerResult.NoDialogDetected
         // Detect the first dialog on the passed screenshot so handleDialogs() does not capture again. Later dialogs are detected on fresh screenshots.
-        var pendingDialog: DialogInterface? = sourceBitmap?.let { DialogUtils.getDialog(game.imageUtils, it) ?: return false }
+        var pendingDialog: DialogInterface? = sourceBitmap?.let { DialogUtils.getDialog(game.imageUtils, it) ?: return dismissUnknownPopup(it) }
         val startTime = System.currentTimeMillis()
         while (System.currentTimeMillis() - startTime < timeoutMs) {
             dialogResult = handleDialogs(pendingDialog)
@@ -235,6 +235,14 @@ abstract class Task(game: Game) : DialogHandler(game) {
 
         return bWasDialogHandled
     }
+
+    /**
+     * Gives the task a chance to dismiss a popup whose title matches no known dialog. Does nothing by default.
+     *
+     * @param sourceBitmap The screenshot no known dialog was found on.
+     * @return True if a popup was dismissed, false otherwise.
+     */
+    protected open fun dismissUnknownPopup(sourceBitmap: Bitmap): Boolean = false
 
     /**
      * Handle cleanup actions when the task's main loop finishes.

@@ -25,6 +25,7 @@ import com.steve1316.uma_android_automation.components.ButtonHomePresentsIcon
 import com.steve1316.uma_android_automation.components.ButtonMenuBarHome
 import com.steve1316.uma_android_automation.components.ButtonMenuBarHomeSelected
 import com.steve1316.uma_android_automation.components.ButtonMenuBarRaceUnselected
+import com.steve1316.uma_android_automation.components.ButtonNext
 import com.steve1316.uma_android_automation.components.ButtonNo
 import com.steve1316.uma_android_automation.components.ButtonOk
 import com.steve1316.uma_android_automation.components.ButtonPleasingParfait
@@ -638,6 +639,9 @@ class Dailies(game: Game) : Task(game) {
             onFailure = { part, _ -> game.imageUtils.saveDebugScreenshot(game.imageUtils.getSourceBitmap(), "dailies_${part.name.lowercase().replace(' ', '_')}_failed") },
         )
 
+    /** Whether the last check saw a popup with only Next or Close on it. */
+    private var bPlainPopupSeen: Boolean = false
+
     override fun process(): TaskResult? {
         val part = runner.nextPart
         if (part != null) {
@@ -658,6 +662,7 @@ class Dailies(game: Game) : Task(game) {
     }
 
     override fun handleDialogs(dialog: DialogInterface?, args: Map<String, Any>): DialogHandlerResult {
+        bPlainPopupSeen = false
         @Suppress("UNCHECKED_CAST")
         val callerDefers = args["dialogNamesToDefer"] as? List<String> ?: listOf()
         val result = super.handleDialogs(dialog, args + mapOf("dialogNamesToDefer" to callerDefers + PART_OWNED_DIALOGS + SPENDING_DIALOGS))
@@ -686,6 +691,14 @@ class Dailies(game: Game) : Task(game) {
         }
         game.wait(0.5)
         return DialogHandlerResult.Handled(deferred)
+    }
+
+    override fun dismissUnknownPopup(sourceBitmap: Bitmap): Boolean {
+        val button = findPlainPopupButton(sourceBitmap)
+        // A part's own dialog can show its Close before its title reads, so only act on a popup that is still there on the next check.
+        val bSeenBefore = bPlainPopupSeen
+        bPlainPopupSeen = button != null && !bSeenBefore
+        return button != null && bSeenBefore && dismissPlainPopup(button, sourceBitmap)
     }
 
     override fun startTests(): Boolean {
@@ -717,6 +730,32 @@ class Dailies(game: Game) : Task(game) {
     }
 
     /**
+     * Finds the button of a popup that offers nothing but Next or Close. A screen that also has Back or Cancel is a step of its own, like a line-up.
+     *
+     * @param sourceBitmap The screenshot to look at.
+     * @return The button that dismisses the popup, or null when there is no such popup.
+     */
+    private fun findPlainPopupButton(sourceBitmap: Bitmap): ComponentInterface? {
+        val button = listOf(ButtonNext, ButtonClose).firstOrNull { it.check(game.imageUtils, sourceBitmap = sourceBitmap) } ?: return null
+        val bHasOtherWayOut = listOf(ButtonBack, ButtonCancel).any { it.check(game.imageUtils, sourceBitmap = sourceBitmap) }
+        return if (bHasOtherWayOut) null else button
+    }
+
+    /**
+     * Taps the button of a popup found by `findPlainPopupButton`.
+     *
+     * @param button The popup's Next or Close button.
+     * @param sourceBitmap The screenshot the button was found on.
+     * @return True when the button was tapped.
+     */
+    private fun dismissPlainPopup(button: ComponentInterface, sourceBitmap: Bitmap): Boolean {
+        if (!button.click(game.imageUtils, sourceBitmap = sourceBitmap)) return false
+        MessageLog.i(TAG, "[DAILIES] Dismissed a popup with its ${if (button == ButtonNext) "Next" else "Close"} button.")
+        game.wait(0.5)
+        return true
+    }
+
+    /**
      * Gets to the Home screen from wherever the game is, closing dialogs and backing out of screens on the way.
      *
      * @throws DailyStepFailed When Home could not be reached.
@@ -733,9 +772,12 @@ class Dailies(game: Game) : Task(game) {
                 } catch (e: IllegalStateException) {
                     null
                 }
+            val popupButton = if (dialog == null) findPlainPopupButton(sourceBitmap) else null
             if (dialog != null) {
                 MessageLog.i(TAG, "[DAILIES] Closing the \"${dialog.name}\" dialog on the way Home.")
                 if (!dialog.close(game.imageUtils)) ButtonCancel.click(game.imageUtils)
+            } else if (popupButton != null) {
+                dismissPlainPopup(popupButton, sourceBitmap)
             } else if (!ButtonMenuBarHome.click(game.imageUtils, sourceBitmap = sourceBitmap)) {
                 ButtonBack.click(game.imageUtils, sourceBitmap = sourceBitmap) ||
                     ButtonClose.click(game.imageUtils, sourceBitmap = sourceBitmap) ||
