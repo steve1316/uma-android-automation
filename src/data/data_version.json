@@ -1,15 +1,15 @@
 {
-    "version": "2026-12-21T01:51:11Z",
-    "label": "Symboli Kris S 2026-12-20",
+    "version": "2026-12-28T02:42:17Z",
+    "label": "Mejiro Ardan (Ballroom) 2026-12-27",
     "minAppVersion": "5.8.8",
     "files": {
-        "characters.json": "3efa203c4f281469653a33661b8560ec",
-        "supports.json": "f13611bb486009c6cab7efe68df9328f",
-        "skills.json": "ee974ab5b96788361e6468bdbbcdf21b",
+        "characters.json": "80468768a67b96a2f257f7a6e2819f9a",
+        "supports.json": "d7db0af6e943b886757bdcc03ee5c9ae",
+        "skills.json": "c4b7f95ec13ada24db5fd10cd447814e",
         "epithets.json": "b03f94ba9ac8d709d82945cd161451ee",
         "characterPresets.json": "50cfc99de48dbdcda74a2886913304fb",
         "character_objectives.json": "b072482afb6efb18a4f058bd0ce3c45a",
-        "traineeCards.json": "583fc34b53306bdd0a7e94c6f6c1f16a",
-        "supportCards.json": "747fef8ffaee5db178d3983492354b7b"
+        "traineeCards.json": "64fcaf70f7ed3026dc25f19d605eeee6",
+        "supportCards.json": "3181c26a864db641555ecc91f92195f4"
     }
 }

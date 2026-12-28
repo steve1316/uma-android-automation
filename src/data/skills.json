@@ -1119,6 +1119,20 @@
         "upgrade": null,
         "downgrade": null
     },
+    "Bloom Down the Branch": {
+        "id": 106902111,
+        "name_en": "Bloom Down the Branch",
+        "desc_en": "Greatly increase velocity on a straight.",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "straight_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
     "Blooming Resolve": {
         "id": 105101211,
         "name_en": "Blooming Resolve",
@@ -2330,7 +2344,7 @@
         "icon_id": 20011,
         "cost": 200,
         "eval_pt": 180,
-        "condition": "phase>=2&is_last_straight==1&order_rate>=20&order_rate<=40&bashin_diff_behind<=1",
+        "condition": "phase>=2&is_finalcorner==1&corner==0&order_rate>=20&order_rate<=40&bashin_diff_behind<=1",
         "precondition": "",
         "inherited": true,
         "community_tier": null,
@@ -2826,6 +2840,20 @@
         "community_tier": 1,
         "upgrade": null,
         "downgrade": 202102
+    },
+    "Elegant Phosphorescence": {
+        "id": 107102111,
+        "name_en": "Elegant Phosphorescence",
+        "desc_en": "Recover endurance and slightly increase velocity upon approaching late-race. (Pace Chaser)",
+        "icon_id": 20026,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&phase_laterhalf_random==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
     },
     "Emboldening Memories": {
         "id": 102202111,
@@ -3608,6 +3636,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 2,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "Fleeting Afterglow": {
+        "id": 107102211,
+        "name_en": "Fleeting Afterglow",
+        "desc_en": "Moderately expend endurance to massively increase velocity on a straight during the last spurt. (Pace, Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "running_style==2&distance_type==3&corner==0&is_lastspurt==1",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -5162,6 +5204,20 @@
         "precondition": "",
         "inherited": true,
         "community_tier": 3,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "I Don't Wanna Lose!": {
+        "id": 106902211,
+        "name_en": "I Don't Wanna Lose!",
+        "desc_en": "Recover endurance and increase velocity when engaging in a challenge midpack mid-race. (Medium)",
+        "icon_id": 20016,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "distance_type==3&phase==1&order_rate<=80&order_rate>=30&blocked_side_continuetime>=2",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
         "upgrade": null,
         "downgrade": null
     },
@@ -11795,6 +11851,20 @@
         "cost": 200,
         "eval_pt": 0,
         "condition": "season==1@season==5",
+        "precondition": "",
+        "inherited": false,
+        "community_tier": null,
+        "upgrade": null,
+        "downgrade": null
+    },
+    "The Unyielding": {
+        "id": 300141,
+        "name_en": "The Unyielding",
+        "desc_en": "I'll rise up to the challenge!",
+        "icon_id": 20013,
+        "cost": 200,
+        "eval_pt": 0,
+        "condition": "remain_distance>=350&remain_distance<=400",
         "precondition": "",
         "inherited": false,
         "community_tier": null,

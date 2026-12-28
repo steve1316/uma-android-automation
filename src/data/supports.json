@@ -1331,6 +1331,16 @@
         ],
         "(❯❯❯)\nMeeting Expectations": [
             "Randomly either\n----------\nEnergy -10\nStamina +10\nCooldown hint +3\n----------\n\n----------\nEnergy -10\nDeep Breaths hint +1"
+        ],
+        "(❯)\nAdmiring the Graceful Flowers": [
+            "Speed +7\nStamina +7\nAll Set hint +1\nMejiro McQueen bond +5\n※ Will affect the outcome of the 2nd event",
+            "Stamina +7\nGuts +7\nSkill points +15\nMejiro McQueen bond +5\n※ Will affect the outcome of the 2nd event"
+        ],
+        "(❯❯)\nBudding Memories": [
+            "※ Can only happen if you chose the 1st option during the 1st event\nSpeed +10\nStamina +10\nMy True Strength hint +1\nMejiro McQueen bond +5\n\n※ Can only happen if you chose the 2nd option during the 1st event\nStamina +10\nGuts +10\nSkill points +20\nMejiro McQueen bond +5"
+        ],
+        "(❯❯❯)\nBlossoming Proudly": [
+            "Randomly either\n----------\nEnergy +10\nStamina +20\nLight-Footed as a Hare hint +3\nMejiro McQueen bond +5\n----------\n\n----------\nEnergy +5\nStamina +10\nLight-Footed as a Hare hint +1\nMejiro McQueen bond +5"
         ]
     },
     "Mejiro Palmer": {
@@ -1629,6 +1639,16 @@
         ],
         "(❯❯)\nVisible Improvement (But So What?!)": [
             "Stamina +5\nGuts +10\nExtra Tank hint +1"
+        ],
+        "(❯)\nNosey Nature": [
+            "Mood +1\nEnergy +10\nNice Nature bond +5\n※ Will affect the outcome of the 2nd event",
+            "Stamina +7\nPower +7\nTail Held High hint +1\nNice Nature bond +5\n※ Will affect the outcome of the 2nd event"
+        ],
+        "(❯❯)\nCuteness Overdose": [
+            "※ Can only happen if you chose the 1st option during the 1st event\nEnergy +30\nNice Nature bond +5\n\n※ Can only happen if you chose the 2nd option during the 1st event\nStamina +10\nPower +10\nNimble Navigator hint +1\nNice Nature bond +5"
+        ],
+        "(❯❯❯)\nMy Way of Life": [
+            "Randomly either\n----------\nStamina +10\nPower +10\nPerfect Spot! hint +3\nNice Nature bond +5\n----------\n\n----------\nStamina +5\nPower +5\nPerfect Spot! hint +1\nNice Nature bond +5"
         ]
     },
     "Nishino Flower": {
@@ -2661,6 +2681,16 @@
         ],
         "(❯❯❯)\nThe Monarch's Play Style": [
             "Power +10\nWit +20\nProfessor of Curvature hint +1\nTokai Teio bond +5"
+        ],
+        "(❯)\nLesson 1: Setting the Table": [
+            "Speed +10\nPower +5\nTokai Teio bond +5"
+        ],
+        "(❯❯)\nLesson 2: Understanding Etiquette": [
+            "Speed +5\nPace Chaser Corners ○ hint +1\nTokai Teio bond +5",
+            "Energy +10\nPower +5\nTokai Teio bond +5"
+        ],
+        "(❯❯❯)\nLesson 3: Mastering Hospitality": [
+            "Speed +10\nPower +5\nLightning Step hint +1\nTokai Teio bond +5"
         ]
     },
     "Tosen Jordan": {
