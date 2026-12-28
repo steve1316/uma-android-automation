@@ -2529,6 +2529,29 @@
             "wit": 10
         }
     },
+    "106902": {
+        "name": "Sakura Chiyono O",
+        "title": "[Fleur Enneigée]",
+        "aptitudes": {
+            "turf": "A",
+            "dirt": "G",
+            "sprint": "E",
+            "mile": "A",
+            "medium": "A",
+            "long": "E",
+            "front": "B",
+            "pace": "A",
+            "late": "F",
+            "end": "G"
+        },
+        "growth": {
+            "speed": 8,
+            "stamina": 0,
+            "power": 14,
+            "guts": 0,
+            "wit": 8
+        }
+    },
     "107101": {
         "name": "Mejiro Ardan",
         "title": "[Crystalline]",
@@ -2550,6 +2573,29 @@
             "power": 0,
             "guts": 0,
             "wit": 20
+        }
+    },
+    "107102": {
+        "name": "Mejiro Ardan",
+        "title": "[Neige Émeraude]",
+        "aptitudes": {
+            "turf": "A",
+            "dirt": "F",
+            "sprint": "E",
+            "mile": "B",
+            "medium": "A",
+            "long": "D",
+            "front": "C",
+            "pace": "A",
+            "late": "D",
+            "end": "G"
+        },
+        "growth": {
+            "speed": 8,
+            "stamina": 8,
+            "power": 0,
+            "guts": 0,
+            "wit": 14
         }
     },
     "107201": {

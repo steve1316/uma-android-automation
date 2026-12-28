@@ -1661,6 +1661,24 @@
         "type": "Group",
         "rarity": "SSR"
     },
+    "30138": {
+        "name": "Nice Nature",
+        "title": "[Don't Close Your Eyes Now]",
+        "type": "Power",
+        "rarity": "SSR"
+    },
+    "30139": {
+        "name": "Mejiro McQueen",
+        "title": "[Heart Aflutter in the Evening Breeze]",
+        "type": "Stamina",
+        "rarity": "SSR"
+    },
+    "30140": {
+        "name": "Tokai Teio",
+        "title": "[Soaring Waltz]",
+        "type": "Speed",
+        "rarity": "SSR"
+    },
     "30145": {
         "name": "Tanino Gimlet",
         "title": "[Welcome to Umayuru]",

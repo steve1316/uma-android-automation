@@ -6127,6 +6127,17 @@
         ],
         "After the Tenno Sho (Autumn): Against the Thunder": [
             "All stats +3\nSkill points +45\nSteadfast hint +2\nYayoi Akikawa bond +4"
+        ],
+        "The Secret Behind the Light Snow": [
+            "Speed +20\nStamina +20",
+            "Energy +20"
+        ],
+        "Here, Take My Hand": [
+            "※ Can only happen if you chose the 1st option during the 1st event\n\nSkill points +20\n\n※ Can only happen if you chose the 2nd option during the 1st event\n\nSpeed +25\nUp-Tempo hint +2"
+        ],
+        "A Delicate Maiden?": [
+            "Soft Step hint +2\n(random) Get Hot Topic status",
+            "Medium Corners ○ hint +2\n(random) Get Hot Topic status"
         ]
     },
     "Mejiro Bright": {
@@ -8828,6 +8839,17 @@
             "Randomly either\n----------\nMaximum Energy +12\nEnergy +40\nHeal all negative status effects\nor (~30%)\nor (~30%)\nEnergy -20\nMood -2\nGet Practice Poor status",
             "Randomly either\n----------\nEnergy +20\nMood +1\nGet Charming ○ status\nor (~15%)\nor (~15%)\nEnergy -10 / -20\nMood -1\n(random) Get Practice Poor status",
             "Energy +10"
+        ],
+        "A Ligne Droite for You": [
+            "Energy +20\n※ Will affect the outcome of the 2nd event",
+            "Speed +20\nGuts +20\n※ Will affect the outcome of the 2nd event"
+        ],
+        "A Secret Dance Floor": [
+            "※ Can only happen if you chose the 1st option during the 1st event\n\nPower +25\nAspire hint +2\n\n※ Can only happen if you chose the 2nd option during the 1st event\n\nSkill points +20"
+        ],
+        "A Dream You Can Wear": [
+            "Prepared to Pass hint +2\n(random) Get Charming ○ status",
+            "Preferred Position hint +2\n(random) Get Charming ○ status"
         ]
     },
     "Satono Diamond": {
