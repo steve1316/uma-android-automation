@@ -28,6 +28,9 @@ private val GATES = listOf(24 to 1, 48 to 2, 72 to 3)
  */
 private val RED_GATES = mapOf(48 to 2, 72 to 3)
 
+/** First turn of Senior Year (Late Dec of Classic is turn 48). */
+private const val SENIOR_YEAR_START = 49
+
 /** First turn of the final phase. */
 private const val FINAL_PHASE_START = 73
 
@@ -329,8 +332,10 @@ object GrandmastersTreePolicy {
         }
 
         // A blue or yellow only pays on a turn that trains, so the home screen leaves it to the Training screen and holds it through one race.
+        // In Senior Year's red run-up, hold for 1 turn when nothing is trainable so resting does not waste the Wisdom; Classic Year discards it to protect the turn-48 red tree.
+        val runUpAbsorb = redRunUp && (state.day < SENIOR_YEAR_START || bestSupports > 0 || heldTooLong)
         return when {
-            point == AbsorbPoint.TRAINING -> bestSupports >= GOOD_SUPPORTS || (heldTooLong && bestSupports > 0) || redRunUp
+            point == AbsorbPoint.TRAINING -> bestSupports >= GOOD_SUPPORTS || (heldTooLong && bestSupports > 0) || runUpAbsorb
             point == AbsorbPoint.RACE || state.isRaceDay -> state.day in RED_GATES.keys || heldTooLong
             else -> state.turnsHeld >= MAX_HOLD_WITHOUT_TRAINING
         }

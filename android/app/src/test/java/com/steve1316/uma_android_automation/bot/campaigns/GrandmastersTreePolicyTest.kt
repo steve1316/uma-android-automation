@@ -269,9 +269,15 @@ class GrandmastersTreePolicyTest {
         }
 
         @Test
-        fun `a blue or yellow in the run-up to a red race day is used on the Training screen at once`() {
-            // Holding it would leave the next tree, the red one, too little time before the race day.
-            for (day in listOf(35, 47, 59, 71)) assertTrue(absorbs(BLUE, AbsorbPoint.TRAINING, day = day), "Turn $day")
+        fun `a blue or yellow in the run-up to a red race day is used immediately in Classic, or held one turn in Senior when nothing is trainable`() {
+            // Classic Year discards the burst to leave the turn-48 red tree enough time.
+            for (day in listOf(35, 47)) assertTrue(absorbs(BLUE, AbsorbPoint.TRAINING, day = day), "Turn $day")
+            // Senior Year holds for 1 turn when nothing is trainable (e.g. low energy -> rest), then absorbs on the next turn or when trainable.
+            for (day in listOf(59, 71)) {
+                assertFalse(absorbs(YELLOW, AbsorbPoint.TRAINING, day = day, energy = 20, supports = 0), "Turn $day unheld & untrainable")
+                assertTrue(absorbs(YELLOW, AbsorbPoint.TRAINING, day = day, energy = 80, supports = 1), "Turn $day trainable")
+                assertTrue(absorbs(YELLOW, AbsorbPoint.TRAINING, day = day, energy = 20, held = 1, supports = 0), "Turn $day already held 1 turn")
+            }
             for (day in listOf(34, 58)) assertFalse(absorbs(BLUE, AbsorbPoint.TRAINING, day = day), "Turn $day")
         }
 

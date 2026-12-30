@@ -1419,7 +1419,7 @@ Once slots 1 and 5 both hold the target, colour no longer matters.
 | Red that filled up to 2 turns before turn 48 or 3 before turn 72 | On turn 48 or 72, before that day's races. |
 | Red on turns 73-77 | On turn 78, before the final. The exception is a red that brings the first goddess to Lv4, which is absorbed by turn 77. |
 | Any other red | When energy is 60 or less (so its +50 energy is not wasted), on a race day, or after holding it 1 turn. |
-| Blue / yellow | On a training turn where the best facility has 2+ supports, after holding it 1 turn, or on turn 48 or 72 and in the 13 turns before. It is held through one race, except on turns 48 and 72. After holding it 2 turns it goes on any turn, even a Rest. |
+| Blue / yellow | On a training turn where the best facility has 2+ supports, after holding it 1 turn, or on turn 48 or 72 and in the 13 turns before (in Senior Year's run-up, turns 59–71, it holds 1 turn if nothing is trainable so resting does not waste it; Classic Year discards it). It is held through one race, except on turns 48 and 72. After holding it 2 turns it goes on any turn, even a Rest. |
 | Unknown colour (slots 1 and 5 tie) | Like blue / yellow when neither slot is red. Otherwise like any other red, and always on turn 48 or 72 and in the 13 turns before. |
 | Any other | Always on turn 77 (the level counts for Those Who Ran Before) and on turn 78 before the final. |
 
