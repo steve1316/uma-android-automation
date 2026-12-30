@@ -18,6 +18,7 @@ Three **Now** fixes from `docs/training-log-analysis-2026-12-30.md` are implemen
 - [ ] `[agent]` Add user-selectable override for Grandmasters `"Those Who Ran Before"` event (currently auto-picks highest Insight Level, ties `blue > red > yellow`, not listed in `scenarios.json` / Event Selection UI).
 - [ ] `[agent]` Grandmasters Divine Wisdom color balancing (avoid `B5/R1/Y4`, `B4/R1/Y5`, `B5/R1/Y2` runs; aim closer to `4/4/4` or `3/4/3`). Lower priority / stretch goal.
 - [ ] `[agent]` Verify whether `Practice Poor` should trigger Infirmary on non-Summer turns before training (`00_10_31` T27, T43).
+- [ ] `[agent]` Keep Wit rainbow over resting even at 20–30% fail rate: in `Training.kt` (`restsOverWitByElimination` / Wit failure-rate gating), still click Wit if it is a rainbow (`numRainbow > 0`); if it is not a rainbow, keep the current behavior.
 
 ## Done / Archived
 - [x] `[agent]` Fix Wit-by-elimination at low energy + Grandmasters Final `bIsFinaleSeason` bug (2026-12-30) — added `Training.restsOverWitByElimination()` and switched `restsOverLoneTraining` from `bIsFinaleSeason` to `campaign.checkFinals() || lastTrainingTurn`.
