@@ -86,6 +86,13 @@ class CareerSetupTest {
             assertFalse(wantsEventBoost(tp = null, spend = 15, bTicked = false))
             assertFalse(wantsEventBoost(tp = 66, spend = null, bTicked = true))
         }
+
+        @Test
+        @DisplayName("Left off when disabled in settings")
+        fun disabled() {
+            assertFalse(wantsEventBoost(tp = 66, spend = 15, bTicked = false, bEnabled = false))
+            assertFalse(wantsEventBoost(tp = 66, spend = 30, bTicked = true, bEnabled = false))
+        }
     }
 
     /** Unit tests for reading TP from the fill of the TP bar, with pixel colours taken from device screenshots at 1080x1920. */

@@ -86,6 +86,7 @@ export interface Settings {
         evolveSkillsOnCompletion: boolean
         startNextCareerWhenDone: boolean
         restoreListFilters: boolean
+        useEventBoost: boolean
     }
 
     // Racing settings
@@ -369,6 +370,7 @@ export const defaultSettings: Settings = {
         evolveSkillsOnCompletion: true,
         startNextCareerWhenDone: false,
         restoreListFilters: false,
+        useEventBoost: false,
     },
     racing: {
         ignoreConsecutiveRaceWarning: false,

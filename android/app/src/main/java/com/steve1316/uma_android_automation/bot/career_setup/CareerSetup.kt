@@ -300,10 +300,11 @@ internal fun tpFromBar(rows: List<IntArray>, barWidth: Int): Int? {
  * @param tp The current TP, or null when unreadable.
  * @param spend The TP the dialog says it will spend, or null when unreadable.
  * @param bTicked Whether Event Boost is ticked, in which case [spend] is already doubled.
- * @returns True when the TP covers double the normal cost.
+ * @param bEnabled Whether Event Boost is enabled in settings.
+ * @returns True when Event Boost is enabled and the TP covers double the normal cost.
  */
-internal fun wantsEventBoost(tp: Int?, spend: Int?, bTicked: Boolean): Boolean {
-    if (tp == null || spend == null) return false
+internal fun wantsEventBoost(tp: Int?, spend: Int?, bTicked: Boolean, bEnabled: Boolean = true): Boolean {
+    if (!bEnabled || tp == null || spend == null) return false
     return tp >= if (bTicked) spend else spend * 2
 }
 
@@ -331,6 +332,8 @@ data class CareerSetupSettings(
     val friendMaxRefreshes: Int,
     /** True to put the game's own list filters back the way they were once the bot is done with a list. */
     val restoreListFilters: Boolean,
+    /** True to tick Event Boost (2x TP cost) on Final Confirmation when TP covers it. */
+    val useEventBoost: Boolean,
     /** The Smart Race Solver's character preset while the solver is on, else null. */
     val solverCharacter: String?,
     /** Character names with a goal race that is always a Long race, which Smart Auto-Select ranks Stamina first for. */
@@ -364,6 +367,7 @@ data class CareerSetupSettings(
                 friendCard = SettingsHelper.getStringSetting("careerSetup", "friendCard"),
                 friendMaxRefreshes = SettingsHelper.getIntSetting("careerSetup", "friendMaxRefreshes", 3),
                 restoreListFilters = SettingsHelper.getBooleanSetting("careerSetup", "restoreListFilters", false),
+                useEventBoost = SettingsHelper.getBooleanSetting("careerSetup", "useEventBoost", false),
                 solverCharacter =
                     SettingsHelper.getStringSetting("racing", "smartRaceSolverCharacterPreset").takeIf {
                         it.isNotEmpty() &&
@@ -765,18 +769,26 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
     }
 
     /**
-     * Ticks Event Boost on Final Confirmation when the TP covers its doubled cost, and unticks it otherwise so the career can still start.
+     * Ticks Event Boost on Final Confirmation when enabled and the TP covers its doubled cost, and unticks it otherwise so the career can still start.
      * Nothing happens when no boost event runs, since the dialog then has no checkbox.
      */
     private fun setEventBoost() {
         val bitmap = game.imageUtils.getSourceBitmap()
         val checkbox = Checkbox.findImageWithBitmap(game.imageUtils, bitmap) ?: return
         val bTicked = Checkbox.isTicked(game.imageUtils, bitmap, checkbox)
-        val cancel = anchorOf(ButtonCancel, bitmap)
-        val spend = ocrInt(bitmap, cancel, FINAL_CONFIRMATION_SPEND_LINE, "finalConfirmationSpend")
-        val tp = ocrInt(bitmap, cancel, FINAL_CONFIRMATION_CURRENT_TP, "finalConfirmationTp")
-        val bWanted = wantsEventBoost(tp, spend, bTicked)
-        MessageLog.i(TAG, "[CAREER SETUP] Event Boost ${if (bWanted) "on" else "off"} (TP ${tp ?: "unreadable"}, spend ${spend ?: "unreadable"}${if (bTicked) " while ticked" else ""}).")
+        val bWanted: Boolean
+        val reason: String
+        if (!settings.useEventBoost) {
+            bWanted = false
+            reason = "disabled in settings"
+        } else {
+            val cancel = anchorOf(ButtonCancel, bitmap)
+            val spend = ocrInt(bitmap, cancel, FINAL_CONFIRMATION_SPEND_LINE, "finalConfirmationSpend")
+            val tp = ocrInt(bitmap, cancel, FINAL_CONFIRMATION_CURRENT_TP, "finalConfirmationTp")
+            bWanted = wantsEventBoost(tp, spend, bTicked, bEnabled = true)
+            reason = "TP ${tp ?: "unreadable"}, spend ${spend ?: "unreadable"}${if (bTicked) " while ticked" else ""}"
+        }
+        MessageLog.i(TAG, "[CAREER SETUP] Event Boost ${if (bWanted) "on" else "off"} ($reason).")
         if (bWanted != bTicked) {
             game.tap(checkbox.x, checkbox.y)
             game.wait(0.5)
