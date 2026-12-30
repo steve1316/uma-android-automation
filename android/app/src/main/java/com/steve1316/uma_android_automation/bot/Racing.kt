@@ -127,10 +127,16 @@ internal fun shouldUseSmartRacing(
         else -> false
     }
 
+/** Number of turns before a fan-goal deadline at which the bot stops deferring the fan requirement and prioritizes racing (e.g. Junior Dec G1s Asahi Hai FS / Hopeful Stakes). */
+internal const val FAN_GOAL_DEADLINE_WINDOW_TURNS = 3
+
 /**
  * Whether an active racing requirement should force navigation to the race screen this turn. A G1-only trophy can only be satisfied by a G1, so when the races DB holds no G1
- * for this turn, forcing the race would just cancel after a costly screen round-trip - return false so the caller trains instead. Every other requirement accepts lesser
- * grades and so always forces racing.
+ * for this turn, forcing the race would just cancel after a costly screen round-trip - return false so the caller trains instead.
+ *
+ * A fan-count requirement is deferred when the goal deadline is still more than [FAN_GOAL_DEADLINE_WINDOW_TURNS] turns away (avoiding early low-value OP filler like Turn 11
+ * Chukyo Junior Stakes on Oguri Cap's 3,000-fan Junior Late-Dec goal). Within the final window, it still waits for an upcoming G1 before the deadline when [turnsRemainingBeforeGoal] >= 2
+ * and today has no G1 (so Turn 21/22 wait for Turn 23 Asahi Hai Futurity Stakes / Turn 24 Hopeful Stakes). An unreadable countdown (`< 0`) or `<= 1` turn remaining always forces racing.
  *
  * Only a positively read "In G1," criteria line counts as G1-only. A trophy whose tier could not be read at all falls through to forcing racing, because sitting out turns on a
  * goal that actually accepts lesser grades is what loses a career outright.
@@ -140,6 +146,8 @@ internal fun shouldUseSmartRacing(
  * @param hasG1OnlyRequirement Whether the trophy was read as accepting G1 races only.
  * @param hasInsufficientGoalRacePtsRequirement Whether a goal-race-points requirement is active.
  * @param hasG1ThisTurn Whether the races DB holds a G1 for the current turn (ground truth read from the local races table).
+ * @param turnsRemainingBeforeGoal Turns left until the current goal deadline, or -1 if unread.
+ * @param hasUpcomingG1BeforeDeadline Whether a G1 race exists strictly after this turn and on or before the fan-goal deadline.
  * @return True to force navigation to the race screen, false to skip it and let the normal decision run.
  */
 internal fun requirementForcesRacing(
@@ -148,12 +156,21 @@ internal fun requirementForcesRacing(
     hasG1OnlyRequirement: Boolean,
     hasInsufficientGoalRacePtsRequirement: Boolean,
     hasG1ThisTurn: Boolean,
+    turnsRemainingBeforeGoal: Int = -1,
+    hasUpcomingG1BeforeDeadline: Boolean = false,
 ): Boolean {
     if (!(hasFanRequirement || hasTrophyRequirement || hasInsufficientGoalRacePtsRequirement)) return false
-    // A G1-only trophy forces racing only on turns the DB holds a G1 for. Every other active requirement always forces racing.
-    val isG1OnlyTrophy = hasG1OnlyRequirement && !hasFanRequirement && !hasInsufficientGoalRacePtsRequirement
-    if (isG1OnlyTrophy) return hasG1ThisTurn
-    return true
+    // Trophy (non-G1-only) and goal-race-points requirements always force racing immediately.
+    if (hasInsufficientGoalRacePtsRequirement || (hasTrophyRequirement && !hasG1OnlyRequirement)) return true
+    val g1TrophyForces = hasTrophyRequirement && hasG1OnlyRequirement && hasG1ThisTurn
+    if (g1TrophyForces) return true
+    if (!hasFanRequirement) return false
+    // Fan requirement: force immediately when deadline is unreadable or at most 1 turn away (e.g. T23 Asahi Hai FS with T24 Hopeful Stakes as backup).
+    if (turnsRemainingBeforeGoal < 0 || turnsRemainingBeforeGoal <= 1) return true
+    // More than 3 turns out: defer so the bot trains instead of running early OP filler races.
+    if (turnsRemainingBeforeGoal > FAN_GOAL_DEADLINE_WINDOW_TURNS) return false
+    // Inside the 2..3 turn window: race immediately if a G1 is today, or if no G1 remains before the deadline; otherwise wait for the G1.
+    return hasG1ThisTurn || !hasUpcomingG1BeforeDeadline
 }
 
 /**
@@ -247,6 +264,9 @@ class Racing(private val game: Game, private val campaign: Campaign) {
 
     /** Indicates that a fan requirement has been detected on the main screen. */
     var hasFanRequirement = false
+
+    /** Turns left until the current goal deadline when a fan requirement is active, or -1 if unread. */
+    var turnsRemainingBeforeGoal: Int = -1
 
     /** Indicates that a trophy requirement has been detected on the main screen. */
     var hasTrophyRequirement = false
@@ -614,6 +634,7 @@ class Racing(private val game: Game, private val campaign: Campaign) {
     /** Resets all racing requirement flags to their default state. */
     fun clearRacingRequirementFlags() {
         hasFanRequirement = false
+        turnsRemainingBeforeGoal = -1
         hasTrophyRequirement = false
         goalCriteriaTier = null
         lastGoalCriteriaShrinkFactor = null
@@ -980,12 +1001,14 @@ class Racing(private val game: Game, private val campaign: Campaign) {
         val needsFanRequirement = LabelRaceCriteriaFans.checkAtScales(game.imageUtils, sourceBitmap = sourceBitmapToUse, shrinkFactors = goalCounterFactors) != null
         if (needsFanRequirement) {
             hasFanRequirement = true
-            MessageLog.i(TAG, "[RACE] Fan requirement criteria detected on main screen. Forcing racing to fulfill requirement.")
+            turnsRemainingBeforeGoal = game.imageUtils.determineTurnsRemainingBeforeNextGoal()
+            MessageLog.i(TAG, "[RACE] Fan requirement criteria detected on main screen (turns remaining before goal: $turnsRemainingBeforeGoal).")
         } else {
             // Clear the flag if requirement is no longer present.
             if (hasFanRequirement) {
                 MessageLog.i(TAG, "[RACE] Fan requirement no longer detected on main screen. Clearing flag.")
                 hasFanRequirement = false
+                turnsRemainingBeforeGoal = -1
             }
 
             // Check for trophy requirement on the main screen. The counter doubles as the anchor for the criteria line sitting directly above it.
@@ -1025,14 +1048,23 @@ class Racing(private val game: Game, private val campaign: Campaign) {
      *
      * @return True to force navigation to the race screen, false to skip it and let the normal decision run.
      */
-    fun requirementForcesRacingThisTurn(): Boolean =
-        requirementForcesRacing(
+    fun requirementForcesRacingThisTurn(): Boolean {
+        val hasG1ThisTurn = hasG1RacesAtTurn(campaign.date.day)
+        val hasUpcomingG1 =
+            hasFanRequirement &&
+                turnsRemainingBeforeGoal in 2..FAN_GOAL_DEADLINE_WINDOW_TURNS &&
+                !hasG1ThisTurn &&
+                (1..turnsRemainingBeforeGoal).any { offset -> hasG1RacesAtTurn(campaign.date.day + offset) }
+        return requirementForcesRacing(
             hasFanRequirement,
             hasTrophyRequirement,
             hasG1OnlyRequirement,
             hasInsufficientGoalRacePtsRequirement,
-            hasG1ThisTurn = hasG1RacesAtTurn(campaign.date.day),
+            hasG1ThisTurn = hasG1ThisTurn,
+            turnsRemainingBeforeGoal = turnsRemainingBeforeGoal,
+            hasUpcomingG1BeforeDeadline = hasUpcomingG1,
         )
+    }
 
     /**
      * Determines if the extra racing process should be started now or later. Discretionary extra races only ever come from the Smart Race Solver, so with it off this

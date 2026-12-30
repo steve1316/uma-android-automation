@@ -1,0 +1,24 @@
+# TODO
+
+Three **Now** fixes from `docs/training-log-analysis-2026-12-30.md` are implemented and verified (`yarn tsc --noEmit` + targeted Gradle unit tests passed — see `docs/handoffs/2026-12-30-training-log-analysis.md`). Display scale is intentionally ignored per user direction.
+
+## Now
+- [ ] `[agent]` Clean up training logs: demote polling boilerplate (`~37%` of log lines) to `TRACE`/`DEBUG`, promote `[TRAINING]`/`[RECREATION_DATE]`/`[ENERGY]` to `[INFO]`, drop double tags (`[INFO] [INFO]`), trim inactive scenario settings from header, add Career/training-only view.
+- [ ] `[agent]` Harden energy/fail-rate OCR checks: cross-validate `GUTS` (and `WIT`) in `normalizeFailureChances` (`01_48_50` T75 left `GUTS fail=0%` next to `39–41%`); investigate `E=100%` paired with `6–11%` fail rates (`T62` Summer / `T19`).
+- [ ] `[agent]` Audit skill buying & end-of-run reliability: `analyzeSkillListEntry:: Failed to parse skillName` (up to 8x/run in `01_04_01`/`01_48_50`), `loadUserRaceAgenda` (`schedule_race` dialog + `date.update()` fail), `getTitle` OCR errors, and `01_48_50` post-career `event_home` loop (`Career Setup did not finish`).
+
+## Next
+- [ ] `[human]` Review profile settings in `2026-12-28 new GM Oguri`: confirm whether `Wit` should be #1 in `Stat Prioritization` and whether `Digital` agenda is intended for Oguri Cap.
+
+## Waiting
+- (none)
+
+## Backlog
+- [ ] `[agent]` Grandmasters Divine Wisdom color balancing (avoid `B5/R1/Y4`, `B4/R1/Y5`, `B5/R1/Y2` runs; aim closer to `4/4/4` or `3/4/3`). Lower priority / stretch goal.
+- [ ] `[agent]` Verify whether `Practice Poor` should trigger Infirmary on non-Summer turns before training (`00_10_31` T27, T43).
+
+## Done / Archived
+- [x] `[agent]` Fix Wit-by-elimination at low energy + Grandmasters Final `bIsFinaleSeason` bug (2026-12-30) — added `Training.restsOverWitByElimination()` and switched `restsOverLoneTraining` from `bIsFinaleSeason` to `campaign.checkFinals() || lastTrainingTurn`.
+- [x] `[agent]` Add "Finish Card Dates Before Career End" setting/policy (`enableFinishAllRecreationDates`, default `true`) + fix `Choose Recreation Partner` dialog scroll-list corners (`IconDialogScrollListTopLeft`/`BottomRight`) (2026-12-30). Confirmed `00_10_31` duplicate `3/4 → 4/4` is Grandmasters Three Goddesses' legitimate 5th outing (`From Goddesses to Students` at T55 + `From Students to You` at T73), not an OCR bug.
+- [x] `[agent]` Fix Oguri Cap Junior 3k-fan goal race timing (2026-12-30) — `Racing.checkRacingRequirements` reads `turnsRemainingBeforeGoal`, and `requirementForcesRacing` defers fan goals >3 turns out and waits inside the 2–3 turn window for an upcoming G1 (e.g. T23 Asahi Hai Futurity Stakes / T24 Hopeful Stakes).
+- [x] `[agent]` Baseline `2026-12-28` + fresh `2026-12-29/30` Grandmasters log analysis (2026-12-30) — `docs/training-log-analysis-2026-12-30.md`.

@@ -52,6 +52,8 @@ import com.steve1316.uma_android_automation.components.DialogChooseRecreationPar
 import com.steve1316.uma_android_automation.components.DialogInterface
 import com.steve1316.uma_android_automation.components.DialogUmamusumeDetails
 import com.steve1316.uma_android_automation.components.DialogUtils
+import com.steve1316.uma_android_automation.components.IconDialogScrollListBottomRight
+import com.steve1316.uma_android_automation.components.IconDialogScrollListTopLeft
 import com.steve1316.uma_android_automation.components.IconGoalRibbon
 import com.steve1316.uma_android_automation.components.IconInfirmaryEventHeader
 import com.steve1316.uma_android_automation.components.IconOneFreePerDayTooltip
@@ -386,6 +388,9 @@ abstract class Campaign(game: Game) : Task(game) {
 
     /** Whether a scheduled recreation outing that got pre-empted (a race, or recreation not yet available) should be made up on the next available turn. */
     protected val enableRecreationCatchUp: Boolean = SettingsHelper.getBooleanSetting("general", "enableRecreationCatchUp", true)
+
+    /** Whether to proactively finish remaining friend/group support-card recreation dates before the career ends so the final-date gold skill is not missed. */
+    protected val enableFinishAllRecreationDates: Boolean = SettingsHelper.getBooleanSetting("general", "enableFinishAllRecreationDates", true)
 
     /** The set of 1-indexed career turns (1-72) pinned for regular recreation outings. */
     protected val recreationTurns: Set<Int> =
@@ -1824,22 +1829,34 @@ abstract class Campaign(game: Game) : Task(game) {
     }
 
     /**
-     * Whether the bot should spend this turn on a scheduled recreation outing. True only when the dating schedule is enabled, the chain is not yet
-     * complete, a recreation date is on screen, the current turn is pinned (regular or Pure Passion), and no mandatory career-goal race is present.
-     * Scheduled (in-game agenda) and Smart Race Solver races do NOT block it - a pinned recreation outranks them.
+     * Whether the bot should spend this turn on a recreation outing - either from the active dating schedule (pinned / catch-up turn) or from the
+     * end-of-career "finish all card dates" policy once the schedule is off or abandoned. Mandatory career-goal races still outrank it.
      *
-     * @param sourceBitmap An already-captured screen frame to reuse, or null to capture lazily only after the cheap pinned-turn checks pass.
+     * @param sourceBitmap An already-captured screen frame to reuse, or null to capture lazily only after the cheap turn checks pass.
      * @return True if the bot should perform a recreation outing this turn.
      */
     open fun shouldDoRecreationToday(sourceBitmap: Bitmap? = null): Boolean {
-        if (!isScheduleActive() || recreationDateCompleted) return false
-        // Do an outing on a pinned turn, or - when catch-up is on - on any turn where a missed outing has left us behind schedule.
-        val pinnedOrBehind =
-            DatingSchedule.isPinnedRecreationTurn(date.day, recreationTurns, purePassionTurn) ||
-                (enableRecreationCatchUp && DatingSchedule.isBehindSchedule(date.day, recreationTurns, recreationOutingsStarted))
-        if (!pinnedOrBehind) return false
-        // If only the final outing remains and this is not the Pure Passion turn, hold it: spend the turn on a normal action instead of opening the recreation.
-        if (DatingSchedule.shouldHoldFinalOuting(recreationOutingsStarted, recreationTotalOutingsKnown, allowFinalOutingNow())) return false
+        if (recreationDateCompleted) return false
+        val scheduleActive = isScheduleActive()
+        val shouldRun =
+            if (scheduleActive) {
+                val pinnedOrBehind =
+                    DatingSchedule.isPinnedRecreationTurn(date.day, recreationTurns, purePassionTurn) ||
+                        (enableRecreationCatchUp && DatingSchedule.isBehindSchedule(date.day, recreationTurns, recreationOutingsStarted))
+                pinnedOrBehind && !DatingSchedule.shouldHoldFinalOuting(recreationOutingsStarted, recreationTotalOutingsKnown, allowFinalOutingNow())
+            } else {
+                DatingSchedule.shouldForceFinishDate(
+                    enabled = enableFinishAllRecreationDates,
+                    chainComplete = recreationDateCompleted,
+                    scheduleActive = false,
+                    currentTurn = date.day,
+                    lastTrainingTurn = lastTrainingTurn,
+                    outingsStarted = recreationOutingsStarted,
+                    totalOutingsKnown = recreationTotalOutingsKnown,
+                    progressRead = recreationProgressRead,
+                )
+            }
+        if (!shouldRun) return false
         val bitmap = sourceBitmap ?: game.imageUtils.getSourceBitmap()
         // Mandatory career-goal races cannot be skipped, so they still outrank a recreation. Scheduled (in-game agenda) and Smart Race Solver races do not - the recreation overrides them.
         if (IconRaceDayRibbon.check(game.imageUtils, sourceBitmap = bitmap) || IconGoalRibbon.check(game.imageUtils, sourceBitmap = bitmap)) {
@@ -2017,6 +2034,10 @@ abstract class Campaign(game: Game) : Task(game) {
                                 game,
                                 fallbackComponent = ButtonEventProgressChevron,
                                 bForceComponentDetection = true,
+                                // The Choose Recreation Partner popup is a dialog, so use the dialog scroll-list corners rather than full-screen ones
+                                // (which matched a lower box starting around y=641 and clipped the top two rows).
+                                listTopLeftComponent = IconDialogScrollListTopLeft,
+                                listBottomRightComponent = IconDialogScrollListBottomRight,
                                 onEntry = { _, entry ->
                                     MessageLog.i(TAG, "[INFO] Found entry: $entry at ${entry.bbox.cx}, ${entry.bbox.cy}")
                                     game.tap(entry.bbox.cx.toDouble(), entry.bbox.cy.toDouble())
@@ -2733,9 +2754,15 @@ abstract class Campaign(game: Game) : Task(game) {
             return MainScreenAction.RACE
         }
 
-        // A pinned recreation outing takes priority over every remaining action, including scheduled (in-game racing agenda) races. Only mandatory races, handled above, outrank it.
+        // A pinned recreation outing (or an end-of-career finish-all-dates outing) takes priority over every remaining action, including scheduled (in-game racing agenda) races. Only mandatory races, handled above, outrank it.
         if (shouldDoRecreationToday(sourceBitmap)) {
-            decisionTracer.recordActionChoice(MainScreenAction.DATE, "Dating schedule: pinned recreation turn ${date.day}")
+            val reason =
+                if (isScheduleActive()) {
+                    "Dating schedule: pinned recreation turn ${date.day}"
+                } else {
+                    "Finish card dates before career end (turn ${date.day}, last training turn $lastTrainingTurn)"
+                }
+            decisionTracer.recordActionChoice(MainScreenAction.DATE, reason)
             return MainScreenAction.DATE
         }
 

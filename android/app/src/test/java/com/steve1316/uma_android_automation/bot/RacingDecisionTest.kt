@@ -95,6 +95,39 @@ class RacingDecisionTest {
     }
 
     @Test
+    @DisplayName("Fan requirement defers early OP filler races and targets Dec G1s within the deadline window")
+    fun testFanRequirementTiming() {
+        fun forcesFan(turnsLeft: Int, hasG1Today: Boolean, hasUpcomingG1: Boolean) =
+            requirementForcesRacing(
+                hasFanRequirement = true,
+                hasTrophyRequirement = false,
+                hasG1OnlyRequirement = false,
+                hasInsufficientGoalRacePtsRequirement = false,
+                hasG1ThisTurn = hasG1Today,
+                turnsRemainingBeforeGoal = turnsLeft,
+                hasUpcomingG1BeforeDeadline = hasUpcomingG1,
+            )
+
+        // Turn 11 (13 turns before Junior Late Dec): defer so the bot doesn't run Chukyo Junior Stakes (OP).
+        assertFalse(forcesFan(turnsLeft = 13, hasG1Today = false, hasUpcomingG1 = false))
+        assertFalse(forcesFan(turnsLeft = 4, hasG1Today = false, hasUpcomingG1 = true))
+
+        // Inside 2..3 turn window: wait on T21/T22 when Asahi Hai FS (T23) / Hopeful Stakes (T24) are upcoming.
+        assertFalse(forcesFan(turnsLeft = 3, hasG1Today = false, hasUpcomingG1 = true))
+        assertFalse(forcesFan(turnsLeft = 2, hasG1Today = false, hasUpcomingG1 = true))
+
+        // Race immediately inside the window if a G1 is today (T23 Asahi Hai FS) or if no G1 remains before the deadline.
+        assertTrue(forcesFan(turnsLeft = 2, hasG1Today = true, hasUpcomingG1 = false))
+        assertTrue(forcesFan(turnsLeft = 3, hasG1Today = false, hasUpcomingG1 = false))
+
+        // At most 1 turn left or unreadable countdown: always force racing for safety.
+        assertTrue(forcesFan(turnsLeft = 1, hasG1Today = true, hasUpcomingG1 = false))
+        assertTrue(forcesFan(turnsLeft = 1, hasG1Today = false, hasUpcomingG1 = true))
+        assertTrue(forcesFan(turnsLeft = 0, hasG1Today = true, hasUpcomingG1 = false))
+        assertTrue(forcesFan(turnsLeft = -1, hasG1Today = false, hasUpcomingG1 = false))
+    }
+
+    @Test
     @DisplayName("Picked races parse into a turn to race name map and tolerate bad input")
     fun testParsePickedRaces() {
         assertEquals(mapOf(50 to "Takarazuka Kinen", 70 to "Arima Kinen"), parsePickedRaces("{\"50\":\"Takarazuka Kinen\",\"70\":\" Arima Kinen \"}"))

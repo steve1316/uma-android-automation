@@ -49,6 +49,7 @@ export interface Settings {
         stopAtDates: string[]
         enableDatingSchedule: boolean
         enableRecreationCatchUp: boolean
+        enableFinishAllRecreationDates: boolean
         datingSchedulePreset: string
         recreationTurns: number[]
         purePassionTurn: number
@@ -332,6 +333,7 @@ export const defaultSettings: Settings = {
         stopAtDates: ["Senior January Early"],
         enableDatingSchedule: false,
         enableRecreationCatchUp: true,
+        enableFinishAllRecreationDates: true,
         datingSchedulePreset: "siriusSenior",
         recreationTurns: [...DATING_SCHEDULE_PRESETS.siriusSenior.recreationTurns],
         purePassionTurn: DATING_SCHEDULE_PRESETS.siriusSenior.purePassionTurn,

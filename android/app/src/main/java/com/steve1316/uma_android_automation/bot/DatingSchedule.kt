@@ -101,4 +101,48 @@ object DatingSchedule {
         // A non-positive (unset) purePassionTurn can never beat the always-positive currentTurn, so the filter drops it without special-casing.
         return (recreationTurns + purePassionTurn).filter { it > currentTurn }.minOrNull()
     }
+
+    /** Extra turns of slack added to remaining recreation outings when computing the end-of-career finish window (covers races, mood recovery, or unavailable date turns). */
+    const val FINISH_DATES_BUFFER_TURNS = 4
+
+    /** Assumed remaining outings when the in-game "X/Y" progress has not been read yet (covers a full 5-outing card chain such as Grandmasters Three Goddesses). */
+    const val DEFAULT_REMAINING_DATES_ESTIMATE = 5
+
+    /**
+     * Whether the bot should force a support-card recreation outing on [currentTurn] so that the chain finishes before the career ends (unlocking the final-date gold skill).
+     *
+     * When [progressRead] is true, adds one extra outing to `(totalOutingsKnown - outingsStarted)` because group cards like Grandmasters' Three Goddesses can show `3/4`
+     * on both the 4th and 5th outings before `LabelRecreationDateComplete` appears.
+     *
+     * @param enabled Whether the "finish all card dates before career end" setting is on.
+     * @param chainComplete Whether the authoritative complete label has been seen.
+     * @param scheduleActive Whether the pinned dating schedule is still actively driving dates.
+     * @param currentTurn The current 1-indexed career turn.
+     * @param lastTrainingTurn The scenario's last training turn (75 for URA Finale, 77 for Grandmasters).
+     * @param outingsStarted The outings completed/started so far (synced with popup OCR when read).
+     * @param totalOutingsKnown The chain length last read from the game.
+     * @param progressRead Whether the chain position has been authoritatively read from the game.
+     * @return True when the bot should proactively take an available recreation date this turn to finish the chain before career end.
+     */
+    fun shouldForceFinishDate(
+        enabled: Boolean,
+        chainComplete: Boolean,
+        scheduleActive: Boolean,
+        currentTurn: Int,
+        lastTrainingTurn: Int,
+        outingsStarted: Int,
+        totalOutingsKnown: Int,
+        progressRead: Boolean,
+    ): Boolean {
+        if (!enabled || chainComplete || scheduleActive) return false
+        if (currentTurn <= 0 || currentTurn > lastTrainingTurn) return false
+        val remainingDates =
+            if (progressRead) {
+                maxOf(1, (totalOutingsKnown - outingsStarted) + 1)
+            } else {
+                DEFAULT_REMAINING_DATES_ESTIMATE
+            }
+        val windowStartTurn = lastTrainingTurn - (remainingDates + FINISH_DATES_BUFFER_TURNS)
+        return currentTurn >= windowStartTurn
+    }
 }

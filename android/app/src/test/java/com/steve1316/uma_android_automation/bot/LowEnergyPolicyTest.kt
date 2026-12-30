@@ -194,4 +194,75 @@ class LowEnergyPolicyTest {
         assertFalse(restsOverLone(isFinale = true), "The Finale has its own forced-Wit handling, so this rule stays out of it")
         assertFalse(restsOverLone(enabled = false), "Turning the setting off restores the old behavior")
     }
+
+    private val allPhysicalSkippedForRisk =
+        mapOf(
+            StatName.SPEED to SKIP_HIGH_FAILURE_CHANCE,
+            StatName.STAMINA to SKIP_HIGH_FAILURE_CHANCE,
+            StatName.POWER to SKIP_HIGH_FAILURE_CHANCE,
+            StatName.GUTS to SKIP_HIGH_FAILURE_CHANCE,
+        )
+
+    @Test
+    @DisplayName("Wit-by-elimination is dropped when all 4 physical trainings failed the risk gate, even with high Wit gain or supports")
+    fun testWitByEliminationDropped() {
+        val highGainWitWithBars = option(statGains = mapOf(StatName.SPEED to 15, StatName.WIT to 63), numBars = 4, numSkillHints = 1)
+        assertTrue(
+            Training.restsOverWitByElimination(
+                survivor = highGainWitWithBars,
+                skippedReasonsByStat = allPhysicalSkippedForRisk,
+                witExempt = false,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+            ),
+            "Even a strong Wit option picked only by elimination should recover energy when all 4 physical trainings failed the risk gate",
+        )
+        assertTrue(
+            Training.restsOverWitByElimination(
+                survivor = option(),
+                skippedReasonsByStat = allPhysicalSkippedForRisk + (StatName.GUTS to SKIP_POOR_VALUE_FOR_RISK),
+                witExempt = false,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+            ),
+            "Poor-value-for-risk counts alongside high-failure-chance when gating out physical trainings",
+        )
+    }
+
+    @Test
+    @DisplayName("Wit-by-elimination honors witExempt, trainWitDuringFinale during URA Finale, lastTrainingTurn, and non-Wit survivors")
+    fun testWitByEliminationExemptions() {
+        assertFalse(
+            Training.restsOverWitByElimination(option(), allPhysicalSkippedForRisk, witExempt = true, trainWitDuringFinale = false, isUraFinale = false, isLastTrainingTurn = false),
+            "Explicit Wit-over-rest opt-in keeps the Wit training",
+        )
+        assertFalse(
+            Training.restsOverWitByElimination(option(), allPhysicalSkippedForRisk, witExempt = false, trainWitDuringFinale = true, isUraFinale = true, isLastTrainingTurn = false),
+            "trainWitDuringFinale keeps Wit during URA Finale",
+        )
+        assertTrue(
+            Training.restsOverWitByElimination(option(), allPhysicalSkippedForRisk, witExempt = false, trainWitDuringFinale = false, isUraFinale = true, isLastTrainingTurn = false),
+            "With trainWitDuringFinale off, URA Finale must not pick Wit by elimination",
+        )
+        assertTrue(
+            Training.restsOverWitByElimination(option(), allPhysicalSkippedForRisk, witExempt = false, trainWitDuringFinale = true, isUraFinale = false, isLastTrainingTurn = false),
+            "Non-URA Finale (e.g. Grandmasters turns 75-76) ignores URA trainWitDuringFinale flag",
+        )
+        assertFalse(
+            Training.restsOverWitByElimination(option(), allPhysicalSkippedForRisk, witExempt = false, trainWitDuringFinale = false, isUraFinale = false, isLastTrainingTurn = true),
+            "The scenario's last training turn never drops Wit because resting gives zero benefit",
+        )
+        val nonWit = option().copy(name = StatName.SPEED)
+        assertFalse(
+            Training.restsOverWitByElimination(nonWit, allPhysicalSkippedForRisk, witExempt = false, trainWitDuringFinale = false, isUraFinale = false, isLastTrainingTurn = false),
+            "A non-Wit survivor is never treated as Wit-by-elimination",
+        )
+        val partialSkips = allPhysicalSkippedForRisk - StatName.GUTS
+        assertFalse(
+            Training.restsOverWitByElimination(option(), partialSkips, witExempt = false, trainWitDuringFinale = false, isUraFinale = false, isLastTrainingTurn = false),
+            "If not all 4 physical trainings were skipped for risk (e.g. one was blacklisted), Wit is not dropped",
+        )
+    }
 }

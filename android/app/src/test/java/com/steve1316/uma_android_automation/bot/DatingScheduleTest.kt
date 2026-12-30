@@ -209,4 +209,33 @@ class DatingScheduleTest {
             assertNull(DatingSchedule.nextScheduledTurn(currentTurn = 58, recreationTurns = setOf(29, 35, 43, 47, 52, 55, 58), purePassionTurn = -1))
         }
     }
+
+    @Nested
+    @DisplayName("shouldForceFinishDate()")
+    inner class ShouldForceFinishDateTests {
+        @Test
+        fun `disabled, complete, or active schedule never forces a finish date`() {
+            assertFalse(DatingSchedule.shouldForceFinishDate(enabled = false, chainComplete = false, scheduleActive = false, currentTurn = 75, lastTrainingTurn = 77, outingsStarted = 2, totalOutingsKnown = 4, progressRead = true))
+            assertFalse(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = true, scheduleActive = false, currentTurn = 75, lastTrainingTurn = 77, outingsStarted = 4, totalOutingsKnown = 4, progressRead = true))
+            assertFalse(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = false, scheduleActive = true, currentTurn = 75, lastTrainingTurn = 77, outingsStarted = 2, totalOutingsKnown = 4, progressRead = true))
+        }
+
+        @Test
+        fun `forces inside the remaining-outings plus buffer window for Grandmasters`() {
+            // 2/4 read -> remainingDates = (4 - 2) + 1 = 3 (+4 buffer = 7) -> windowStart = 77 - 7 = 70.
+            assertFalse(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = false, scheduleActive = false, currentTurn = 69, lastTrainingTurn = 77, outingsStarted = 2, totalOutingsKnown = 4, progressRead = true))
+            assertTrue(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = false, scheduleActive = false, currentTurn = 70, lastTrainingTurn = 77, outingsStarted = 2, totalOutingsKnown = 4, progressRead = true))
+            // 3/4 read -> remainingDates = (4 - 3) + 1 = 2 (+4 buffer = 6) -> windowStart = 77 - 6 = 71 (covers Grandmasters Three Goddesses 5th date).
+            assertTrue(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = false, scheduleActive = false, currentTurn = 71, lastTrainingTurn = 77, outingsStarted = 3, totalOutingsKnown = 4, progressRead = true))
+            assertFalse(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = false, scheduleActive = false, currentTurn = 70, lastTrainingTurn = 77, outingsStarted = 3, totalOutingsKnown = 4, progressRead = true))
+        }
+
+        @Test
+        fun `uses conservative estimate when progress has not yet been read and stops past lastTrainingTurn`() {
+            // Unread -> DEFAULT_REMAINING_DATES_ESTIMATE (5) + buffer (4) = 9 -> windowStart = 75 - 9 = 66 for URA.
+            assertFalse(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = false, scheduleActive = false, currentTurn = 65, lastTrainingTurn = 75, outingsStarted = 0, totalOutingsKnown = 7, progressRead = false))
+            assertTrue(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = false, scheduleActive = false, currentTurn = 66, lastTrainingTurn = 75, outingsStarted = 0, totalOutingsKnown = 7, progressRead = false))
+            assertFalse(DatingSchedule.shouldForceFinishDate(enabled = true, chainComplete = false, scheduleActive = false, currentTurn = 78, lastTrainingTurn = 77, outingsStarted = 2, totalOutingsKnown = 4, progressRead = true))
+        }
+    }
 }

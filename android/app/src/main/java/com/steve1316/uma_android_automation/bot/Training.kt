@@ -1132,8 +1132,45 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         /** Skip reason for a lone low-value training dropped so a tired trainee recovers energy instead. */
         const val SKIP_LOW_VALUE_WHILE_TIRED = "low value while tired"
 
+        /** Skip reason for a lone surviving Wit training dropped because every physical training was gated out by risk. */
+        const val SKIP_WIT_BY_ELIMINATION = "wit by elimination (physical trainings too risky)"
+
+        /** The four physical (non-Wit) trainings whose collective risk-gating indicates the trainee is too tired to train normally. */
+        private val PHYSICAL_STATS = listOf(StatName.SPEED, StatName.STAMINA, StatName.POWER, StatName.GUTS)
+
         /** Energy at or above which a lone low-value training is always kept, because a rest from there recovers too little to beat even a small gain. */
         const val REST_OVER_LONE_TRAINING_MAX_ENERGY = 50
+
+        /**
+         * Whether to drop a lone surviving Wit training when all four physical trainings (Speed, Stamina, Power, Guts) were gated out by failure chance or poor value for risk.
+         * Dropping it empties the map so the bot backs out to energy recovery (recreation date or rest) instead of picking Wit by elimination.
+         *
+         * Preserved when the user explicitly opted into [witExempt] (Wit-over-rest setting meeting its minimum gain), when [trainWitDuringFinale] is on during the URA Finale,
+         * or on the scenario's last training turn where recovering energy gives zero benefit. Pure and unit-testable.
+         *
+         * @param survivor The one training that passed every filter this turn.
+         * @param skippedReasonsByStat Map of skipped training stats to their skip reasons.
+         * @param witExempt Whether `enableWitOverRest` explicitly opted into this Wit training.
+         * @param trainWitDuringFinale Whether the `trainWitDuringFinale` setting is enabled.
+         * @param isUraFinale Whether it is the URA Finale (where `trainWitDuringFinale` applies).
+         * @param isLastTrainingTurn Whether it is the scenario's last training turn.
+         * @return True when the lone Wit training should be dropped in favor of recovering energy.
+         */
+        fun restsOverWitByElimination(
+            survivor: TrainingOption,
+            skippedReasonsByStat: Map<StatName, String?>,
+            witExempt: Boolean,
+            trainWitDuringFinale: Boolean,
+            isUraFinale: Boolean,
+            isLastTrainingTurn: Boolean,
+        ): Boolean {
+            if (survivor.name != StatName.WIT) return false
+            if (witExempt || isLastTrainingTurn || (trainWitDuringFinale && isUraFinale)) return false
+            return PHYSICAL_STATS.all { stat ->
+                val reason = skippedReasonsByStat[stat]
+                reason != null && (reason.startsWith(SKIP_HIGH_FAILURE_CHANCE) || reason == SKIP_POOR_VALUE_FOR_RISK)
+            }
+        }
 
         /**
          * Whether to drop the only training left this turn so the empty map backs out to energy recovery (the pal date or a rest). It fires only when every other analyzed training
@@ -2398,12 +2435,35 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             trainingMap[result.name] = newTraining
         }
 
+        // When all four physical trainings were gated out by risk and only Wit survived, treat it as low-energy recovery instead of picking Wit by elimination
+        // (unless the user explicitly opted into Wit-over-rest for this gain, trainWitDuringFinale is on during the URA Finale, or it is the last training turn).
+        if (!test && !ignoreFailureChance) {
+            val isUraFinale = campaign.checkFinals()
+            val isLastTrainingTurn = campaign.date.day == campaign.lastTrainingTurn
+            val skippedReasonsByStat = skippedTrainingMap.mapValues { it.value.skipReason }
+            val loneSurvivor = trainingMap.values.singleOrNull()
+            val witExemptForSurvivor =
+                loneSurvivor != null && witExemptFromFailureChance(loneSurvivor.name, loneSurvivor.mainStatGain, enableWitOverRest, witOverRestMinStatGain)
+            if (loneSurvivor != null &&
+                restsOverWitByElimination(loneSurvivor, skippedReasonsByStat, witExemptForSurvivor, trainWitDuringFinale, isUraFinale, isLastTrainingTurn)
+            ) {
+                MessageLog.i(
+                    TAG,
+                    "[TRAINING] Skipping ${loneSurvivor.name} training: $SKIP_WIT_BY_ELIMINATION (all 4 physical trainings gated out by failure chance/risk at ${campaign.trainee.energy}% energy).",
+                )
+                trainingMap.remove(loneSurvivor.name)
+                skippedTrainingMap[loneSurvivor.name] = loneSurvivor.copy(skipReason = SKIP_WIT_BY_ELIMINATION)
+            }
+        }
+
         // A tired trainee with one bare, low-gain training left gets more from the pal date or a rest. Dropping it empties the map, which backs out to energy recovery.
+        // Use checkFinals() (URA Finale only) plus lastTrainingTurn so Grandmasters Final turns before the last turn still benefit instead of being suppressed by bIsFinaleSeason.
         if (!test && !ignoreFailureChance) {
             val otherSkipReasons = skippedTrainingMap.values.map { it.skipReason }
+            val skipForFinale = campaign.checkFinals() || campaign.date.day == campaign.lastTrainingTurn
             trainingMap.values
                 .singleOrNull()
-                ?.takeIf { restsOverLoneTraining(it, otherSkipReasons, campaign.trainee.energy, campaign.date.bIsFinaleSeason, enableRestOverLowValueTraining, restOverLowValueMinStatGain) }
+                ?.takeIf { restsOverLoneTraining(it, otherSkipReasons, campaign.trainee.energy, skipForFinale, enableRestOverLowValueTraining, restOverLowValueMinStatGain) }
                 ?.let { survivor ->
                     MessageLog.i(
                         TAG,

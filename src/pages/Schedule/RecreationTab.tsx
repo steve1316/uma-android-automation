@@ -48,6 +48,14 @@ function RecreationTab() {
         <View>
             <Section label="SUPPORT CARD DATING">
                 <ToggleSetting
+                    id="settings-finish-all-recreation-dates"
+                    title="Finish Card Dates Before Career End"
+                    description="When no dating schedule is active (or after its Pure Passion window), proactively take available friend/group support-card recreation dates near the end of the career so the final-date gold skill is not missed."
+                    checked={general.enableFinishAllRecreationDates}
+                    onCheckedChange={(checked) => updateGeneral({ enableFinishAllRecreationDates: checked })}
+                />
+
+                <ToggleSetting
                     id="settings-dating-schedule"
                     title="Support Card Dating Schedule"
                     description="On a pinned turn the bot does a support-card recreation outing over every other action, including scheduled races (your in-game racing agenda or the Smart Race Solver). Only mandatory career-goal races take priority."
