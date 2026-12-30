@@ -276,11 +276,6 @@ export interface Settings {
         discordUserID: string
     }
 
-    // On-device docs chatbot settings
-    chat: {
-        enableAskTheDocs: boolean
-    }
-
     // Scenario specific overrides
     scenarioOverrides: {
         trackblazerConsecutiveRacesLimit: number
@@ -614,9 +609,6 @@ export const defaultSettings: Settings = {
         discordToken: "",
         discordUserID: "",
     },
-    chat: {
-        enableAskTheDocs: false,
-    },
     scenarioOverrides: {
         trackblazerConsecutiveRacesLimit: 3,
         trackblazerEnergyThreshold: 40,
@@ -725,11 +717,6 @@ export interface DiscordContextValue {
     updateDiscord: SliceUpdater<Settings["discord"]>
 }
 
-export interface ChatContextValue {
-    chat: Settings["chat"]
-    updateChat: SliceUpdater<Settings["chat"]>
-}
-
 export interface ScenarioOverridesContextValue {
     scenarioOverrides: Settings["scenarioOverrides"]
     updateScenarioOverrides: SliceUpdater<Settings["scenarioOverrides"]>
@@ -743,7 +730,6 @@ export const TrainingEventContext = createContext<TrainingEventContextValue>({} 
 export const GeneralMiscContext = createContext<GeneralMiscContextValue>({} as GeneralMiscContextValue)
 export const DebugContext = createContext<DebugContextValue>({} as DebugContextValue)
 export const DiscordContext = createContext<DiscordContextValue>({} as DiscordContextValue)
-export const ChatContext = createContext<ChatContextValue>({} as ChatContextValue)
 export const ScenarioOverridesContext = createContext<ScenarioOverridesContextValue>({} as ScenarioOverridesContextValue)
 
 /**
@@ -812,7 +798,6 @@ export const BotStateProvider = ({ children }: any): React.ReactElement => {
     const updateCareerSetup = useMemo(() => makeSliceUpdater("careerSetup"), [makeSliceUpdater])
     const updateDebug = useMemo(() => makeSliceUpdater("debug"), [makeSliceUpdater])
     const updateDiscord = useMemo(() => makeSliceUpdater("discord"), [makeSliceUpdater])
-    const updateChat = useMemo(() => makeSliceUpdater("chat"), [makeSliceUpdater])
     const updateScenarioOverrides = useMemo(() => makeSliceUpdater("scenarioOverrides"), [makeSliceUpdater])
 
     // Per-slice values memoized on their own slice reference. An untouched slice keeps a
@@ -844,7 +829,6 @@ export const BotStateProvider = ({ children }: any): React.ReactElement => {
     )
     const debugValue = useMemo<DebugContextValue>(() => ({ debug: settings.debug, updateDebug }), [settings.debug, updateDebug])
     const discordValue = useMemo<DiscordContextValue>(() => ({ discord: settings.discord, updateDiscord }), [settings.discord, updateDiscord])
-    const chatValue = useMemo<ChatContextValue>(() => ({ chat: settings.chat, updateChat }), [settings.chat, updateChat])
     const scenarioOverridesValue = useMemo<ScenarioOverridesContextValue>(
         () => ({ scenarioOverrides: settings.scenarioOverrides, updateScenarioOverrides }),
         [settings.scenarioOverrides, updateScenarioOverrides]
@@ -859,12 +843,10 @@ export const BotStateProvider = ({ children }: any): React.ReactElement => {
                             <TrainingEventContext.Provider value={trainingEventValue}>
                                 <DebugContext.Provider value={debugValue}>
                                     <DiscordContext.Provider value={discordValue}>
-                                        <ChatContext.Provider value={chatValue}>
-                                            <ScenarioOverridesContext.Provider value={scenarioOverridesValue}>
-                                                <SettingsSnapshotPublisher />
-                                                {children}
-                                            </ScenarioOverridesContext.Provider>
-                                        </ChatContext.Provider>
+                                        <ScenarioOverridesContext.Provider value={scenarioOverridesValue}>
+                                            <SettingsSnapshotPublisher />
+                                            {children}
+                                        </ScenarioOverridesContext.Provider>
                                     </DiscordContext.Provider>
                                 </DebugContext.Provider>
                             </TrainingEventContext.Provider>
@@ -893,11 +875,10 @@ export const useSettingsSnapshot = (): Settings => {
     const { trainingEvent } = useContext(TrainingEventContext)
     const { debug } = useContext(DebugContext)
     const { discord } = useContext(DiscordContext)
-    const { chat } = useContext(ChatContext)
     const { scenarioOverrides } = useContext(ScenarioOverridesContext)
     return useMemo(
-        () => ({ general, dailies, careerSetup, racing, skills, trainingEvent, misc, training, trainingStatTarget, debug, discord, chat, scenarioOverrides }),
-        [general, dailies, careerSetup, racing, skills, trainingEvent, misc, training, trainingStatTarget, debug, discord, chat, scenarioOverrides]
+        () => ({ general, dailies, careerSetup, racing, skills, trainingEvent, misc, training, trainingStatTarget, debug, discord, scenarioOverrides }),
+        [general, dailies, careerSetup, racing, skills, trainingEvent, misc, training, trainingStatTarget, debug, discord, scenarioOverrides]
     )
 }
 

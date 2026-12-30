@@ -71,9 +71,6 @@ interface NavScenario {
     subTapY?: number
 }
 
-// Coordinates calibrated with `enableAskTheDocs=true` (Chat row inserted between
-// Home and Settings; pushes everything below it down ~91 px). If that toggle is later disabled,
-// re-dump and shift these up.
 const SCENARIOS: NavScenario[] = [
     { name: "Settings", route: "Settings", tapX: 213, tapY: 479, toggleTapX: 200, toggleTapY: 1670 },
     // Settings expands by default; nested rows start at y=565 with a vertical stride of ~89 px.
@@ -85,7 +82,6 @@ const SCENARIOS: NavScenario[] = [
     { name: "Discord Settings", route: "DiscordSettings", tapX: 220, tapY: 978 },
     { name: "Scenario Overrides Settings", route: "ScenarioOverridesSettings", tapX: 290, tapY: 1065 },
     { name: "Debug Settings", route: "DebugSettings", tapX: 220, tapY: 1153 },
-    { name: "LLM Settings", route: "LLMSettings", tapX: 220, tapY: 1227 },
     // Smart Race Solver lives nested under Racing Settings — tapping the Racing label
     // navigates instead of expanding, so we tap the chevron at its right edge first to expand
     // the group, then tap the SRS row that appears at y=820. The toggle target is the master

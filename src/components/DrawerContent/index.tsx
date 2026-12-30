@@ -52,7 +52,6 @@ const SECTIONS: DrawerSection[] = [
         items: [
             { label: "Home", icon: "home-outline", route: "Home" },
             { label: "Settings", icon: "settings-outline", route: "SettingsMain" },
-            { label: "Ask the Docs", icon: "chatbubble-outline", route: "Chat" },
         ],
     },
     {
@@ -73,10 +72,7 @@ const SECTIONS: DrawerSection[] = [
     },
     {
         label: "Integrations",
-        items: [
-            { label: "Discord", icon: "chatbubble-ellipses-outline", route: "DiscordSettings" },
-            { label: "LLM", icon: "sparkles-outline", route: "LLMSettings" },
-        ],
+        items: [{ label: "Discord", icon: "chatbubble-ellipses-outline", route: "DiscordSettings" }],
     },
     {
         label: "Tools",
@@ -116,7 +112,6 @@ const SETTINGS_STACK_ROUTES = new Set<string>([
     "ScenarioOverridesSettings",
     "DebugSettings",
     "DiscordSettings",
-    "LLMSettings",
     "DailiesSettings",
     "CareerSetupSettings",
 ])
@@ -370,8 +365,6 @@ const DrawerContent: React.FC<DrawerContentComponentProps> = (props) => {
                 markNavigationPhase(routeName, "dispatch")
                 if (routeName === "Home") {
                     navigation.dispatch(CommonActions.navigate({ name: "Home", params }))
-                } else if (routeName === "Chat") {
-                    navigation.dispatch(CommonActions.navigate({ name: "Chat", params }))
                 } else if (SETTINGS_STACK_ROUTES.has(routeName)) {
                     navigation.dispatch(
                         CommonActions.navigate({

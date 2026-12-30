@@ -32,8 +32,6 @@ import DebugSettings from "./pages/DebugSettings"
 import DiscordSettings from "./pages/DiscordSettings"
 import DailiesSettings from "./pages/DailiesSettings"
 import CareerSetupSettings from "./pages/CareerSetupSettings"
-import LLMSettings from "./pages/LLMSettings"
-import Chat from "./pages/Chat"
 import DrawerContent from "./components/DrawerContent"
 import DataUpdateDialog from "./components/DataUpdateDialog"
 import { NAV_THEME } from "./lib/navTheme"
@@ -68,7 +66,6 @@ function SettingsStack() {
             <Stack.Screen name="DiscordSettings" component={DiscordSettings} />
             <Stack.Screen name="DailiesSettings" component={DailiesSettings} />
             <Stack.Screen name="CareerSetupSettings" component={CareerSetupSettings} />
-            <Stack.Screen name="LLMSettings" component={LLMSettings} />
         </Stack.Navigator>
     )
 }
@@ -97,7 +94,6 @@ function MainDrawer() {
         >
             <Drawer.Screen name="Home" component={Home} />
             <Drawer.Screen name="Settings" component={SettingsStack} />
-            <Drawer.Screen name="Chat" component={Chat} />
         </Drawer.Navigator>
     )
 }

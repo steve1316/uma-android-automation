@@ -19,7 +19,6 @@ import PageHeader from "../../components/PageHeader"
 import { usePerformanceLogging } from "../../hooks/usePerformanceLogging"
 import SelectButton from "../../components/SelectButton"
 import PermissionSetupDialog from "../../components/PermissionSetupDialog"
-import { loadDeviceCapabilities, shouldSuggestX8664Variant } from "../../lib/chat/deviceCapabilities"
 import HomeHero from "../../components/HomeHero"
 import { heroView, HeroHealth } from "../../components/HomeHero/heroView"
 import HeroGlance, { HeroGlanceTarget } from "../../components/HomeHero/HeroGlance"
@@ -305,8 +304,12 @@ const Home = () => {
      * once, never re-runs. Result is consumed by `renderStatus` (warning icon + tooltip section) and the pulse-animation effect.
      */
     const checkAbiMismatch = async () => {
-        const caps = await loadDeviceCapabilities()
-        if (shouldSuggestX8664Variant(caps)) setAbiMismatch(true)
+        try {
+            const info = await StartModule.getAbiInfo()
+            if (info?.abi === "x86_64" && info?.installedAbi === "arm64-v8a") setAbiMismatch(true)
+        } catch {
+            // Non-critical diagnostic warning.
+        }
     }
 
     /**

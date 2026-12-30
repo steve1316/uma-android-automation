@@ -75,10 +75,6 @@ yarn-error.log
 !.yarn/versions
 android/app/src/main/assets/index.android.bundle
 
-# llama.rn copies Qualcomm Hexagon DSP libraries here on every Gradle build via its `syncRNLlamaHtpAssets` task
-# (see node_modules/llama.rn/android/build.gradle).
-android/app/src/main/assets/ggml-hexagon/
-
 android/app/src/main/raw/
 
 # Expo
@@ -91,6 +87,4 @@ expo-env.d.ts
 docs/
 .superpowers/
 
-# Indexer-side embedder cache (downloaded MiniLM ONNX kept out of the APK).
-.cache/
 src/lib/training/scoring/__fixtures__/

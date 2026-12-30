@@ -8,7 +8,6 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.uimanager.ViewManager;
 
 import com.steve1316.uma_android_automation.bot.solver.SmartRaceSolverModule;
-import com.steve1316.uma_android_automation.llm.LLMChatModule;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,7 +26,6 @@ public class StartPackage implements ReactPackage {
         List<NativeModule> modules = new ArrayList<>();
 
         modules.add(new StartModule(reactContext));
-        modules.add(new LLMChatModule(reactContext));
         modules.add(new SmartRaceSolverModule(reactContext));
         modules.add(new StorageBridgeModule(reactContext));
         modules.add(new LogcatModule(reactContext));

@@ -139,20 +139,6 @@ android {
     packagingOptions {
         jniLibs {
             useLegacyPackaging (findProperty('expo.useLegacyPackaging')?.toBoolean() ?: false)
-            // Trim llama.rn CPU-feature variants we don't ship. The remaining variants (no-feature fallback,
-            // v8, v8_2, v8_2_dotprod) still cover every arm64-v8a device that runs the rest of the app today;
-            // i8mm and hexagon_opencl acceleration is dropped because the device population that benefits is
-            // tiny relative to the ~16 MB compressed APK saving. If a future llama.rn version renames these
-            // variants, these globs silently stop matching and the APK silently grows - re-check after every
-            // llama.rn bump.
-            excludes += [
-                "**/librnllama_v8_2_i8mm.so",
-                "**/librnllama_jni_v8_2_i8mm.so",
-                "**/librnllama_v8_2_dotprod_i8mm.so",
-                "**/librnllama_jni_v8_2_dotprod_i8mm.so",
-                "**/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so",
-                "**/librnllama_jni_v8_2_dotprod_i8mm_hexagon_opencl.so",
-            ]
         }
     }
     androidResources {
@@ -166,13 +152,9 @@ android {
             reset()
             //noinspection ChromeOsAbiSupport
             include("arm64-v8a", "x86_64")
-            // armeabi-v7a dropped: llama.rn 0.12+ ships arm64-v8a only and 32-bit ARM Android phones are
-            // effectively extinct (Google Play has required 64-bit since 2019).
-            // x86_64 included so the Android emulator (running on x86_64 hosts) loads native llama.rn
-            // binaries instead of running arm64-v8a through QEMU TCG translation. Must stay paired with
-            // `reactNativeArchitectures=arm64-v8a,x86_64` in android/gradle.properties - that property
-            // controls which ABIs RN actually compiles native modules for. Adding x86_64 here without
-            // it produces an x86_64 split that's missing libexpo-modules-core.so and crashes on launch.
+            // x86_64 is kept paired with `reactNativeArchitectures=arm64-v8a,x86_64` in android/gradle.properties
+            // so Android emulators on x86_64 hosts run natively instead of translating arm64-v8a. Adding x86_64
+            // here without that property produces a split missing libexpo-modules-core.so and crashes on launch.
             universalApk false
         }
     }
@@ -268,7 +250,7 @@ dependencies {
     // the Android-stubbed JSONObject returning default values.
     testImplementation("org.json:json:20240303")
 
-    // ONNX Runtime for YOLOv8 inference and on-device doc embedding for the documentation chatbot.
+    // ONNX Runtime for YOLOv8 stat gain detection.
     implementation(libs.onnxruntime)
 
     // ojAlgo for the Smart Race Solver's MILP backend. Pure JVM, no native deps.
@@ -284,8 +266,8 @@ dependencies {
 
 // Delete `build/` and `.cxx/` before `externalNativeBuildClean<variant>` runs. Without this,
 // gradlew clean invokes ninja clean against a stale `.cxx/` cache, which forces CMake to
-// re-configure and trips a GLOB mismatch on missing RN codegen sources (RNLlamaSpec,
-// RNCSlider, etc.). Removing `.cxx/` up front means there is nothing for ninja to clean.
+// re-configure and trips a GLOB mismatch on missing RN codegen sources (RNCSlider,
+// etc.). Removing `.cxx/` up front means there is nothing for ninja to clean.
 tasks.register('cleanBuildArtifacts', Delete) {
     delete("${projectDir}/build")
     delete("${projectDir}/.cxx")

@@ -8,13 +8,6 @@
     ],
     "plugins": [
       [
-        "llama.rn",
-        {
-          "forceCxx20": true,
-          "enableOpenCLAndHexagon": true
-        }
-      ],
-      [
         "expo-build-properties",
         {
           "android": {

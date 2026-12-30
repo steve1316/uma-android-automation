@@ -589,6 +589,34 @@ class StartModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     }
 
     /**
+     * Reports the device's preferred ABI and the split APK ABI actually installed, so Home can warn
+     * emulator users who installed an arm64-v8a build on an x86_64 host.
+     *
+     * @param promise Resolves with `{ abi: string, installedAbi: string }`.
+     */
+    @ReactMethod
+    fun getAbiInfo(promise: Promise) {
+        try {
+            val map = Arguments.createMap()
+            map.putString("abi", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown")
+            val nativeLibDir = reactApplicationContext.applicationInfo.nativeLibraryDir ?: ""
+            // Check 64-bit names before shorter 32-bit names so /lib/arm64 isn't misclassified as armeabi-v7a.
+            val installedAbi =
+                when {
+                    nativeLibDir.contains("/arm64") -> "arm64-v8a"
+                    nativeLibDir.contains("/x86_64") -> "x86_64"
+                    nativeLibDir.contains("/arm") -> "armeabi-v7a"
+                    nativeLibDir.contains("/x86") -> "x86"
+                    else -> "unknown"
+                }
+            map.putString("installedAbi", installedAbi)
+            promise.resolve(map)
+        } catch (e: Exception) {
+            promise.reject("ABI_INFO_ERROR", "Failed to retrieve ABI info: ${e.message}", e)
+        }
+    }
+
+    /**
      * Retrieves the device's WiFi IP address for the Remote Log Viewer.
      *
      * @param promise The React Native promise that resolves with the IP address string.

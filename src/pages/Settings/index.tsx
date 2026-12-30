@@ -163,11 +163,9 @@ const Settings = () => {
 
                 <Section label="INTEGRATIONS">
                     <Row title="Discord" description="Discord notifications when the bot stops." right={chevron} onPress={() => navigation.navigate("DiscordSettings" as never)} />
-                    <Row title="LLM" description="On-device docs search and chat model downloads." right={chevron} onPress={() => navigation.navigate("LLMSettings" as never)} />
                 </Section>
 
                 <Section label="TOOLS">
-                    <Row title="Ask the Docs" description="On-device docs chat powered by the LLM engine." right={chevron} onPress={() => navigation.navigate("Chat" as never)} />
                     <Row
                         title="Event Log Visualizer (Beta)"
                         description="Import logs and view a day-by-day timeline of actions."

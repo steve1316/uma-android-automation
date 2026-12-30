@@ -21,10 +21,9 @@ A comprehensive guide to the inner workings of the app. This document explains w
 - [13. Scenario: Grandmasters](#13-scenario-grandmasters)
 - [14. Support-Card Dating Schedule](#14-support-card-dating-schedule)
 - [15. Smart Race Solver](#15-smart-race-solver)
-- [16. Ask the Docs Chatbot](#16-ask-the-docs-chatbot)
-- [17. Decision Tracer](#17-decision-tracer)
-- [18. Remote Log Viewer & Run Analytics](#18-remote-log-viewer--run-analytics)
-- [19. Dailies Run](#19-dailies-run)
+- [16. Decision Tracer](#16-decision-tracer)
+- [17. Remote Log Viewer & Run Analytics](#17-remote-log-viewer--run-analytics)
+- [18. Dailies Run](#18-dailies-run)
 
 ---
 
@@ -1634,137 +1633,11 @@ After every commit, [LogStreamServer](android/app/src/main/java/com/steve1316/um
 
 ---
 
-## 16. Ask the Docs Chatbot
-
-An optional, fully offline documentation assistant that answers questions about the app. The pipeline is **retrieval-augmented**: a small embedding model finds the most relevant excerpts from the app's own docs and source code, and a downloaded GGUF chat model paraphrases them. Every chat call runs locally — the only network use is the one-time download of the embedder ONNX and the user-selected GGUF.
-
-### 16.1 Overview & guarantees
-
-- **Opt-in.** Hidden until the user enables `Enable Ask the Docs feature` on the LLM Settings page. The toggle lives at `chat.enableAskTheDocs` in `BotStateContext` and gates both the drawer entry and the rest of the LLM Settings page.
-- **Retrieve-only fallback.** Even with no chat model downloaded — or when generation is rejected by the verifier — the user still gets a verbatim excerpt from the most-similar doc chunk. The feature degrades to "search" rather than failing.
-- **Three answer modes** surfaced as a label under each answer:
-    - `generated` — LLM paraphrase that passed the grounding check.
-    - `verifierFallback` — LLM produced an answer with too little overlap with the excerpts; the verbatim top citation is shown instead.
-    - `retrieveOnly` — no model loaded, or the model returned the `NOT_IN_DOCS` sentinel.
-
-```
-question
-   │
-   ▼
-(JS) Chat → bridge → searchDocs(q, 4)
-   │
-   ▼
-DocIndex top-k by cosine similarity
-   │
-   ▼
-ChatOrchestrator.expandSection() reassembles full sections
-   │
-   ├── no active model ─────────────────────────► retrieveOnly (verbatim)
-   │
-   ▼
-llama.rn generates an answer
-   │
-   ├── output == "NOT_IN_DOCS" ─────────────────► retrieveOnly (verbatim)
-   │
-   ▼
-groundingVerifier.overlap()
-   │
-   ├── overlap ≥ SUMMARY_THRESHOLD (0.3) ───────► generated (cite)
-   └── overlap <  SUMMARY_THRESHOLD ────────────► verifierFallback (verbatim)
-```
-
-### 16.2 Corpus & indexing
-
-The corpus is built **at compile time** by [scripts/build-doc-index.ts](scripts/build-doc-index.ts) and shipped as a binary asset that the app loads on first chat call. Sources covered:
-
-- `README.md` and `HOW_IT_WORKS.md` (this file).
-- The static option descriptions from [src/context/searchConfig.ts](src/context/searchConfig.ts) — same strings used by the in-app settings search.
-- The Kotlin source under [android/app/src/main/java/com/steve1316/uma_android_automation/](android/app/src/main/java/com/steve1316/uma_android_automation/), so questions about implementation are grounded in the actual code rather than docs only. Code chunking is done with a **tree-sitter Kotlin** parser so chunks land on declaration boundaries (functions, classes, top-level properties) instead of arbitrary line ranges.
-
-The script splits each source into roughly section-sized **chunks** (each chunk keeps its `source` and hierarchical `heading` so citations stay readable), embeds them, and writes the binary index consumed by [DocIndex.kt](android/app/src/main/java/com/steve1316/uma_android_automation/llm/DocIndex.kt). The index format is **v2**: chunk metadata (including a single `kind` byte distinguishing `"doc"` from `"code"`) followed by a contiguous block of L2-normalized 384-dim float vectors — small enough to load fully into memory.
-
-### 16.3 Embedding pipeline
-
-The embedder is `sentence-transformers/all-MiniLM-L6-v2` running through **ONNX Runtime for Android**. The corpus build script and [EmbeddingService.kt](android/app/src/main/java/com/steve1316/uma_android_automation/llm/EmbeddingService.kt) use the same model so query and document vectors live in the same space.
-
-> [!NOTE]
-> **Embedder is downloaded, not bundled.** The ONNX file is too large to ship inside the APK, so the app fetches it on first use from the public mirror at [src/lib/chat/embedder.ts](src/lib/chat/embedder.ts) (`Xenova/all-MiniLM-L6-v2/onnx/model_quantized.onnx`). The download is SHA-256-verified against the value baked into the build script, so a runtime mirror swap can't desynchronize the embeddings.
-
-- **Tokenization** is BERT-style WordPiece, implemented in pure Kotlin in [WordPieceTokenizer.kt](android/app/src/main/java/com/steve1316/uma_android_automation/llm/WordPieceTokenizer.kt) (no JNI dependency on a native tokenizer). It does basic Unicode normalization + accent stripping, then greedy longest-match against the WordPiece vocab, with `[CLS]`/`[SEP]` framing and zero-padding to a fixed length.
-- **Pooling.** The model returns one vector per token; `EmbeddingService.meanPoolAndNormalize()` masks padding, mean-pools across real tokens, then L2-normalizes. After normalization, **dot product equals cosine similarity**, which lets retrieval skip the divide step entirely.
-- **Lazy init.** Both `EmbeddingService` and `DocIndex` are loaded once and cached using double-checked locking, so the first chat call pays the load cost and every subsequent call is cheap.
-
-### 16.4 Retrieval
-
-[ChatOrchestrator.kt](android/app/src/main/java/com/steve1316/uma_android_automation/llm/ChatOrchestrator.kt) is the single entry point used by the React Native bridge:
-
-1. Embed the query with `EmbeddingService`.
-2. Call `DocIndex.search(vector, k)`. With `TOP_K = 4` (see [src/pages/Chat/index.tsx](src/pages/Chat/index.tsx)) the chat page asks for four chunks; the search itself is a linear scan of normalized vectors — fast enough on-device given the small corpus.
-3. For each hit, `ChatOrchestrator.expandSection()` walks neighboring chunks of the same section heading and reassembles a larger excerpt (capped at `EXPANSION_CHAR_CAP`) so the LLM sees coherent prose instead of the truncated chunk window the indexer produced.
-
-Each result carries `source`, `heading`, `text` (raw chunk), `expandedText` (reassembled section), `score`, and a `kind` of `"doc"` or `"code"` — code citations render with Kotlin syntax highlighting and a `File.kt::member` heading; doc citations render as Markdown.
-
-### 16.5 Generation (optional)
-
-When a downloaded GGUF is present, [llamaRunner.ts](src/lib/chat/llamaRunner.ts) loads it through `llama.rn` and the [LLMChatModule.kt](android/app/src/main/java/com/steve1316/uma_android_automation/llm/LLMChatModule.kt) bridge. The system prompt:
-
-- Forbids verbatim copying — the model must paraphrase.
-- Caps target length at 4–10 sentences and forbids any `Answer:` prefix.
-- Tells the model to emit the literal sentinel `NOT_IN_DOCS` when the excerpts don't contain the answer. The Chat page treats that sentinel as a signal to drop into retrieve-only mode rather than show a hallucinated reply.
-
-The supported presets are **Qwen 2.5 Instruct** GGUFs (Q4_K_M quants verified against the official Hugging Face repos) at 0.5B / 1.5B / 3B sizes, plus a **Custom** card for pasting any other `.gguf` URL. The 0.5B preset is the default — fast on the slowest devices, weak summaries; the 3B preset gives the highest quality but needs ~4 GB free RAM.
-
-Three knobs from [chatSettings.ts](src/lib/chat/chatSettings.ts) tune the generation step:
-
-- `maxOutputTokens` — hard cap on the answer length (default 768).
-- `llmCitationCharCap` — how much of each expanded citation is fed in (default 2200). Larger cap → more material to summarize from; smaller cap → faster, fits more citations into the model's context window.
-- `modelContextWindow` — the engine KV-cache size (`n_ctx`, default 4096). Changing it reloads the loaded model on the next chat call.
-
-Sampling defaults in [llamaRunner.ts](src/lib/chat/llamaRunner.ts) are tuned to keep small models from looping: `temperature = 0.35`, `topK = 40`, `topP = 0.95`, `minP = 0.05`, and a **repetition penalty** of `penaltyRepeat = 1.1` over `penaltyLastN = 128` recent tokens. Without `penaltyRepeat` and `minP`, the 0.5B model in particular tends to cycle through paragraph-sized fragments verbatim. The default `stop` list covers Gemma (`<end_of_turn>`), Qwen (`<|im_end|>` / `<|end|>`), and Llama (`<|eot_id|>` / `</s>`) end-of-turn markers so the model halts cleanly regardless of which preset is loaded.
-
-> [!TIP]
-> **Stop generation.** The Ask button on the Chat page acts as a stop button while a generation is in flight — tapping it cancels the in-progress `llama.rn` call so a runaway response can be aborted without waiting for `maxOutputTokens` to roll over.
-
-### 16.6 Grounding verifier & failure modes
-
-Generated answers are not trusted blindly. [src/lib/chat/groundingVerifier.ts](src/lib/chat/groundingVerifier.ts) computes a token-overlap score between the generated answer and the (trimmed) citation excerpts:
-
-- `overlap >= SUMMARY_THRESHOLD` (0.3) → answer is accepted as `generated`. The Chat page also surfaces `grounding NN%` in the mode label so the user can judge confidence.
-- `overlap <  SUMMARY_THRESHOLD` → the generated text is discarded; the verbatim top citation is shown as `verifierFallback`. The rejected answer is kept on the result object for diagnostics but not displayed.
-
-This is deliberately conservative: if the model wandered off the docs, the user gets the source text instead of a confident-sounding fabrication.
-
-### 16.7 Model lifecycle
-
-Chat models are GGUF files downloaded at runtime by [ModelDownloader.kt](android/app/src/main/java/com/steve1316/uma_android_automation/llm/ModelDownloader.kt) using Android's system `DownloadManager`. The downloader exposes `pending → running → paused → complete | failed | error` state subtypes that the LLM Settings page subscribes to via a `NativeEventEmitter` for live progress.
-
-- **Storage.** Files land in app-private storage and are listed by `LLMChatModule.listModels()`. Multiple models can be kept on disk at the same time and switched between freely.
-- **Active model.** The user's choice persists under `ACTIVE_MODEL_SETTING` (chat category, key `activeModelFilename`). It can be switched from the LLM Settings page **and** from the selector at the top of the Ask the Docs page — both go through the same write path so the change survives app restart.
-- **Hugging Face token.** Public Qwen presets need no auth, but the Custom card accepts a Hugging Face read-access token and persists it in SQLite outside `BotStateContext` so it never leaks into settings exports. The token field is shown unmasked so the user can verify it before saving.
-- **Race protection.** Because `EmbeddingService` and `DocIndex` are lazily initialized, downloading a chat model while a query is in flight can't corrupt embedding state — generation simply falls back to `retrieveOnly` for that one call and the next call picks up the newly active model.
-- **Deletion.** Per-file or bulk delete is offered from the Downloaded Models list; deleting the active file clears `ACTIVE_MODEL_SETTING` so the next chat call cleanly drops to retrieve-only.
-
-### 16.8 Device fitness panel
-
-The LLM Settings page surfaces a small **Device Fitness** row driven by [src/lib/chat/deviceCapabilities.ts](src/lib/chat/deviceCapabilities.ts):
-
-- **RAM (total / available)** read from Android's `ActivityManager.MemoryInfo`. Used both for the diagnostic display and for a pre-download fit check that warns when the selected preset's hand-tuned RAM requirement (see `PRESET_RAM_REQUIREMENTS_BYTES`) exceeds available memory.
-- **Acceleration tier** derived from `Build.SUPPORTED_ABIS[0]` plus the `Features:` line in `/proc/cpuinfo`:
-    - `v8.2 + dotprod (fast)` — arm64 device with `asimddp` support; runs the dotprod-optimized llama.rn variant.
-    - `v8 baseline (slow)` — arm64 device without `asimddp`; runs the baseline arm64 variant.
-    - `x86_64 native` — Android emulator on a desktop x86_64 host. The APK ships both `arm64-v8a` and `x86_64` ABIs so the emulator gets native llama.rn binaries instead of QEMU-translated arm64 ones, which is roughly an order of magnitude faster on `qwen2.5-0.5b-instruct-q4_k_m.gguf`.
-    - `unknown` — defensive fallback when neither check returns useful data.
-- **Recommended preset** picked by walking `PRESET_RAM_REQUIREMENTS_BYTES` against available RAM and surfacing the largest preset that fits.
-
-The `i8mm` and Hexagon / OpenCL llama.rn variants are intentionally trimmed from the APK to keep the install size down, so the tier label is informational only — the runtime always picks one of the three shipped variants.
-
----
-
-## 17. Decision Tracer
+## 16. Decision Tracer
 
 The Decision Tracer is a structured **per-turn log block** that answers "why did the bot do X this turn?" without forcing the user to grep across dozens of interleaved `MessageLog` lines. It sits alongside the existing chronological log — the original `MessageLog.i/v/w/e` lines are untouched — and emits a single consolidated **Decision Report** block at the end of every main-screen turn.
 
-### 17.1 Architecture
+### 16.1 Architecture
 
 A single [DecisionTracer.kt](android/app/src/main/java/com/steve1316/uma_android_automation/bot/DecisionTracer.kt) instance lives on `Campaign` (`Campaign.decisionTracer`). Each main-screen turn:
 
@@ -1774,7 +1647,7 @@ A single [DecisionTracer.kt](android/app/src/main/java/com/steve1316/uma_android
 
 `Campaign` exposes an overrideable `gatherDecisionSettings()` hook so each scenario contributes its own settings snapshot. Trackblazer, URA Finale, and Unity Cup all override this; the base campaign also instruments its `decideNextAction()` priority waterfall and `Racing.kt` instruments race eligibility and result handling.
 
-### 17.2 What ends up in a Decision Report
+### 16.2 What ends up in a Decision Report
 
 Each block is bracketed by a header like `============== Turn 25 (CLASSIC EARLY JANUARY) Decision Report ==============` and contains:
 
@@ -1785,7 +1658,7 @@ Each block is bracketed by a header like `============== Turn 25 (CLASSIC EARLY 
 - **Training selection** — the picked training, its score, and a runner-up list with scores and rejection reasons.
 - **Item usage** — which items were used or deliberately skipped, with the gate that fired.
 
-### 17.3 Coverage
+### 16.3 Coverage
 
 | Layer | Instrumented decisions |
 |-------|------------------------|
@@ -1799,11 +1672,11 @@ Each block is bracketed by a header like `============== Turn 25 (CLASSIC EARLY 
 
 ---
 
-## 18. Remote Log Viewer & Run Analytics
+## 17. Remote Log Viewer & Run Analytics
 
 The **Remote Log Viewer** is an on-device web dashboard served by [LogStreamServer.kt](android/app/src/main/java/com/steve1316/uma_android_automation/utils/LogStreamServer.kt) over a WebSocket and rendered by [log_viewer.html](android/app/src/main/assets/log_viewer.html). Pointing a browser on the same network at the device opens it. Besides the live log stream it has two data tabs: **Race History** (driven by the Smart Race Solver) and **Run Analytics** (a per-run statistics dashboard).
 
-### 18.1 Race History tab
+### 17.1 Race History tab
 
 This tab renders the Smart Race Solver's 72-cell calendar — see [Section 15.7](#157-race-history--seed-broadcast-calendar) for how the data is seeded and broadcast. Two display details were added since:
 
@@ -1812,7 +1685,7 @@ This tab renders the Smart Race Solver's 72-cell calendar — see [Section 15.7]
 
 The whole panel hides itself when the Smart Race Solver is disabled.
 
-### 18.2 Run Analytics dashboard
+### 17.2 Run Analytics dashboard
 
 The analytics tab is a live, per-run statistics dashboard. A [RunAnalytics.kt](android/app/src/main/java/com/steve1316/uma_android_automation/bot/RunAnalytics.kt) singleton accumulates the run as it happens:
 
@@ -1834,7 +1707,7 @@ Every chart has an info button explaining what it shows and a button to export i
 
 ---
 
-## 19. Dailies Run
+## 18. Dailies Run
 
 A Dailies run clears the game's daily chores instead of playing a career. Flip the `Career | Dailies` switch on the Home card to `Dailies`, then tap
 `Dailies`. Your scenario choice is kept for when you switch back. The run does these parts in order, each one starting from the Home screen, then stops:
