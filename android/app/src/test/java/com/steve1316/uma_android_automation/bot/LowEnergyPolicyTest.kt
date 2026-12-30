@@ -265,4 +265,22 @@ class LowEnergyPolicyTest {
             "If not all 4 physical trainings were skipped for risk (e.g. one was blacklisted), Wit is not dropped",
         )
     }
+
+    @Test
+    @DisplayName("Wit-by-elimination preserves rainbow Wit trainings even when all 4 physical trainings failed the risk gate")
+    fun testWitRainbowKeptOverElimination() {
+        val rainbowWit = option(statGains = mapOf(StatName.SPEED to 32, StatName.WIT to 66), numBars = 4, numSkillHints = 1).copy(numRainbow = 2)
+        assertFalse(
+            Training.restsOverWitByElimination(
+                survivor = rainbowWit,
+                skippedReasonsByStat = allPhysicalSkippedForRisk,
+                witExempt = false,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+            ),
+            "A rainbow Wit training (T64 regression: 2 rainbows, 4 bodies, +66 WIT / +32 SPD) must not be dropped in favor of resting",
+        )
+        assertEquals(30, Training.WIT_RAINBOW_MAX_FAILURE_CHANCE)
+    }
 }

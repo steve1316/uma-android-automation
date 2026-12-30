@@ -931,12 +931,14 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
         var skillPrice: Int? = if (bIsObtained) 0 else cachedPrice
         val latch = CountDownLatch((if (cachedTitle == null) 1 else 0) + (if (skillPrice == null) 1 else 0))
         var skillName: String? = null
+        var attemptedTitle: String? = cachedTitle
 
         // Start thread for title extraction if not cached.
         if (cachedTitle == null) {
             Thread {
                 try {
                     val tmpSkillName: String? = getSkillListEntryTitle(bitmap, debugString)
+                    attemptedTitle = tmpSkillName
                     if (tmpSkillName == null) {
                         Log.e(TAG, "[ERROR] analyzeSkillListEntry:: getSkillListEntryTitle() returned null.")
                         return@Thread
@@ -952,6 +954,14 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
         } else {
             // Correct the cached title too, mirroring the non-cached path, so a cached OCR misread still resolves.
             skillName = game.skillDatabase.checkSkillName(cachedTitle, fuzzySearch = true)
+            // If whole-frame cached OCR missed or clipped the title, fall back to direct OCR on the refined skill box crop.
+            if (skillName == null) {
+                val fallbackTitle: String? = getSkillListEntryTitle(bitmap, debugString)
+                if (fallbackTitle != null) {
+                    attemptedTitle = "$cachedTitle -> fallback:$fallbackTitle"
+                    skillName = game.skillDatabase.checkSkillName(fallbackTitle, fuzzySearch = true)
+                }
+            }
         }
 
         // Start thread for price extraction if not cached.
@@ -981,7 +991,7 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
 
         // Validate results.
         if (skillName == null) {
-            MessageLog.e(TAG, "[ERROR] analyzeSkillListEntry:: Failed to parse skillName.")
+            MessageLog.e(TAG, "[ERROR] analyzeSkillListEntry:: Failed to parse skillName (raw=\"$attemptedTitle\").")
             return null
         }
 

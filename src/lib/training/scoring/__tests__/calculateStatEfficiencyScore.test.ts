@@ -43,19 +43,19 @@ describe("calculateStatEfficiencyScore", () => {
         expect(score).toBe(0)
     })
 
-    test("Wit main-stat bonus does NOT fire at 10 gain (threshold 15)", () => {
-        const score = calculateStatEfficiencyScore(makeConfig(), makeTraining({ statGains: { [StatName.WIT]: 10 } }))
+    test("Wit main-stat bonus does NOT fire at 15 gain (threshold 25)", () => {
+        const score = calculateStatEfficiencyScore(makeConfig(), makeTraining({ statGains: { [StatName.WIT]: 15 } }))
         // completion=100/1200*100=8.33%, ratioMultiplier=5.0 (bucket <15)
         // priorityMultiplier = 1 + 0.5*(5-0) = 3.5 (Wit is index 0 in priority)
-        // mainStatBonus = 1.0 (gain < threshold)
-        // score = 10 * 5 * 3.5 * 1 * 1 = 175
-        expect(score).toBeCloseTo(175, 6)
+        // mainStatBonus = 1.0 (gain < threshold 25)
+        // score = 15 * 5 * 3.5 * 1 * 1 = 262.5
+        expect(score).toBeCloseTo(262.5, 6)
     })
 
-    test("Wit main-stat bonus fires at 15 gain (threshold 15)", () => {
-        const score = calculateStatEfficiencyScore(makeConfig(), makeTraining({ statGains: { [StatName.WIT]: 15 } }))
-        // ratio*priority = 5 * 3.5 = 17.5; mainStatBonus = 2; raw = 15 * 17.5 * 2 = 525
-        expect(score).toBeCloseTo(525, 6)
+    test("Wit main-stat bonus fires at 25 gain (threshold 25)", () => {
+        const score = calculateStatEfficiencyScore(makeConfig(), makeTraining({ statGains: { [StatName.WIT]: 25 } }))
+        // ratio*priority = 5 * 3.5 = 17.5; mainStatBonus = 2; raw = 25 * 17.5 * 2 = 875
+        expect(score).toBeCloseTo(875, 6)
     })
 
     test("uses summer priority list when summer", () => {

@@ -377,7 +377,26 @@ class GrandmastersTreePolicyTest {
 
         @Test
         fun `a four-four split with mismatched key slots is unknown`() {
-            assertNull(GrandmastersTreePolicy.wisdomColour(listOf(BLUE, BLUE, BLUE, BLUE, RED, RED, RED, RED)))
+            val slots = listOf(BLUE, BLUE, BLUE, BLUE, RED, RED, RED, RED)
+            assertNull(GrandmastersTreePolicy.wisdomColour(slots))
+            assertEquals("tie (BLUE/RED)", GrandmastersTreePolicy.describeWisdomColour(slots, null))
+        }
+
+        @Test
+        fun `describeWisdomColour distinguishes hidden incomplete panels and ties from unreadable key slots`() {
+            // T46: BYYRRBYY -> B=2, R=2 (tie ignored Y majority)
+            val t46 = listOf(BLUE, YELLOW, YELLOW, RED, RED, BLUE, YELLOW, YELLOW)
+            assertNull(GrandmastersTreePolicy.wisdomColour(t46))
+            assertEquals("tie (BLUE/RED)", GrandmastersTreePolicy.describeWisdomColour(t46, null))
+
+            // T78: hidden panel with incomplete cache
+            val t78 = listOf(YELLOW, BLUE, BLUE, RED, BLUE, null, null, null)
+            assertEquals("hidden panel (incomplete slots)", GrandmastersTreePolicy.describeWisdomColour(t78, null, panelHidden = true))
+
+            // Unreadable key slot
+            val unread = listOf(null, BLUE, BLUE, BLUE, RED, RED, RED, RED)
+            assertEquals("unknown colour", GrandmastersTreePolicy.describeWisdomColour(unread, null))
+            assertEquals("YELLOW", GrandmastersTreePolicy.describeWisdomColour(t46, YELLOW))
         }
     }
 

@@ -48,4 +48,39 @@ class FailureChanceValidationTest {
         assertEquals(66, corrected[StatName.GUTS])
         assertEquals(30, corrected[StatName.WIT])
     }
+
+    @Test
+    @DisplayName("Agreeing elevated physical reads (T62 Summer transition) are not clamped to 0% by a misread E=100%")
+    fun testDoesNotClampAgreeingPhysicalReadsWhenEnergyMisread() {
+        // Exact T62 readings when energy was misread as 100%: all 4 physical trainings agree at 55-60% and Wit is 17% (true energy ~21%).
+        val input =
+            listOf(
+                StatName.SPEED to 57,
+                StatName.STAMINA to 55,
+                StatName.POWER to 57,
+                StatName.GUTS to 60,
+                StatName.WIT to 17,
+            )
+        val corrected = Training.crossValidateFailureChances(input, currentEnergy = 100)
+        assertEquals(57, corrected[StatName.SPEED])
+        assertEquals(55, corrected[StatName.STAMINA])
+        assertEquals(57, corrected[StatName.POWER])
+        assertEquals(60, corrected[StatName.GUTS])
+        assertEquals(17, corrected[StatName.WIT])
+    }
+
+    @Test
+    @DisplayName("An isolated elevated OCR spike at full energy is still clamped to 0%")
+    fun testClampsIsolatedSpikeAtFullEnergy() {
+        val input =
+            listOf(
+                StatName.SPEED to 57,
+                StatName.STAMINA to 0,
+                StatName.POWER to 0,
+                StatName.GUTS to 0,
+                StatName.WIT to 0,
+            )
+        val corrected = Training.crossValidateFailureChances(input, currentEnergy = 100)
+        assertEquals(0, corrected[StatName.SPEED])
+    }
 }

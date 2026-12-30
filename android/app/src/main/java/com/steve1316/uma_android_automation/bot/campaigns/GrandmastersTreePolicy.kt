@@ -252,6 +252,26 @@ object GrandmastersTreePolicy {
     }
 
     /**
+     * Human-readable label explaining why a ready Divine Wisdom has a given colour (or null). Distinguishes a true 50/50 tie between
+     * slots 1 and 5 from an incomplete hidden panel or an unread key slot.
+     *
+     * @param slots Slots 1 to 8, from `InsightFragmentReader.readSlots`.
+     * @param wisdom The resolved colour from [wisdomColour], or null when unresolved.
+     * @param panelHidden Whether the Fragments panel was hidden on this screen (final race day).
+     * @return A concise log label describing the colour or reason it is unresolved.
+     */
+    fun describeWisdomColour(slots: List<Goddess?>, wisdom: Goddess?, panelHidden: Boolean = false): String {
+        if (wisdom != null) return wisdom.name
+        if (panelHidden && null in slots) return "hidden panel (incomplete slots)"
+        val first = slots.getOrNull(0)
+        val fifth = slots.getOrNull(4)
+        if (first != null && fifth != null && first != fifth && slots.count { it == first } == slots.count { it == fifth }) {
+            return "tie (${first.name}/${fifth.name})"
+        }
+        return "unknown colour"
+    }
+
+    /**
      * Whether a tree of unknown colour could still give a red Wisdom: slot 1 or 5 holds red, or was not read.
      *
      * @param slots Slots 1 to 8, from `InsightFragmentReader.readSlots`.

@@ -195,7 +195,7 @@ data class TrainingScoringConstants(
             StatName.STAMINA to 30,
             StatName.POWER to 30,
             StatName.GUTS to 30,
-            StatName.WIT to 15,
+            StatName.WIT to 25,
         ),
     val mainStatBonusMagnitude: Double = 2.0,
     val relationshipOrangeValue: Double = 0.0,

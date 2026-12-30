@@ -151,7 +151,7 @@ export const DEFAULT_TRAINING_SCORING_CONSTANTS: TrainingScoringConstants = {
         [StatName.STAMINA]: 30,
         [StatName.POWER]: 30,
         [StatName.GUTS]: 30,
-        [StatName.WIT]: 15,
+        [StatName.WIT]: 25,
     },
     mainStatBonusMagnitude: 2,
     relationshipOrangeValue: 0,

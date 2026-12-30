@@ -273,11 +273,12 @@ class Grandmasters(game: Game) : Campaign(game) {
         val panelHidden = date.day >= preFinalsDay
         val state = if (panelHidden) treeStateFor(slotCache.last, isRaceDay) else readTreeState(bitmap, isRaceDay)
         val wisdom = if (panelHidden && null in state.slots) null else GrandmastersTreePolicy.wisdomColour(state.slots)
+        val wisdomLabel = GrandmastersTreePolicy.describeWisdomColour(state.slots, wisdom, panelHidden)
         val slotLetters = state.slots.joinToString("") { it?.name?.take(1) ?: "." }
         val absorb = GrandmastersTreePolicy.shouldAbsorb(state, wisdom, point, bestSupports)
         MessageLog.i(
             TAG,
-            "[GRANDMASTERS] Divine Wisdom ready (${wisdom ?: "unknown colour"}, held ${state.turnsHeld} turn(s), energy ${state.energy}, levels ${state.levels}, slots $slotLetters): " +
+            "[GRANDMASTERS] Divine Wisdom ready ($wisdomLabel, held ${state.turnsHeld} turn(s), energy ${state.energy}, levels ${state.levels}, slots $slotLetters): " +
                 if (absorb) "absorbing now." else "holding.",
         )
         return absorb && absorbWisdom(wisdom, fromTraining = point == AbsorbPoint.TRAINING)

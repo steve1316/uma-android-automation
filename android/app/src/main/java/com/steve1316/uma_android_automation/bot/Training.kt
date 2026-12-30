@@ -785,13 +785,29 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             suspiciousJumpThreshold: Int = 20,
             outlierTolerance: Int = 30,
         ): Map<StatName, Int> {
+            // If 3+ physical readings are all elevated above the energy estimate, agree closely with each other, and are not saturation artifacts (>=95%),
+            // trust the multiple independent failure bubbles over a likely stale/misread energy value (e.g. E=100% on Summer transition with 55-60% physical fails).
+            val physicalEntries = failureChances.filter { it.first != StatName.WIT }
+            val elevatedPhysical =
+                physicalEntries.filter { (name, chance) ->
+                    chance - estimateFailureChanceFromEnergy(currentEnergy, name) > outlierTolerance
+                }
+            val energyLikelyMisread =
+                elevatedPhysical.size >= 3 &&
+                    elevatedPhysical.all { it.second < 95 } &&
+                    (elevatedPhysical.maxOf { it.second } - elevatedPhysical.minOf { it.second }) <= 15
+
             // Absolute plausibility clamp (all facilities incl Wit): a read far above the energy-based estimate is an OCR misread
             // (e.g. 99% at 100% energy, where the estimate is 0%), so clamp it down to the estimate. Genuine high reads at low energy
             // stay within outlierTolerance of the (also-high) estimate and are left alone.
             val clamped =
-                failureChances.map { (name, chance) ->
-                    val estimate = estimateFailureChanceFromEnergy(currentEnergy, name)
-                    name to if (chance - estimate > outlierTolerance) estimate else chance
+                if (energyLikelyMisread) {
+                    failureChances
+                } else {
+                    failureChances.map { (name, chance) ->
+                        val estimate = estimateFailureChanceFromEnergy(currentEnergy, name)
+                        name to if (chance - estimate > outlierTolerance) estimate else chance
+                    }
                 }
 
             // Wit is excluded from cross-validation as it naturally has a lower failure chance.
@@ -1141,12 +1157,15 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         /** Energy at or above which a lone low-value training is always kept, because a rest from there recovers too little to beat even a small gain. */
         const val REST_OVER_LONE_TRAINING_MAX_ENERGY = 50
 
+        /** Failure-chance ceiling allowed for a Wit rainbow training so it is kept over resting even at 20-30% fail rate. */
+        const val WIT_RAINBOW_MAX_FAILURE_CHANCE = 30
+
         /**
          * Whether to drop a lone surviving Wit training when all four physical trainings (Speed, Stamina, Power, Guts) were gated out by failure chance or poor value for risk.
          * Dropping it empties the map so the bot backs out to energy recovery (recreation date or rest) instead of picking Wit by elimination.
          *
-         * Preserved when the user explicitly opted into [witExempt] (Wit-over-rest setting meeting its minimum gain), when [trainWitDuringFinale] is on during the URA Finale,
-         * or on the scenario's last training turn where recovering energy gives zero benefit. Pure and unit-testable.
+         * Preserved when the Wit training is a rainbow ([TrainingOption.numRainbow] > 0), when the user explicitly opted into [witExempt] (Wit-over-rest setting meeting its minimum gain),
+         * when [trainWitDuringFinale] is on during the URA Finale, or on the scenario's last training turn where recovering energy gives zero benefit. Pure and unit-testable.
          *
          * @param survivor The one training that passed every filter this turn.
          * @param skippedReasonsByStat Map of skipped training stats to their skip reasons.
@@ -1165,6 +1184,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             isLastTrainingTurn: Boolean,
         ): Boolean {
             if (survivor.name != StatName.WIT) return false
+            if (survivor.numRainbow > 0) return false
             if (witExempt || isLastTrainingTurn || (trainWitDuringFinale && isUraFinale)) return false
             return PHYSICAL_STATS.all { stat ->
                 val reason = skippedReasonsByStat[stat]
@@ -2330,7 +2350,11 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             // Wit exemption: Wit's failure chance decays far more slowly with energy than the other four stats, so the shared ceiling rejects Wit turns that are still better than a rest.
             // Giving Wit its own ceiling is what lets a low-energy Wit turn survive instead of emptying the map and forcing a recovery.
             val witExempt = witExemptFromFailureChance(result.name, mainStatGain, enableWitOverRest, witOverRestMinStatGain)
-            val baseFailureChance = baseFailureChanceFor(maximumFailureChance, riskyExempt, riskyTrainingMaxFailureChance, witExempt, witOverRestMaxFailureChance)
+            val witRainbowExempt = result.name == StatName.WIT && result.numRainbow > 0
+            val baseFailureChance =
+                baseFailureChanceFor(maximumFailureChance, riskyExempt, riskyTrainingMaxFailureChance, witExempt, witOverRestMaxFailureChance).let { ceiling ->
+                    if (witRainbowExempt) maxOf(ceiling, WIT_RAINBOW_MAX_FAILURE_CHANCE) else ceiling
+                }
 
             // Unity Cup burst exemption: a normal Spirit Explosion gauge ready to burst may be worth a higher failure chance than usual (tunable ceiling, no-op at the default 0). An
             // Extreme Spirit Burst is a guaranteed-success (0% fail) turn and the single best action, so it is never skipped for failure chance regardless of the setting.
@@ -2360,7 +2384,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                             "[TRAINING] Skipping ${result.name} training due to failure chance (${result.failureChance}%) exceeding threshold ($effectiveFailureChance%) despite high main stat gain of $mainStatGain.",
                         )
                         "$SKIP_HIGH_FAILURE_CHANCE (risky)"
-                    } else if (witExempt) {
+                    } else if (witExempt || witRainbowExempt) {
                         MessageLog.i(
                             TAG,
                             "[TRAINING] Skipping ${result.name} training due to failure chance (${result.failureChance}%) exceeding even the raised Wit threshold ($effectiveFailureChance%).",
@@ -2396,7 +2420,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             // the very risk the Wit ceiling already accepted, and would otherwise re-reject every Wit turn the ceiling just let through.
             val burstExempt = result.isBurstReady
             val staminaFloorExempt = staminaFloorActive && result.name == StatName.STAMINA
-            if (!test && !ignoreFailureChance && enableExpectedValueGate && !riskyExempt && !witExempt && !burstExempt && !staminaFloorExempt) {
+            if (!test && !ignoreFailureChance && enableExpectedValueGate && !riskyExempt && !witExempt && !witRainbowExempt && !burstExempt && !staminaFloorExempt) {
                 val totalStatGain = result.statGains.values.sum()
                 if (failsExpectedValueGate(totalStatGain, result.failureChance, expectedValueGainPerFailPercent, expectedValueMinFailureChance)) {
                     MessageLog.i(

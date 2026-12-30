@@ -15,9 +15,9 @@ describe("SCORING_CONSTANTS_CATALOG", () => {
         expect(entry.defaultValue).toBe(DEFAULT_TRAINING_SCORING_CONSTANTS.priorityCoefficient)
     })
 
-    test("Wit main-stat threshold defaults to 15", () => {
+    test("Wit main-stat threshold defaults to 25", () => {
         const entry = SCORING_CONSTANTS_CATALOG.find((e) => e.key === "mainStatThresholdWit")!
-        expect(entry.defaultValue).toBe(15)
+        expect(entry.defaultValue).toBe(25)
         expect(entry.defaultValue).toBe(DEFAULT_TRAINING_SCORING_CONSTANTS.mainStatThresholds[StatName.WIT])
     })
 

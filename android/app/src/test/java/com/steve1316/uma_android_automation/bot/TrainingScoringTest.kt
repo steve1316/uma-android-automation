@@ -1553,7 +1553,7 @@ class TrainingScoringTest {
         assertEquals(0.25, c.levelBoostRank2Factor)
         assertEquals(0.10, c.levelBoostRank3Factor)
         assertEquals(2.0, c.mainStatBonusMagnitude)
-        assertEquals(15, c.mainStatThresholds[StatName.WIT])
+        assertEquals(25, c.mainStatThresholds[StatName.WIT])
         assertEquals(30, c.mainStatThresholds[StatName.SPEED])
         assertEquals(0.0, c.relationshipOrangeValue)
         assertEquals(1.0, c.relationshipGreenValue)
@@ -1587,17 +1587,17 @@ class TrainingScoringTest {
     }
 
     @Test
-    @DisplayName("mainStatBonus fires for Wit at gain 15")
-    fun testWitMainStatBonusFiresAtFifteen() {
+    @DisplayName("mainStatBonus fires for Wit at gain 25")
+    fun testWitMainStatBonusFiresAtTwentyFive() {
         val witTraining =
             createDefaultTrainingOption(
                 name = StatName.WIT,
-                statGains = statGainsToMap(intArrayOf(0, 0, 0, 0, 15)),
+                statGains = statGainsToMap(intArrayOf(0, 0, 0, 0, 25)),
             )
         val below =
             createDefaultTrainingOption(
                 name = StatName.WIT,
-                statGains = statGainsToMap(intArrayOf(0, 0, 0, 0, 14)),
+                statGains = statGainsToMap(intArrayOf(0, 0, 0, 0, 24)),
             )
 
         val config = createDefaultConfig(trainingOptions = listOf(witTraining, below))
@@ -1605,8 +1605,8 @@ class TrainingScoringTest {
         val withBonus = calculateStatEfficiencyScore(config, witTraining)
         val withoutBonus = calculateStatEfficiencyScore(config, below)
 
-        // +15 Wit gets 2x bonus; +14 doesn't. Score ratio should be close to (15 * 2) / 14.
-        assertTrue(withBonus > withoutBonus * 2.0, "Wit at +15 should receive the 2x main-stat bonus while +14 does not")
+        // +25 Wit gets 2x bonus; +24 doesn't. Score ratio should be close to (25 * 2) / 24.
+        assertTrue(withBonus > withoutBonus * 2.0, "Wit at +25 should receive the 2x main-stat bonus while +24 does not")
     }
 
     @Test
