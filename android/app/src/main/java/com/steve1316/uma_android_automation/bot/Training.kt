@@ -853,6 +853,34 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                 }
             }
 
+            // Walk forwards: validate trailing physical stats (especially GUTS) that read suspiciously lower than their predecessor.
+            for (i in 1 until sorted.size) {
+                val (currentName, currentChance) = sorted[i]
+                val (_, prevChance) = sorted[i - 1]
+
+                if (prevChance - currentChance > suspiciousJumpThreshold) {
+                    val expectedChance = estimateFailureChanceFromEnergy(effectiveEnergy, currentName)
+                    if (kotlin.math.abs(currentChance - expectedChance) > outlierTolerance) {
+                        sorted[i] = currentName to expectedChance
+                    }
+                }
+            }
+
+            // 3-of-4 physical consensus: if exactly one physical facility reads 0% while the other three agree at >= 12%
+            // within a 10-point band (and energy predicts >= 10%), suggest the median of the three. Callers still guard
+            // occupied facilities via shouldPreserveZeroFailureChance (e.g. Nakayama Festa).
+            if (sorted.size == 4) {
+                val zeroIndices = sorted.indices.filter { sorted[it].second == 0 }
+                if (zeroIndices.size == 1) {
+                    val idx = zeroIndices[0]
+                    val others = sorted.filterIndexed { i, _ -> i != idx }.map { it.second }.sorted()
+                    val expectedChance = estimateFailureChanceFromEnergy(effectiveEnergy, sorted[idx].first)
+                    if (others.first() >= 12 && (others.last() - others.first()) <= 10 && expectedChance >= 10) {
+                        sorted[idx] = sorted[idx].first to others[1]
+                    }
+                }
+            }
+
             return (sorted + witEntry).toMap()
         }
 
@@ -1279,19 +1307,24 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         }
 
         /**
-         * Whether to drop a lone surviving Wit training when all four physical trainings (Speed, Stamina, Power, Guts) were gated out by failure chance or poor value for risk.
-         * Dropping it empties the map so the bot backs out to energy recovery (recreation date or rest) instead of picking Wit by elimination.
+         * Whether to drop a surviving Wit training when all four physical trainings (Speed, Stamina, Power, Guts) were gated out by failure chance or poor value for risk,
+         * OR when three of four physical trainings were gated out by risk and a single physical training survived alongside Wit (e.g. Nakayama Festa 0% proc on Guts or a lone
+         * physical under threshold). Dropping Wit lets the bot either recover energy (when the lone physical is also weak and dropped by [restsOverLoneTraining]) or take a
+         * genuinely strong 0% physical training instead of picking homeless Wit.
          *
-         * Preserved when the Wit training is a rainbow ([TrainingOption.numRainbow] > 0), when the user explicitly opted into [witExempt] (Wit-over-rest setting meeting its minimum gain),
-         * when [trainWitDuringFinale] is on during the URA Finale, or on the scenario's last training turn where recovering energy gives zero benefit. Pure and unit-testable.
+         * Preserved when the Wit training qualifies as a multi-rainbow ([witRainbowExemptFromFailureChance] within [maxFailureChance]), when the user explicitly opted into
+         * [witExempt] (Wit-over-rest setting meeting its minimum gain), when [trainWitDuringFinale] is on during the URA Finale, or on the scenario's last training turn where
+         * recovering energy gives zero benefit. Pure and unit-testable.
          *
-         * @param survivor The one training that passed every filter this turn.
+         * @param survivor The Wit training option being evaluated.
          * @param skippedReasonsByStat Map of skipped training stats to their skip reasons.
          * @param witExempt Whether `enableWitOverRest` explicitly opted into this Wit training.
          * @param trainWitDuringFinale Whether the `trainWitDuringFinale` setting is enabled.
          * @param isUraFinale Whether it is the URA Finale (where `trainWitDuringFinale` applies).
          * @param isLastTrainingTurn Whether it is the scenario's last training turn.
-         * @return True when the lone Wit training should be dropped in favor of recovering energy.
+         * @param maxFailureChance Maximum failure chance allowed for a qualifying multi-rainbow Wit training.
+         * @param survivingPhysicals Physical trainings that also survived filtering this turn.
+         * @return True when the Wit training should be dropped.
          */
         fun restsOverWitByElimination(
             survivor: TrainingOption,
@@ -1301,14 +1334,23 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             isUraFinale: Boolean,
             isLastTrainingTurn: Boolean,
             maxFailureChance: Int = WIT_RAINBOW_MAX_FAILURE_CHANCE,
+            survivingPhysicals: List<TrainingOption> = emptyList(),
         ): Boolean {
             if (survivor.name != StatName.WIT) return false
             if (witRainbowExemptFromFailureChance(survivor.name, survivor.numRainbow, survivor.mainStatGain) && survivor.failureChance <= maxFailureChance) return false
             if (witExempt || isLastTrainingTurn || (trainWitDuringFinale && isUraFinale)) return false
-            return PHYSICAL_STATS.all { stat ->
-                val reason = skippedReasonsByStat[stat]
+            val isRiskSkip = { reason: String? ->
                 reason != null && (reason.startsWith(SKIP_HIGH_FAILURE_CHANCE) || reason == SKIP_POOR_VALUE_FOR_RISK)
             }
+            val riskSkippedCount = PHYSICAL_STATS.count { stat -> isRiskSkip(skippedReasonsByStat[stat]) }
+            if (riskSkippedCount == PHYSICAL_STATS.size) return true
+            // When 3 of 4 physical trainings were gated out by risk and the 4th physical survived alongside Wit
+            // (e.g. Nakayama Festa 0% proc on Guts or a lone physical under threshold), a non-exempt non-qualifying Wit
+            // must still be dropped so it cannot steal the turn over resting or over a strong 0% physical training.
+            val survivingPhysicalNames = survivingPhysicals.map { it.name }.toSet()
+            val allPhysicalsAccountedFor =
+                PHYSICAL_STATS.all { stat -> isRiskSkip(skippedReasonsByStat[stat]) || stat in survivingPhysicalNames }
+            return riskSkippedCount >= 3 && survivingPhysicalNames.size == 1 && allPhysicalsAccountedFor
         }
 
         /**
@@ -1325,7 +1367,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
          */
         fun restsOverLoneTraining(survivor: TrainingOption, otherSkipReasons: List<String?>, energy: Int, isFinale: Boolean, enabled: Boolean, minStatGain: Int): Boolean {
             if (!enabled || isFinale || otherSkipReasons.isEmpty() || energy >= REST_OVER_LONE_TRAINING_MAX_ENERGY) return false
-            if (!otherSkipReasons.all { it != null && (it.startsWith(SKIP_HIGH_FAILURE_CHANCE) || it == SKIP_POOR_VALUE_FOR_RISK) }) return false
+            if (!otherSkipReasons.all { it != null && (it.startsWith(SKIP_HIGH_FAILURE_CHANCE) || it == SKIP_POOR_VALUE_FOR_RISK || it == SKIP_WIT_BY_ELIMINATION) }) return false
             // A maxed (orange) bond builds nothing more, so only bars still growing count as support value.
             return survivor.relationshipBars.none { it.dominantColor != "orange" } &&
                 survivor.numSkillHints == 0 &&
@@ -2584,32 +2626,41 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             trainingMap[result.name] = newTraining
         }
 
-        // When all four physical trainings were gated out by risk and only Wit survived, treat it as low-energy recovery instead of picking Wit by elimination
-        // (unless the user explicitly opted into Wit-over-rest for this gain, trainWitDuringFinale is on during the URA Finale, or it is the last training turn).
+        // When all four physical trainings (or 3/4 with 1 physical survivor alongside Wit) were gated out by risk and Wit survived,
+        // drop non-exempt non-qualifying Wit so the bot either recovers energy (if the lone physical is weak too) or takes a strong 0% physical
+        // instead of clicking homeless Wit (unless the user explicitly opted into Wit-over-rest for this gain, trainWitDuringFinale is on during
+        // the URA Finale, or it is the last training turn).
         if (!test && !ignoreFailureChance) {
             val isUraFinale = campaign.checkFinals()
             val isLastTrainingTurn = campaign.date.day == campaign.lastTrainingTurn
             val skippedReasonsByStat = skippedTrainingMap.mapValues { it.value.skipReason }
-            val loneSurvivor = trainingMap.values.singleOrNull()
+            val witSurvivor = trainingMap[StatName.WIT]
+            val survivingPhysicals = trainingMap.values.filter { it.name != StatName.WIT }
             val witExemptForSurvivor =
-                loneSurvivor != null && witExemptFromFailureChance(loneSurvivor.name, loneSurvivor.mainStatGain, enableWitOverRest, witOverRestMinStatGain)
-            if (loneSurvivor != null &&
+                witSurvivor != null && witExemptFromFailureChance(witSurvivor.name, witSurvivor.mainStatGain, enableWitOverRest, witOverRestMinStatGain)
+            if (witSurvivor != null &&
                 restsOverWitByElimination(
-                    loneSurvivor,
+                    witSurvivor,
                     skippedReasonsByStat,
                     witExemptForSurvivor,
                     trainWitDuringFinale,
                     isUraFinale,
                     isLastTrainingTurn,
                     maxFailureChance = maxOf(maximumFailureChance, WIT_RAINBOW_MAX_FAILURE_CHANCE),
+                    survivingPhysicals = survivingPhysicals,
                 )
             ) {
+                val gatedPhysicalCount =
+                    PHYSICAL_STATS.count { stat ->
+                        val reason = skippedReasonsByStat[stat]
+                        reason != null && (reason.startsWith(SKIP_HIGH_FAILURE_CHANCE) || reason == SKIP_POOR_VALUE_FOR_RISK)
+                    }
                 MessageLog.i(
                     TAG,
-                    "[TRAINING] Skipping ${loneSurvivor.name} training: $SKIP_WIT_BY_ELIMINATION (all 4 physical trainings gated out by failure chance/risk at ${campaign.trainee.energy}% energy).",
+                    "[TRAINING] Skipping ${witSurvivor.name} training: $SKIP_WIT_BY_ELIMINATION ($gatedPhysicalCount/4 physical trainings gated out by failure chance/risk at ${campaign.trainee.energy}% energy).",
                 )
-                trainingMap.remove(loneSurvivor.name)
-                skippedTrainingMap[loneSurvivor.name] = loneSurvivor.copy(skipReason = SKIP_WIT_BY_ELIMINATION)
+                trainingMap.remove(witSurvivor.name)
+                skippedTrainingMap[witSurvivor.name] = witSurvivor.copy(skipReason = SKIP_WIT_BY_ELIMINATION)
             }
         }
 

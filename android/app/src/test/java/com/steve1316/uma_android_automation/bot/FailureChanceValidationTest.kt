@@ -130,4 +130,60 @@ class FailureChanceValidationTest {
         val corrected = Training.crossValidateFailureChances(misreadWithJump, currentEnergy = 100)
         assertEquals(true, (corrected[StatName.SPEED] ?: 0) >= 40, "Expected SPEED to be corrected toward inferred energy (~50%+), got ${corrected[StatName.SPEED]}")
     }
+
+    @Test
+    @DisplayName("Forward monotonicity corrects trailing GUTS 0% outlier (01_48_50 T75)")
+    fun testForwardPassCorrectsTrailingGutsZero() {
+        val input =
+            listOf(
+                StatName.SPEED to 39,
+                StatName.STAMINA to 39,
+                StatName.POWER to 41,
+                StatName.GUTS to 0,
+                StatName.WIT to 5,
+            )
+        val corrected = Training.crossValidateFailureChances(input, currentEnergy = 30)
+        assertEquals(true, (corrected[StatName.GUTS] ?: 0) >= 35, "Expected GUTS to be corrected upward toward ~40%, got ${corrected[StatName.GUTS]}")
+        assertEquals(39, corrected[StatName.SPEED])
+        assertEquals(39, corrected[StatName.STAMINA])
+        assertEquals(41, corrected[StatName.POWER])
+        assertEquals(5, corrected[StatName.WIT])
+    }
+
+    @Test
+    @DisplayName("3-of-4 physical consensus suggests 17% for lone GUTS 0% on Turn 30 (empty facilities corrected, occupied preserved by caller)")
+    fun testThreeOfFourConsensusOnTurn30() {
+        val input =
+            listOf(
+                StatName.SPEED to 17,
+                StatName.STAMINA to 15,
+                StatName.POWER to 17,
+                StatName.GUTS to 0,
+                StatName.WIT to 0,
+            )
+        val corrected = Training.crossValidateFailureChances(input, currentEnergy = 39)
+        assertEquals(17, corrected[StatName.GUTS], "Expected 3-of-4 consensus median 17% for lone GUTS 0% read")
+        assertEquals(17, corrected[StatName.SPEED])
+        assertEquals(15, corrected[StatName.STAMINA])
+        assertEquals(17, corrected[StatName.POWER])
+        assertEquals(0, corrected[StatName.WIT])
+    }
+
+    @Test
+    @DisplayName("Low-risk turns are not altered by 3-of-4 consensus check")
+    fun testLowRiskTurnNotAlteredByConsensus() {
+        val input =
+            listOf(
+                StatName.SPEED to 4,
+                StatName.STAMINA to 2,
+                StatName.POWER to 4,
+                StatName.GUTS to 0,
+                StatName.WIT to 0,
+            )
+        val corrected = Training.crossValidateFailureChances(input, currentEnergy = 48)
+        assertEquals(0, corrected[StatName.GUTS])
+        assertEquals(4, corrected[StatName.SPEED])
+        assertEquals(2, corrected[StatName.STAMINA])
+        assertEquals(4, corrected[StatName.POWER])
+    }
 }

@@ -2,6 +2,7 @@ package com.steve1316.uma_android_automation.bot
 
 import com.steve1316.uma_android_automation.bot.Training.Companion.SKIP_HIGH_FAILURE_CHANCE
 import com.steve1316.uma_android_automation.bot.Training.Companion.SKIP_POOR_VALUE_FOR_RISK
+import com.steve1316.uma_android_automation.bot.Training.Companion.SKIP_WIT_BY_ELIMINATION
 import com.steve1316.uma_android_automation.types.StatName
 import com.steve1316.uma_android_automation.utils.CustomImageUtils
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -327,5 +328,145 @@ class LowEnergyPolicyTest {
         assertFalse(Training.shouldPreferWitAtRiskThreshold(safeSpeed, 400.0, rainbowWit, 200.0, maxFailureChance = 10))
         assertFalse(Training.shouldPreferWitAtRiskThreshold(multiRainbowSpeed, 400.0, rainbowWit, 200.0, maxFailureChance = 10))
         assertFalse(Training.shouldPreferWitAtRiskThreshold(riskySpeed, 1000.0, rainbowWit, 200.0, maxFailureChance = 10))
+    }
+
+    @Test
+    @DisplayName("Turn 30 regression: drops homeless Wit when 3/4 physicals are risk-skipped and 1 weak physical survives, then drops weak physical to recover energy")
+    fun testTurn30HomelessWitWithOneSurvivingPhysical() {
+        val threePhysicalSkipped =
+            mapOf(
+                StatName.SPEED to SKIP_HIGH_FAILURE_CHANCE,
+                StatName.STAMINA to SKIP_HIGH_FAILURE_CHANCE,
+                StatName.POWER to SKIP_HIGH_FAILURE_CHANCE,
+            )
+        val weakGuts =
+            option(
+                statGains = mapOf(StatName.SPEED to 3, StatName.POWER to 4, StatName.GUTS to 18),
+                numBars = 0,
+                numMaxedBars = 1,
+                numSkillHints = 0,
+            ).copy(name = StatName.GUTS, failureChance = 0)
+        val homelessWit =
+            option(
+                statGains = mapOf(StatName.SPEED to 2, StatName.WIT to 18),
+                numBars = 1,
+                numSkillHints = 0,
+            ).copy(name = StatName.WIT, failureChance = 0, numRainbow = 0)
+
+        // Drops homeless Wit when Guts is the lone surviving physical.
+        assertTrue(
+            Training.restsOverWitByElimination(
+                survivor = homelessWit,
+                skippedReasonsByStat = threePhysicalSkipped,
+                witExempt = false,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+                survivingPhysicals = listOf(weakGuts),
+            ),
+            "Homeless Wit must be dropped when 3/4 physicals were risk-skipped and only 1 physical survived",
+        )
+
+        // Once Wit is dropped with SKIP_WIT_BY_ELIMINATION, restsOverLoneTraining must accept it and drop weak Guts.
+        val skipReasonsAfterWitDrop =
+            listOf(
+                SKIP_HIGH_FAILURE_CHANCE,
+                SKIP_HIGH_FAILURE_CHANCE,
+                SKIP_HIGH_FAILURE_CHANCE,
+                SKIP_WIT_BY_ELIMINATION,
+            )
+        assertTrue(
+            Training.restsOverLoneTraining(
+                survivor = weakGuts,
+                otherSkipReasons = skipReasonsAfterWitDrop,
+                energy = 39,
+                isFinale = false,
+                enabled = true,
+                minStatGain = 25,
+            ),
+            "Weak lone Guts (+18 < 25, orange bar only, E=39%) must be dropped after SKIP_WIT_BY_ELIMINATION so the bot recovers energy",
+        )
+
+        // A strong Nakayama 0% physical survives restsOverLoneTraining after homeless Wit is dropped.
+        val strongSpeed =
+            option(
+                statGains = mapOf(StatName.SPEED to 30, StatName.POWER to 12),
+                numBars = 0,
+                numSkillHints = 0,
+            ).copy(name = StatName.SPEED, failureChance = 0, numRainbow = 0)
+        assertFalse(
+            Training.restsOverLoneTraining(
+                survivor = strongSpeed,
+                otherSkipReasons = skipReasonsAfterWitDrop,
+                energy = 39,
+                isFinale = false,
+                enabled = true,
+                minStatGain = 25,
+            ),
+            "Strong 0% physical (+30 main gain) must be kept after homeless Wit is dropped",
+        )
+
+        // A 1-rainbow physical also survives restsOverLoneTraining after homeless Wit is dropped.
+        val rainbowGuts = weakGuts.copy(numRainbow = 1)
+        assertFalse(
+            Training.restsOverLoneTraining(
+                survivor = rainbowGuts,
+                otherSkipReasons = skipReasonsAfterWitDrop,
+                energy = 39,
+                isFinale = false,
+                enabled = true,
+                minStatGain = 25,
+            ),
+            "Rainbow 0% physical must be kept after homeless Wit is dropped",
+        )
+
+        // Does NOT drop Wit if 2 physicals survived.
+        val twoSkipped =
+            mapOf(
+                StatName.SPEED to SKIP_HIGH_FAILURE_CHANCE,
+                StatName.STAMINA to SKIP_HIGH_FAILURE_CHANCE,
+            )
+        assertFalse(
+            Training.restsOverWitByElimination(
+                survivor = homelessWit,
+                skippedReasonsByStat = twoSkipped,
+                witExempt = false,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+                survivingPhysicals = listOf(strongSpeed, weakGuts),
+            ),
+            "Wit is not dropped when 2 physicals survived",
+        )
+
+        // Does NOT drop Wit if witExempt is true (mainStatGain >= 30).
+        val exemptWit = homelessWit.copy(statGains = mapOf(StatName.WIT to 30))
+        assertFalse(
+            Training.restsOverWitByElimination(
+                survivor = exemptWit,
+                skippedReasonsByStat = threePhysicalSkipped,
+                witExempt = true,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+                survivingPhysicals = listOf(weakGuts),
+            ),
+            "Explicitly exempt Wit (mainGain >= 30) must be kept",
+        )
+
+        // Does NOT drop Wit if it qualifies as multi-rainbow within maxFailureChance.
+        val multiRainbowWit = homelessWit.copy(statGains = mapOf(StatName.WIT to 45), numRainbow = 2)
+        assertFalse(
+            Training.restsOverWitByElimination(
+                survivor = multiRainbowWit,
+                skippedReasonsByStat = threePhysicalSkipped,
+                witExempt = false,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+                survivingPhysicals = listOf(weakGuts),
+            ),
+            "Qualifying multi-rainbow Wit must be kept",
+        )
     }
 }
