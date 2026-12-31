@@ -300,11 +300,10 @@ internal fun tpFromBar(rows: List<IntArray>, barWidth: Int): Int? {
  * @param tp The current TP, or null when unreadable.
  * @param spend The TP the dialog says it will spend, or null when unreadable.
  * @param bTicked Whether Event Boost is ticked, in which case [spend] is already doubled.
- * @param bEnabled Whether Event Boost is enabled in settings.
- * @returns True when Event Boost is enabled and the TP covers double the normal cost.
+ * @returns True when the TP covers double the normal cost.
  */
-internal fun wantsEventBoost(tp: Int?, spend: Int?, bTicked: Boolean, bEnabled: Boolean = true): Boolean {
-    if (!bEnabled || tp == null || spend == null) return false
+internal fun wantsEventBoost(tp: Int?, spend: Int?, bTicked: Boolean): Boolean {
+    if (tp == null || spend == null) return false
     return tp >= if (bTicked) spend else spend * 2
 }
 
@@ -367,7 +366,7 @@ data class CareerSetupSettings(
                 friendCard = SettingsHelper.getStringSetting("careerSetup", "friendCard"),
                 friendMaxRefreshes = SettingsHelper.getIntSetting("careerSetup", "friendMaxRefreshes", 3),
                 restoreListFilters = SettingsHelper.getBooleanSetting("careerSetup", "restoreListFilters", false),
-                useEventBoost = SettingsHelper.getBooleanSetting("careerSetup", "useEventBoost", false),
+                useEventBoost = SettingsHelper.getBooleanSetting("careerSetup", "useEventBoost", true),
                 solverCharacter =
                     SettingsHelper.getStringSetting("racing", "smartRaceSolverCharacterPreset").takeIf {
                         it.isNotEmpty() &&
@@ -785,7 +784,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             val cancel = anchorOf(ButtonCancel, bitmap)
             val spend = ocrInt(bitmap, cancel, FINAL_CONFIRMATION_SPEND_LINE, "finalConfirmationSpend")
             val tp = ocrInt(bitmap, cancel, FINAL_CONFIRMATION_CURRENT_TP, "finalConfirmationTp")
-            bWanted = wantsEventBoost(tp, spend, bTicked, bEnabled = true)
+            bWanted = wantsEventBoost(tp, spend, bTicked)
             reason = "TP ${tp ?: "unreadable"}, spend ${spend ?: "unreadable"}${if (bTicked) " while ticked" else ""}"
         }
         MessageLog.i(TAG, "[CAREER SETUP] Event Boost ${if (bWanted) "on" else "off"} ($reason).")

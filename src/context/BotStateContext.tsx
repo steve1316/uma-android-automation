@@ -370,7 +370,7 @@ export const defaultSettings: Settings = {
         evolveSkillsOnCompletion: true,
         startNextCareerWhenDone: false,
         restoreListFilters: false,
-        useEventBoost: false,
+        useEventBoost: true,
     },
     racing: {
         ignoreConsecutiveRaceWarning: false,

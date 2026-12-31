@@ -1326,8 +1326,7 @@ const searchConfig: SearchOption[] = [
     {
         id: "career-setup-use-event-boost",
         title: "Use Event Boost (2x TP)",
-        description:
-            "During an Event Boost campaign, ticks Event Boost on Final Confirmation to spend double TP for double event points when TP covers it. When off, Event Boost is unticked if already selected.",
+        description: "Enable Event Boost for double event points if it is available when you have enough TP.",
         page: "CareerSetupSettings",
     },
     {
