@@ -3119,8 +3119,8 @@ abstract class Campaign(game: Game) : Task(game) {
 
             // A run started on Home or a career setup screen starts a new career before the career loop takes over.
             if (bCheckCareerSetup) {
-                bCheckCareerSetup = false
                 if (CareerSetup.isOutsideCareer(game, tickBitmap)) {
+                    bCheckCareerSetup = false
                     bClaimedIndependentTraining = CareerSetup(game).run()
                     return null
                 }
@@ -3131,6 +3131,10 @@ abstract class Campaign(game: Game) : Task(game) {
             if (bDialogVisible && tryHandleAllDialogs(sourceBitmap = tickBitmap)) {
                 recordTick(TickOutcome.DIALOG)
                 return null
+            }
+            // Only clear the startup Home check once no dialog blocked it, so closing a leftover Home dialog (e.g. Presents after Dailies) still launches Career Setup next tick.
+            if (bCheckCareerSetup) {
+                bCheckCareerSetup = false
             }
 
             val bAtMainScreen = !bDialogVisible && checkMainScreen(tickBitmap, bSkipDialogCheck = true)

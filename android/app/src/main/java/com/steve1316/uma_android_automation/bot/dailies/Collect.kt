@@ -1,8 +1,10 @@
 package com.steve1316.uma_android_automation.bot.dailies
 
+import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.components.ButtonBack
 import com.steve1316.uma_android_automation.components.ButtonClose
+import com.steve1316.uma_android_automation.components.ButtonCloseWide
 import com.steve1316.uma_android_automation.components.ButtonCollectAll
 import com.steve1316.uma_android_automation.components.ButtonHomeMissionsIcon
 import com.steve1316.uma_android_automation.components.ButtonHomePresentsIcon
@@ -92,7 +94,10 @@ class Presents(private val game: Game, override val enabled: Boolean) : DailyPar
         val sourceBitmap = game.imageUtils.getSourceBitmap()
         val collect = ButtonCollectAll.findImageWithBitmap(game.imageUtils, sourceBitmap)
         if (collect == null || ButtonCollectAll.checkDisabled(game.imageUtils, sourceBitmap) != false) {
-            ButtonClose.click(game.imageUtils, sourceBitmap = sourceBitmap)
+            val closed = ButtonClose.click(game.imageUtils, sourceBitmap = sourceBitmap) || ButtonCloseWide.click(game.imageUtils, sourceBitmap = sourceBitmap)
+            if (!closed) {
+                MessageLog.w("[UAA]Presents", "[DAILIES] Could not find Close button on Presents dialog.")
+            }
             // Let the dialog close, so the trip Home does not find it still open.
             game.wait(1.0)
             return false

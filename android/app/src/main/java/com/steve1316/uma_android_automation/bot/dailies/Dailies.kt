@@ -18,6 +18,7 @@ import com.steve1316.uma_android_automation.components.BaseComponentInterface
 import com.steve1316.uma_android_automation.components.ButtonBack
 import com.steve1316.uma_android_automation.components.ButtonCancel
 import com.steve1316.uma_android_automation.components.ButtonClose
+import com.steve1316.uma_android_automation.components.ButtonCloseWide
 import com.steve1316.uma_android_automation.components.ButtonConfirm
 import com.steve1316.uma_android_automation.components.ButtonDailyProgram
 import com.steve1316.uma_android_automation.components.ButtonHomeMissionsIcon
@@ -775,7 +776,10 @@ class Dailies(game: Game) : Task(game) {
             val popupButton = if (dialog == null) findPlainPopupButton(sourceBitmap) else null
             if (dialog != null) {
                 MessageLog.i(TAG, "[DAILIES] Closing the \"${dialog.name}\" dialog on the way Home.")
-                if (!dialog.close(game.imageUtils)) ButtonCancel.click(game.imageUtils)
+                val closed = dialog.close(game.imageUtils) || ButtonCloseWide.click(game.imageUtils) || ButtonCancel.click(game.imageUtils)
+                if (!closed) {
+                    MessageLog.w(TAG, "[DAILIES] Could not find Close/Cancel button for \"${dialog.name}\" dialog.")
+                }
             } else if (popupButton != null) {
                 dismissPlainPopup(popupButton, sourceBitmap)
             } else if (!ButtonMenuBarHome.click(game.imageUtils, sourceBitmap = sourceBitmap)) {

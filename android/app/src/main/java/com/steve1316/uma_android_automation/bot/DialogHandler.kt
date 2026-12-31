@@ -5,6 +5,7 @@ import com.steve1316.automation_library.utils.DiscordUtils
 import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.uma_android_automation.MainActivity
 import com.steve1316.uma_android_automation.components.ButtonClose
+import com.steve1316.uma_android_automation.components.ButtonCloseWide
 import com.steve1316.uma_android_automation.components.ButtonRaceRecommendationsCenterStage
 import com.steve1316.uma_android_automation.components.Checkbox
 import com.steve1316.uma_android_automation.components.DialogInterface
@@ -149,6 +150,14 @@ open class DialogHandler(val game: Game) {
 
             "help_and_glossary" -> {
                 dialog.close(game.imageUtils)
+            }
+
+            "presents" -> {
+                // Presents is strictly a Home dialog; if Dailies left it open on handover, close it instead of crashing Career.
+                val closed = dialog.close(game.imageUtils) || ButtonCloseWide.click(game.imageUtils)
+                if (!closed) {
+                    MessageLog.w(TAG, "[WARN] handleDialogs:: Could not find Close button on leftover Presents dialog.")
+                }
             }
 
             "session_error" -> {
