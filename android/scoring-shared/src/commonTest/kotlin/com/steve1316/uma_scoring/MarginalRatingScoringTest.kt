@@ -113,4 +113,25 @@ class MarginalRatingScoringTest {
         val wit = TrainingOption(name = StatName.WIT, statGains = mapOf(StatName.WIT to 15), relationshipBars = emptyList(), numRainbow = 0)
         assertEquals(262.5, calculateStatEfficiencyScore(legacyConfig, wit), 1e-6)
     }
+
+    @Test
+    fun staminaFloorIsNeutralByDefaultAndSkillPointsAddValue() {
+        val defaults = TrainingScoringConstants()
+        assertEquals(1.0, defaults.staminaFloorBonus, 1e-6)
+        assertEquals(0.75, defaults.skillPointWeight, 1e-6)
+
+        val config =
+            TrainingConfig(
+                currentStats = mapOf(StatName.SPEED to 700),
+                statPrioritization = priority,
+                summerTrainingStatPriority = priority,
+                statTargets = mileTargets,
+                currentDate = GameDateSnapshot(year = DateYear.CLASSIC, day = 40),
+                scenario = "Grandmasters",
+                enableRainbowTrainingBonus = true,
+            )
+        val withoutSp = TrainingOption(name = StatName.SPEED, statGains = mapOf(StatName.SPEED to 20), relationshipBars = emptyList(), numRainbow = 0, skillPointGain = 0)
+        val withSp = withoutSp.copy(skillPointGain = 20)
+        assertEquals(15.0, calculateStatEfficiencyScore(config, withSp) - calculateStatEfficiencyScore(config, withoutSp), 1e-6)
+    }
 }

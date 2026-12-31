@@ -58,6 +58,7 @@ import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.collections.component1
 import kotlin.collections.component2
 import kotlin.math.abs
@@ -542,7 +543,12 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
      * @property rowValuesMap Mapping of stat names to individual row values (for multi-row scenarios).
      * @property correctedStats List of stats that required value correction during detection.
      */
-    data class StatGainResult(val statGains: Map<StatName, Int>, val rowValuesMap: Map<StatName, List<Int>>, val correctedStats: List<StatName> = emptyList())
+    data class StatGainResult(
+        val statGains: Map<StatName, Int>,
+        val rowValuesMap: Map<StatName, List<Int>>,
+        val correctedStats: List<StatName> = emptyList(),
+        val skillPointGain: Int = 0,
+    )
 
     companion object {
         private val TAG: String = "[${MainActivity.loggerTag}]CustomImageUtils"
@@ -2177,6 +2183,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
         StatName.entries.forEach { statName ->
             threadSafeResults[statName] = 0
         }
+        val skillPointResult = AtomicInteger(0)
         // Store row values to log them sequentially after threads complete.
         val rowValuesMap = Collections.synchronizedMap(mutableMapOf<StatName, List<Int>>())
 
@@ -2195,7 +2202,86 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
             // Process all stats in parallel using threads.
             // Fetch the shared YOLO detector once so the per-stat threads do not race the lazy-init lock.
             val yolo = if (useYolo) getYoloDetector(context) else null
-            val statLatch = CountDownLatch(5)
+            val statLatch = CountDownLatch(6)
+            // Read the Skill Points gain column in parallel with the 5 stats. It sits centered under LabelStatTableHeaderSkillPoints.
+            Thread {
+                try {
+                    if (!BotService.isRunning) return@Thread
+                    val spStartX = relX(skillPointsLocation.x, -75)
+                    val firstRowStartY = if (useTwoRows) relY(skillPointsLocation.y, -65) else relY(skillPointsLocation.y, -103)
+                    val rows =
+                        if (useTwoRows) {
+                            val row2Offset = if (game.scenario == "Trackblazer") -60 else -55
+                            val secondRowStartY = relY(firstRowStartY.toDouble(), row2Offset)
+                            listOf(
+                                StatGainRowConfig(spStartX, firstRowStartY, relWidth(150), relHeight(55), "row 1", "_mini"),
+                                StatGainRowConfig(spStartX, secondRowStartY, relWidth(150), relHeight(55), "row 2", "_mini_bold"),
+                            )
+                        } else {
+                            listOf(StatGainRowConfig(spStartX, firstRowStartY, relWidth(150), relHeight(82), "", ""))
+                        }
+                    val matObjects = mutableListOf<Mat>()
+                    val rowMatchesList = mutableListOf<Pair<StatGainRowConfig, MutableMap<String, MutableList<Point>>>>()
+                    try {
+                        for (row in rows) {
+                            if (!BotService.isRunning) return@Thread
+                            val rowBitmap = createSafeBitmap(sourceBitmap!!, row.startX, row.startY, row.width, row.height, "determineStatGainFromTraining SP ${row.rowName}".trim()) ?: return@Thread
+                            val rowTemplates = baseTemplates.map { it + row.templateSuffix }
+                            val rowMatches = mutableMapOf<String, MutableList<Point>>().apply { rowTemplates.forEach { this[it] = mutableListOf() } }
+                            val rowMat = rowBitmap.toMat().also { matObjects.add(it) }
+                            val rowGray = Mat().also { matObjects.add(it) }
+                            Imgproc.cvtColor(rowMat, rowGray, Imgproc.COLOR_BGR2GRAY)
+                            val rowWorking = Mat().also { matObjects.add(it) }
+                            rowGray.copyTo(rowWorking)
+                            if (useYolo && yolo != null) {
+                                for (detection in yolo.detect(rowBitmap).sortedBy { it.x }) {
+                                    val templateName = detection.label + row.templateSuffix
+                                    rowMatches.getOrPut(templateName) { mutableListOf() }.add(Point(detection.x.toDouble(), detection.y.toDouble()))
+                                }
+                            } else {
+                                val rowScores = mutableListOf<StatGainMatch>()
+                                for (templateName in rowTemplates) {
+                                    if (!BotService.isRunning) return@Thread
+                                    val templateBitmap = templateBitmaps[templateName] ?: continue
+                                    val processedMatches =
+                                        processStatGainTemplateWithTransparency(
+                                            templateName,
+                                            templateBitmap,
+                                            rowWorking,
+                                            mutableMapOf<String, MutableList<Point>>().apply { rowTemplates.forEach { t -> this[t] = mutableListOf() } },
+                                            row.rowName,
+                                            "${trainingName.name} training for SKILL_POINTS",
+                                            rowScores,
+                                        )
+                                    processedMatches[templateName]?.forEach { rowMatches[templateName]?.add(it) }
+                                }
+                                val kept = keepBestMatchPerGlyph(rowScores, relWidth(12).toDouble())
+                                if (kept.size < rowScores.size) {
+                                    rowMatches.forEach { (template, points) -> points.retainAll { point -> kept.any { it.template == template && it.x == point.x } } }
+                                }
+                            }
+                            rowMatchesList.add(row to rowMatches)
+                        }
+                    } finally {
+                        matObjects.forEach { it.release() }
+                    }
+                    val totalSp =
+                        if (rowMatchesList.size > 1) {
+                            rowMatchesList.sumOf { (cfg, matches) -> constructIntegerFromMatches(matches, "for SP ${cfg.rowName}") }
+                        } else if (rowMatchesList.size == 1) {
+                            constructIntegerFromMatches(rowMatchesList[0].second, "for SP")
+                        } else {
+                            0
+                        }
+                    // Plausibility guard: training SP gains are always small non-negative values.
+                    skillPointResult.set(totalSp.takeIf { it in 0..200 } ?: 0)
+                } catch (_: InterruptedException) {
+                } catch (e: Exception) {
+                    Log.e(TAG, "[ERROR] determineStatGainFromTraining:: Error processing SP for $trainingName training: ${e.stackTraceToString()}")
+                } finally {
+                    statLatch.countDown()
+                }
+            }.apply { isDaemon = true }.start()
             for (statName in StatName.entries) {
                 Thread {
                     try {
@@ -2467,11 +2553,11 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
 
             // Check if bot is still running.
             if (!BotService.isRunning) {
-                return StatGainResult(threadSafeResults.toMap(), rowValuesMap.toMap())
+                return StatGainResult(threadSafeResults.toMap(), rowValuesMap.toMap(), skillPointGain = skillPointResult.get())
             }
 
             // Return results with row values map for logging in Training.kt after threads complete.
-            return StatGainResult(threadSafeResults.toMap(), rowValuesMap.toMap())
+            return StatGainResult(threadSafeResults.toMap(), rowValuesMap.toMap(), skillPointGain = skillPointResult.get())
         } else {
             MessageLog.e(TAG, "[ERROR] determineStatGainFromTraining:: Could not find the skill points location to start determining stat gains for $trainingName training.")
         }

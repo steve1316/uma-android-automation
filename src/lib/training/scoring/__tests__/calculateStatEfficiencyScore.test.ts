@@ -93,4 +93,13 @@ describe("calculateStatEfficiencyScore", () => {
         const guts = makeTraining({ name: StatName.GUTS, statGains: { [StatName.SPEED]: 21, [StatName.POWER]: 26, [StatName.GUTS]: 36 }, numRainbow: 1 })
         expect(calculateStatEfficiencyScore(config, speed)).toBeGreaterThan(calculateStatEfficiencyScore(config, guts))
     })
+
+    test("staminaFloorBonus defaults to 1 and skillPointGain adds skillPointWeight per SP", () => {
+        expect(DEFAULT_TRAINING_SCORING_CONSTANTS.staminaFloorBonus).toBe(1)
+        expect(DEFAULT_TRAINING_SCORING_CONSTANTS.skillPointWeight).toBeCloseTo(0.75, 6)
+        const config = makeConfig({ scoring: DEFAULT_TRAINING_SCORING_CONSTANTS })
+        const withoutSp = makeTraining({ name: StatName.SPEED, statGains: { [StatName.SPEED]: 20 }, skillPointGain: 0 })
+        const withSp = makeTraining({ name: StatName.SPEED, statGains: { [StatName.SPEED]: 20 }, skillPointGain: 20 })
+        expect(calculateStatEfficiencyScore(config, withSp) - calculateStatEfficiencyScore(config, withoutSp)).toBeCloseTo(15, 6)
+    })
 })

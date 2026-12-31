@@ -83,4 +83,13 @@ class FailureChanceValidationTest {
         val corrected = Training.crossValidateFailureChances(input, currentEnergy = 100)
         assertEquals(0, corrected[StatName.SPEED])
     }
+
+    @Test
+    @DisplayName("Preserves 0% failure chance when a support card is present (e.g. Nakayama Festa) or burst is ready")
+    fun testPreservesZeroFailureChanceWithSupportOrBurst() {
+        assertEquals(true, Training.shouldPreserveZeroFailureChance(failureChance = 0, hasSupport = true, isBurstReady = false))
+        assertEquals(false, Training.shouldPreserveZeroFailureChance(failureChance = 0, hasSupport = false, isBurstReady = false))
+        assertEquals(false, Training.shouldPreserveZeroFailureChance(failureChance = 15, hasSupport = true, isBurstReady = false))
+        assertEquals(true, Training.shouldPreserveZeroFailureChance(failureChance = 0, hasSupport = false, isBurstReady = true))
+    }
 }

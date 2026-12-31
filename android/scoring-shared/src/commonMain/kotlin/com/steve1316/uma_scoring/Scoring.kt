@@ -225,6 +225,9 @@ fun calculateStatEfficiencyScore(config: TrainingConfig, training: TrainingOptio
             score += statScore
         }
     }
+    if (training.skillPointGain > 0 && config.scoring.skillPointWeight > 0.0) {
+        score += training.skillPointGain * config.scoring.skillPointWeight
+    }
     return score
 }
 
@@ -468,5 +471,6 @@ fun scoringConstantsFromMap(settings: Map<String, Any?>, defaults: TrainingScori
         marginalRatingWeight = d("marginalRatingWeight", defaults.marginalRatingWeight),
         totalGainWeight = d("totalGainWeight", defaults.totalGainWeight),
         staminaFloorBonus = d("staminaFloorBonus", defaults.staminaFloorBonus),
+        skillPointWeight = d("skillPointWeight", defaults.skillPointWeight),
     )
 }

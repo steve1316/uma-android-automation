@@ -329,7 +329,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
      * Whether Wit gets its own, more lenient failure ceiling so a good Wit turn survives the gate instead of being rejected alongside the other stats. Wit's failure chance decays far
      * more slowly with energy than the other four (see `estimateFailureChanceFromEnergy`), so the shared ceiling rejects Wit turns that are still worth taking over a rest.
      */
-    private val enableWitOverRest: Boolean = SettingsHelper.getBooleanSetting("training", "enableWitOverRest", false)
+    private val enableWitOverRest: Boolean = SettingsHelper.getBooleanSetting("training", "enableWitOverRest", true)
 
     /** The failure ceiling applied to Wit when [enableWitOverRest] is on. Kept separate from [maximumFailureChance] because Wit tolerates low energy far better. */
     private val witOverRestMaxFailureChance: Int = SettingsHelper.getIntSetting("training", "witOverRestMaxFailureChance", 35)
@@ -493,6 +493,9 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         /** The OCR-detected training level (1-5) for this stat, or null if the feature is disabled or OCR failed. */
         var trainingLevel: Int? = null
 
+        /** The OCR-detected Skill Points gained from this training (0 when unavailable). */
+        var skillPointGain: Int = 0
+
         /** Scenario-specific extra data populated by [runExtraTrainingAnalysis]. */
         val extras: MutableMap<String, Any?> = mutableMapOf()
 
@@ -519,6 +522,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                 extras = extras,
                 numSkillHints = numSkillHints,
                 trainingLevel = trainingLevel,
+                skillPointGain = skillPointGain,
                 skipReason = reason,
             )
 
@@ -555,6 +559,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         val numSkillHints: Int = 0,
         val extras: Map<String, Any?> = emptyMap(),
         val trainingLevel: Int? = null,
+        val skillPointGain: Int = 0,
         val skipReason: String? = null,
     ) {
         /** The projected gain for this training's own stat, which is the value the Unity Cup burst gates compare against. */
@@ -722,6 +727,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                     "marginalRatingWeight",
                     "totalGainWeight",
                     "staminaFloorBonus",
+                    "skillPointWeight",
                 )
             val intKeys = listOf("mainStatThresholdSpeed", "mainStatThresholdStamina", "mainStatThresholdPower", "mainStatThresholdGuts", "mainStatThresholdWit")
             // Use NaN as the per-key default so we can distinguish "user set it" from "missing"; scoringConstantsFromMap drops NaN via isFinite check.
@@ -1163,6 +1169,46 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
 
         /** Failure-chance ceiling allowed for a Wit rainbow training so it is kept over resting even at 20-30% fail rate. */
         const val WIT_RAINBOW_MAX_FAILURE_CHANCE = 30
+
+        /** Physical failure-chance threshold (~10%) at or above which a safe Wit turn is preferred to recover energy instead of draining energy at risk. */
+        const val WIT_PREFERRED_MIN_PHYSICAL_FAIL = 8
+
+        /** Minimum total stat gain required for Wit to be preferred over a ~10%-fail physical training. */
+        const val WIT_PREFERRED_MIN_TOTAL_GAIN = 15
+
+        /** Minimum Wit-to-picked score ratio required to swap from a ~10%-fail physical training to Wit. */
+        const val WIT_PREFERRED_MIN_SCORE_RATIO = 0.35
+
+        /**
+         * Whether to preserve a read of `0%` failure chance instead of overwriting it upward in cross-validation.
+         * Covers both Unity Cup bursts (guaranteed 0%) and any facility with support cards present (e.g. Nakayama Festa SSR Wit's
+         * `[Trusting the Dice]` unique effect, which can drop any occupied facility's failure chance to 0%).
+         * Low-value lone 0% turns are still dropped later by [restsOverLoneTraining].
+         */
+        fun shouldPreserveZeroFailureChance(failureChance: Int, hasSupport: Boolean, isBurstReady: Boolean): Boolean =
+            isBurstReady || (failureChance == 0 && hasSupport)
+
+        /**
+         * When the top-scored training is a physical facility sitting around ~10%+ failure risk (non-multi-rainbow),
+         * prefer a safe Wit turn (`fail <= maxWitFail`) that recovers energy instead of draining it, provided Wit is
+         * genuinely competitive in value.
+         */
+        fun shouldPreferWitAtRiskThreshold(
+            picked: TrainingOption,
+            pickedScore: Double,
+            wit: TrainingOption,
+            witScore: Double,
+            maxFailureChance: Int,
+        ): Boolean {
+            if (picked.name == StatName.WIT || wit.name != StatName.WIT) return false
+            if (picked.failureChance < WIT_PREFERRED_MIN_PHYSICAL_FAIL) return false
+            if (picked.numRainbow >= 2) return false
+            val maxWitFail = maxOf(maxFailureChance, 5)
+            if (wit.failureChance < 0 || wit.failureChance > maxWitFail) return false
+            val witTotalGain = wit.statGains.values.sum()
+            if (witTotalGain < WIT_PREFERRED_MIN_TOTAL_GAIN && wit.numRainbow == 0) return false
+            return pickedScore <= 0.0 || witScore >= pickedScore * WIT_PREFERRED_MIN_SCORE_RATIO
+        }
 
         /**
          * Whether to drop a lone surviving Wit training when all four physical trainings (Speed, Stamina, Power, Guts) were gated out by failure chance or poor value for risk.
@@ -2112,11 +2158,13 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                         result.statGains = statGainResult.statGains
                         result.statGainRowValues = statGainResult.rowValuesMap
                         result.correctedStats = statGainResult.correctedStats
+                        result.skillPointGain = statGainResult.skillPointGain
                     } else {
                         MessageLog.w(TAG, "[WARN] analyzeTrainings:: Skill points location was not found during OCR. Skipping stat gain detection for $statName.")
                         result.statGains = StatName.entries.associateWith { 0 }.toMap()
                         result.statGainRowValues = emptyMap()
                         result.correctedStats = emptyList()
+                        result.skillPointGain = 0
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "[ERROR] analyzeTrainings:: Error in determineStatGainFromTraining: ${e.stackTraceToString()}")
@@ -2459,6 +2507,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                     extras = result.extras,
                     numSkillHints = result.numSkillHints,
                     trainingLevel = result.trainingLevel,
+                    skillPointGain = result.skillPointGain,
                 )
             trainingMap[result.name] = newTraining
         }
@@ -2540,9 +2589,19 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         val corrected = crossValidateFailureChances(input, campaign.trainee.energy)
 
         for (result in validResults) {
-            // A facility with a Spirit Explosion gauge ready to burst (normal or extreme) is a guaranteed-success (0% fail) turn, so its low reading is real and must NOT be "corrected"
-            // upward by the monotonic cross-validation - doing so would wrongly inflate a burst turn's failure chance.
-            if (result.isBurstReady) continue
+            // A facility with a Spirit Explosion gauge ready to burst (normal or extreme) is a guaranteed-success (0% fail) turn, and a facility with support cards may have a
+            // real 0% failure chance from a unique effect such as Nakayama Festa SSR Wit ("[Trusting the Dice]"). Preserve those 0% reads instead of overwriting them upward;
+            // weak lone 0% turns are still dropped by restsOverLoneTraining.
+            if (shouldPreserveZeroFailureChance(result.failureChance, result.relationshipBars.isNotEmpty(), result.isBurstReady)) {
+                val newValue = corrected[result.name]
+                if (!result.isBurstReady && newValue != null && newValue != result.failureChance) {
+                    MessageLog.i(
+                        TAG,
+                        "[INFO] normalizeFailureChances:: Keeping ${result.name} failure chance at 0% (possible support card effect, e.g. Nakayama Festa; cross-val suggested $newValue%).",
+                    )
+                }
+                continue
+            }
             val newValue = corrected[result.name] ?: continue
             if (newValue != result.failureChance) {
                 MessageLog.w(
@@ -2920,7 +2979,21 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         scoringMode = getTrainingScoringMode()
         trainingScores = trainingMap.values.associateWith { scoreTraining(trainingConfig, it) }
         skippedScores = skippedTrainingMap.values.associateWith { scoreTraining(trainingConfig, it) }
-        best = trainingScores.maxByOrNull { it.value }?.key
+        val scoredBest = trainingScores.maxByOrNull { it.value }
+        val witEntry = trainingScores.entries.firstOrNull { it.key.name == StatName.WIT }
+        best =
+            if (scoredBest != null && witEntry != null &&
+                shouldPreferWitAtRiskThreshold(scoredBest.key, scoredBest.value, witEntry.key, witEntry.value, maximumFailureChance)
+            ) {
+                MessageLog.i(
+                    TAG,
+                    "[TRAINING] Preferring WIT (fail=${witEntry.key.failureChance}%, score=${String.format("%.2f", witEntry.value)}) over " +
+                        "${scoredBest.key.name} (fail=${scoredBest.key.failureChance}%, score=${String.format("%.2f", scoredBest.value)}) to recover energy at ~10%+ risk.",
+                )
+                witEntry.key
+            } else {
+                scoredBest?.key
+            }
 
         // Build and log training analysis results and selection reasoning.
         val finalScoringMode = if (isIrregularEvaluation) TrainingScoringMode.TRACKBLAZER_IRREGULAR else scoringMode
@@ -2988,7 +3061,8 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         sb.appendLine("\n========== Training Analysis Results ==========")
 
         // Show scoring context.
-        sb.appendLine("Scoring Mode: ${scoringMode.label}")
+        val scoringSuffix = if (scoringMode == TrainingScoringMode.STAT_EFFICIENCY && config.scoring.useMarginalRatingScoring) " [marginal rating]" else ""
+        sb.appendLine("Scoring Mode: ${scoringMode.label}$scoringSuffix")
         sb.appendLine("Current Date: ${campaign.date}")
 
         // Show current stats.
@@ -3221,7 +3295,8 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             }.joinToString(", ", "{", "}")
 
         val levelInfo = training.trainingLevel?.let { ", level=Lvl $it" } ?: ""
-        val basicInfo = "${training.name} Training: stats=$formattedStatGains, fail=${training.failureChance}%, rainbows=${training.numRainbow}$levelInfo$skippedIndicator$selectedIndicator"
+        val spInfo = if (training.skillPointGain > 0) ", sp=${training.skillPointGain}" else ""
+        val basicInfo = "${training.name} Training: stats=$formattedStatGains$spInfo, fail=${training.failureChance}%, rainbows=${training.numRainbow}$levelInfo$skippedIndicator$selectedIndicator"
         sb.appendLine(basicInfo)
 
         // Print relationship bars if any.

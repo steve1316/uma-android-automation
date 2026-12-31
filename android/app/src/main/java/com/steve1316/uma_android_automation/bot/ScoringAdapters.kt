@@ -59,4 +59,5 @@ fun Training.TrainingOption.toScoring(): ScoringTrainingOption =
         numRainbow = numRainbow,
         numSkillHints = numSkillHints,
         trainingLevel = trainingLevel,
+        skillPointGain = skillPointGain,
     )

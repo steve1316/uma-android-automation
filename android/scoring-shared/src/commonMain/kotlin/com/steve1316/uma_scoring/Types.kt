@@ -86,6 +86,7 @@ data class BarFillResult(
  * @property numRainbow Count of rainbow tints detected on this training. Drives the rainbow multiplier.
  * @property numSkillHints Count of skill-hint icons on this training. The math reads `config.skillHintsPerLocation[name]` instead; this field is forwarded for telemetry.
  * @property trainingLevel OCR-detected facility level (1-5), or null when the feature is off or detection failed. Drives the level-boost multiplier.
+ * @property skillPointGain OCR-detected Skill Points gained from this training (0 when unavailable).
  */
 @JsExport
 data class TrainingOption(
@@ -95,6 +96,7 @@ data class TrainingOption(
     val numRainbow: Int,
     val numSkillHints: Int = 0,
     val trainingLevel: Int? = null,
+    val skillPointGain: Int = 0,
 )
 
 /**
@@ -183,7 +185,8 @@ data class TrainingConfig(
  * @property useMarginalRatingScoring When true, replaces the `cur / target` ratio-bucket multiplier chasing with marginal Umamusume rating value (`statScore`) blended with soft-capped raw stat gain plus a gentle Stamina floor below target.
  * @property marginalRatingWeight Weight on the cap-clamped marginal rating delta `statScore(min(cur + gain, cap)) - statScore(cur)`.
  * @property totalGainWeight Weight on the soft-capped raw stat gain `gain * softCapEffectivenessMultiplier(cur, gain, cap)`.
- * @property staminaFloorBonus Gentle multiplier applied only to Stamina gains while `currentStat < targetStat`.
+ * @property staminaFloorBonus Gentle multiplier applied only to Stamina gains while `currentStat < targetStat`. Defaults to 1.0 (neutral) so Sprint/Mile/spark-farming runs do not over-prioritize Stamina.
+ * @property skillPointWeight Additive weight applied to Skill Point gains in [calculateStatEfficiencyScore] (`skillPointGain * skillPointWeight`). Default 0.75 (~1.5 eval pts/SP × `marginalRatingWeight` 0.5).
  */
 @JsExport
 data class TrainingScoringConstants(
@@ -234,7 +237,8 @@ data class TrainingScoringConstants(
     val useMarginalRatingScoring: Boolean = true,
     val marginalRatingWeight: Double = 0.5,
     val totalGainWeight: Double = 1.0,
-    val staminaFloorBonus: Double = 1.5,
+    val staminaFloorBonus: Double = 1.0,
+    val skillPointWeight: Double = 0.75,
 ) {
     init {
         require(ratioMultipliers.size == ratioBreakpoints.size + 1) {

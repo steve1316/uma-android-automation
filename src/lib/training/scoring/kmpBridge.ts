@@ -126,7 +126,8 @@ export function toKtScoringConstants(c: TrainingScoringConstants): InstanceType<
         c.useMarginalRatingScoring,
         c.marginalRatingWeight,
         c.totalGainWeight,
-        c.staminaFloorBonus
+        c.staminaFloorBonus,
+        c.skillPointWeight
     )
 }
 
@@ -174,6 +175,7 @@ export function fromKtScoringConstants(c: InstanceType<typeof ns.TrainingScoring
         marginalRatingWeight: c.marginalRatingWeight,
         totalGainWeight: c.totalGainWeight,
         staminaFloorBonus: c.staminaFloorBonus,
+        skillPointWeight: c.skillPointWeight,
     }
 }
 
@@ -207,7 +209,8 @@ export function toKtTrainingOption(t: TrainingOption): InstanceType<typeof ns.Tr
         collections.KtList.fromJsArray(t.relationshipBars.map(toKtBarFillResult)),
         t.numRainbow,
         t.numSkillHints,
-        t.trainingLevel
+        t.trainingLevel,
+        t.skillPointGain ?? 0
     )
 }
 

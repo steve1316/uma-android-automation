@@ -542,7 +542,7 @@ export const defaultSettings: Settings = {
         riskyTrainingMinStatGain: 20,
         riskyTrainingMaxFailureChance: 30,
         minEnergyToTrain: 0,
-        enableWitOverRest: false,
+        enableWitOverRest: true,
         witOverRestMaxFailureChance: 35,
         witOverRestMinStatGain: 25,
         enableRestOverLowValueTraining: true,

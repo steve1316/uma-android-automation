@@ -58,6 +58,8 @@ export interface TrainingOption {
     numSkillHints: number
     /** OCR-detected training level (1-5) for this option's primary stat, or null if unknown. */
     trainingLevel: number | null
+    /** OCR-detected Skill Points gained from this training (defaults to 0 when unavailable). */
+    skillPointGain?: number
 }
 
 /** Tunable scoring constants used by the training scoring functions. */
@@ -142,8 +144,10 @@ export interface TrainingScoringConstants {
     marginalRatingWeight: number
     /** Weight on the soft-capped raw stat gain `gain * softCapEffectivenessMultiplier(cur, gain, cap)`. */
     totalGainWeight: number
-    /** Gentle multiplier applied only to Stamina gains while `currentStat < targetStat`. */
+    /** Gentle multiplier applied only to Stamina gains while `currentStat < targetStat`. Defaults to 1.0 (neutral). */
     staminaFloorBonus: number
+    /** Additive weight applied to Skill Point gains in `calculateStatEfficiencyScore`. */
+    skillPointWeight: number
 }
 
 /** Default values for `TrainingScoringConstants`, matching the constants currently hardcoded in the Kotlin scoring functions. */
@@ -194,7 +198,8 @@ export const DEFAULT_TRAINING_SCORING_CONSTANTS: TrainingScoringConstants = {
     useMarginalRatingScoring: true,
     marginalRatingWeight: 0.5,
     totalGainWeight: 1,
-    staminaFloorBonus: 1.5,
+    staminaFloorBonus: 1,
+    skillPointWeight: 0.75,
 }
 
 /** Bundle of every input the training scoring functions need to score a turn: current state, settings, and the analyzed training options. */

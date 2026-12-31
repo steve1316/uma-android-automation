@@ -283,4 +283,20 @@ class LowEnergyPolicyTest {
         )
         assertEquals(30, Training.WIT_RAINBOW_MAX_FAILURE_CHANCE)
     }
+
+    @Test
+    @DisplayName("Prefers safe Wit over ~10%-fail physical training, except vs multi-rainbow or dead Wit")
+    fun testPreferWitAtRiskThreshold() {
+        val riskySpeed = option(statGains = mapOf(StatName.SPEED to 30, StatName.POWER to 10)).copy(name = StatName.SPEED, failureChance = 10, numRainbow = 0)
+        val safeWit = option(statGains = mapOf(StatName.SPEED to 5, StatName.WIT to 18)).copy(name = StatName.WIT, failureChance = 0)
+        val deadWit = option(statGains = mapOf(StatName.WIT to 8)).copy(name = StatName.WIT, failureChance = 0)
+        val multiRainbowSpeed = riskySpeed.copy(numRainbow = 2)
+        val safeSpeed = riskySpeed.copy(failureChance = 2)
+
+        assertTrue(Training.shouldPreferWitAtRiskThreshold(riskySpeed, 400.0, safeWit, 200.0, maxFailureChance = 10))
+        assertFalse(Training.shouldPreferWitAtRiskThreshold(safeSpeed, 400.0, safeWit, 200.0, maxFailureChance = 10))
+        assertFalse(Training.shouldPreferWitAtRiskThreshold(multiRainbowSpeed, 400.0, safeWit, 200.0, maxFailureChance = 10))
+        assertFalse(Training.shouldPreferWitAtRiskThreshold(riskySpeed, 400.0, deadWit, 200.0, maxFailureChance = 10))
+        assertFalse(Training.shouldPreferWitAtRiskThreshold(riskySpeed, 1000.0, safeWit, 200.0, maxFailureChance = 10))
+    }
 }
