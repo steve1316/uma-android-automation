@@ -242,9 +242,11 @@ class GrandmastersTreePolicyTest {
         }
 
         @Test
-        fun `a held blue takes any turn that can train`() {
+        fun `a held blue takes any turn that can train, and caps out after two untrainable turns`() {
             assertTrue(absorbs(BLUE, AbsorbPoint.TRAINING, held = 1, supports = 1))
             assertFalse(absorbs(BLUE, AbsorbPoint.TRAINING, held = 1, supports = 0), "nothing can be trained")
+            assertTrue(absorbs(BLUE, AbsorbPoint.TRAINING, held = 2, supports = 0), "must not rot past MAX_HOLD_WITHOUT_TRAINING")
+            assertTrue(absorbs(BLUE, AbsorbPoint.TRAINING, held = 5, supports = 0), "must stay capped at 2+ untrainable turns")
         }
 
         @Test

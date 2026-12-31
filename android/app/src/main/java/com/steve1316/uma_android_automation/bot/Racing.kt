@@ -1426,6 +1426,7 @@ class Racing(private val game: Game, private val campaign: Campaign) {
         retriesThisRace = 0
         bRetryUntilFirst = retryUntilFirst
         bTriedEstimatedViewResults = false
+        campaign.resetScheduledRaceDialogGuard()
 
         // Safety counter to prevent infinite loop.
         var loopCount = 0
@@ -1439,8 +1440,19 @@ class Racing(private val game: Game, private val campaign: Campaign) {
             }
 
             if (campaign.tryHandleAllDialogs()) {
+                if (campaign.scheduledRaceDialogStuck) {
+                    MessageLog.w(TAG, "[WARN] runRaceWithRetries:: scheduled_race_available did not exit while not loading. Returning to career loop.")
+                    campaign.resetScheduledRaceDialogGuard()
+                    return false
+                }
                 continue
             }
+            if (campaign.scheduledRaceDialogStuck) {
+                MessageLog.w(TAG, "[WARN] runRaceWithRetries:: scheduled_race_available remained stuck (deferred). Returning to career loop.")
+                campaign.resetScheduledRaceDialogGuard()
+                return false
+            }
+            campaign.resetScheduledRaceDialogGuard()
 
             var bitmap: Bitmap = game.imageUtils.getSourceBitmap()
 
@@ -2016,7 +2028,10 @@ class Racing(private val game: Game, private val campaign: Campaign) {
         MessageLog.v(TAG, "[RACE] Starting Standalone Racing process...")
 
         // Skip the race if possible, otherwise run it manually.
-        runRaceWithRetries()
+        if (!runRaceWithRetries()) {
+            MessageLog.w(TAG, "[WARN] handleStandaloneRace:: Race loop exited early (e.g. stuck scheduled_race_available dialog); returning to career loop.")
+            return
+        }
         finalizeRaceResults()
 
         MessageLog.v(TAG, "[RACE] Racing process for Standalone Race is completed. Grade: ${lastRaceGrade ?: "Standalone"}")

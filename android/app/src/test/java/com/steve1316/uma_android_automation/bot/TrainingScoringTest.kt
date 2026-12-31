@@ -345,7 +345,7 @@ class TrainingScoringTest {
                 trainingOptions = listOf(speedTraining, staminaTraining),
                 currentStats = currentStats,
                 preferredDistance = "Medium",
-            )
+            ).copy(scoring = TrainingScoringConstants(useMarginalRatingScoring = false))
 
         val speedScore = calculateStatEfficiencyScore(config, speedTraining)
         val staminaScore = calculateStatEfficiencyScore(config, staminaTraining)
@@ -1489,7 +1489,7 @@ class TrainingScoringTest {
                 statPrioritization = listOf(StatName.WIT, StatName.SPEED, StatName.POWER, StatName.STAMINA, StatName.GUTS),
                 preferredDistance = "Medium",
                 currentDate = GameDate(year = DateYear.SENIOR, month = DateMonth.AUGUST, phase = DatePhase.EARLY),
-            )
+            ).copy(scoring = TrainingScoringConstants(useMarginalRatingScoring = false))
         val overrideConfig = baseConfig.copy(statTargets = cappedStatTargets(), disableStatTargets = true)
 
         val baseScore = calculateStatEfficiencyScore(baseConfig, witTraining)
@@ -1837,8 +1837,9 @@ class TrainingScoringTest {
         val training = createDefaultTrainingOption(name = StatName.SPEED, statGains = statGainsToMap(intArrayOf(20, 0, 0, 0, 0)))
         val belowThreshold = mapOf(StatName.SPEED to 1000, StatName.STAMINA to 400, StatName.POWER to 400, StatName.GUTS to 400, StatName.WIT to 400)
         val aboveThreshold = mapOf(StatName.SPEED to 1300, StatName.STAMINA to 400, StatName.POWER to 400, StatName.GUTS to 400, StatName.WIT to 400)
-        val scoreBelow = calculateStatEfficiencyScore(createDefaultConfig(trainingOptions = listOf(training), currentStats = belowThreshold), training)
-        val scoreAbove = calculateStatEfficiencyScore(createDefaultConfig(trainingOptions = listOf(training), currentStats = aboveThreshold), training)
+        val legacyScoring = TrainingScoringConstants(useMarginalRatingScoring = false)
+        val scoreBelow = calculateStatEfficiencyScore(createDefaultConfig(trainingOptions = listOf(training), currentStats = belowThreshold).copy(scoring = legacyScoring), training)
+        val scoreAbove = calculateStatEfficiencyScore(createDefaultConfig(trainingOptions = listOf(training), currentStats = aboveThreshold).copy(scoring = legacyScoring), training)
         assertTrue(scoreBelow > 0.0, "sanity: the below-threshold score is positive")
         assertEquals(scoreBelow * 0.5, scoreAbove, 1e-6, "a gain fully above 1200 should be half as effective")
     }
@@ -1948,6 +1949,7 @@ class TrainingScoringTest {
                         enableRainbowTrainingBonus = true,
                         blacklist = listOf(StatName.GUTS),
                         trainingOptions = options,
+                        scoring = TrainingScoringConstants(useMarginalRatingScoring = false),
                     )
                 return calculateRawTrainingScore(config, options[0]) to calculateRawTrainingScore(config, options[1])
             }

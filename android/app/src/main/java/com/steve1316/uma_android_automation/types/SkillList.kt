@@ -131,6 +131,40 @@ fun interface OnEntryDetectedCallback {
     fun onEntryDetected(skillList: SkillList, entry: SkillListEntry, skillUpButtonLocation: Point): Boolean
 }
 
+private val EVOLVE_RIBBON_ONLY_LINE =
+    Regex("(?i)^(?:r[ea]{1,2}dy\\s+to\\s+|to\\s+)?(?:ev[o0][l1i]v\\w*|v[o0][l1i]ve)[!1|]*$")
+private val EVOLVE_RIBBON_PARTIAL_PREFIX_LINE = Regex("(?i)^r[ea]{1,2}dy\\s+to$")
+private val EVOLVE_RIBBON_INLINE_PREFIX =
+    Regex("(?i)^(?:r[ea]{1,2}dy\\s+to\\s+|to\\s+)?(?:ev[o0][l1i]v(?:e[!1|]*|ab[l1i]e)|v[o0][l1i]ve[!1|]*)\\s+")
+private val EVOLVE_RIBBON_INLINE_SUFFIX =
+    Regex("(?i)\\s+(?:r[ea]{1,2}dy\\s+to\\s+|to\\s+)?(?:ev[o0][l1i]v(?:e[!1|]*|ab[l1i]e)|v[o0][l1i]ve[!1|]*)$")
+
+/**
+ * Strips `"Ready to evolve!"` / `"Evolvable"` ribbon text artifacts that leak into title OCR
+ * (multi-line or same-line prefix/suffix) without touching any legitimate skill name.
+ *
+ * @param raw Raw OCR title text.
+ * @return Cleaned title text, or the trimmed raw text when stripping would leave it blank.
+ */
+internal fun stripEvolveRibbonNoise(raw: String): String {
+    val keptLines =
+        raw.split('\n', '\r')
+            .map { it.trim() }
+            .filter { line ->
+                line.isNotEmpty() &&
+                    !EVOLVE_RIBBON_ONLY_LINE.matches(line) &&
+                    !EVOLVE_RIBBON_PARTIAL_PREFIX_LINE.matches(line)
+            }
+    var cleaned = keptLines.joinToString(" ").trim()
+    while (true) {
+        val next = cleaned.replaceFirst(EVOLVE_RIBBON_INLINE_PREFIX, "").trim()
+        if (next == cleaned) break
+        cleaned = next
+    }
+    cleaned = cleaned.replaceFirst(EVOLVE_RIBBON_INLINE_SUFFIX, "").trim()
+    return cleaned.ifEmpty { raw.trim() }
+}
+
 /**
  * Strips a trailing rank glyph that OCR misread as a letter ("O"/"x") or left as stray noise, returning the base name.
  * Glyphs are stored in the database as " <glyph>" with a leading space, so the base must have the misread char removed.
@@ -551,7 +585,7 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
      * @return The detected skill name, or null if OCR found nothing.
      */
     private fun readSkillListEntryTitle(croppedTitle: Bitmap, frameText: String? = null): String? {
-        var skillName: String = frameText ?: extractText(croppedTitle)
+        var skillName: String = stripEvolveRibbonNoise(frameText ?: extractText(croppedTitle))
         if (skillName == "") {
             Log.e(TAG, "[ERROR] readSkillListEntryTitle:: Failed to extract skill name string via OCR.")
             return null
@@ -953,13 +987,15 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
             }.apply { isDaemon = true }.start()
         } else {
             // Correct the cached title too, mirroring the non-cached path, so a cached OCR misread still resolves.
-            skillName = game.skillDatabase.checkSkillName(cachedTitle, fuzzySearch = true)
+            val cleanedCached = stripEvolveRibbonNoise(cachedTitle)
+            skillName = game.skillDatabase.checkSkillName(cleanedCached, fuzzySearch = true)
             // If whole-frame cached OCR missed or clipped the title, fall back to direct OCR on the refined skill box crop.
             if (skillName == null) {
                 val fallbackTitle: String? = getSkillListEntryTitle(bitmap, debugString)
                 if (fallbackTitle != null) {
-                    attemptedTitle = "$cachedTitle -> fallback:$fallbackTitle"
-                    skillName = game.skillDatabase.checkSkillName(fallbackTitle, fuzzySearch = true)
+                    val cleanedFallback = stripEvolveRibbonNoise(fallbackTitle)
+                    attemptedTitle = "$cachedTitle -> fallback:$cleanedFallback"
+                    skillName = game.skillDatabase.checkSkillName(cleanedFallback, fuzzySearch = true)
                 }
             }
         }

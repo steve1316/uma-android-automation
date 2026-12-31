@@ -244,7 +244,7 @@ class Game(val myContext: Context) {
      *
      * @return A short description of what the game is waiting on, or null if it is not loading.
      */
-    private fun loadingReason(): String? {
+    internal fun loadingReason(): String? {
         val sourceBitmap = imageUtils.getSourceBitmap()
         return when {
             LabelConnecting.check(imageUtils, sourceBitmap = sourceBitmap) -> CONNECTING_REASON

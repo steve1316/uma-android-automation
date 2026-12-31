@@ -19,7 +19,7 @@ function makeConfig(overrides: Partial<TrainingConfig> = {}): TrainingConfig {
         disableStatTargets: false,
         enablePrioritizeNearMaxFriendship: true,
         statsTrainedOverBuffer: new Set(),
-        scoring: DEFAULT_TRAINING_SCORING_CONSTANTS,
+        scoring: { ...DEFAULT_TRAINING_SCORING_CONSTANTS, useMarginalRatingScoring: false },
         ...overrides,
     }
 }
@@ -67,5 +67,30 @@ describe("calculateStatEfficiencyScore", () => {
         // gain=10, ratio=5.0, mainStatBonus=1.0 -> 10 * 5 * 1.5 = 75
         const score = calculateStatEfficiencyScore(summerConfig, makeTraining({ statGains: { [StatName.WIT]: 10 } }))
         expect(score).toBeCloseTo(75, 6)
+    })
+
+    test("marginal rating scoring (default) picks T66 Speed (+113) over Guts (+83)", () => {
+        const config = makeConfig({
+            currentStats: {
+                [StatName.SPEED]: 1179,
+                [StatName.STAMINA]: 372,
+                [StatName.POWER]: 928,
+                [StatName.GUTS]: 517,
+                [StatName.WIT]: 689,
+            },
+            statPrioritization: [StatName.SPEED, StatName.POWER, StatName.WIT, StatName.STAMINA, StatName.GUTS],
+            statTargets: {
+                [StatName.SPEED]: 1500,
+                [StatName.STAMINA]: 600,
+                [StatName.POWER]: 1150,
+                [StatName.GUTS]: 1050,
+                [StatName.WIT]: 1200,
+            },
+            scenario: "Grandmasters",
+            scoring: DEFAULT_TRAINING_SCORING_CONSTANTS,
+        })
+        const speed = makeTraining({ name: StatName.SPEED, statGains: { [StatName.SPEED]: 75, [StatName.POWER]: 38 }, numRainbow: 2 })
+        const guts = makeTraining({ name: StatName.GUTS, statGains: { [StatName.SPEED]: 21, [StatName.POWER]: 26, [StatName.GUTS]: 36 }, numRainbow: 1 })
+        expect(calculateStatEfficiencyScore(config, speed)).toBeGreaterThan(calculateStatEfficiencyScore(config, guts))
     })
 })

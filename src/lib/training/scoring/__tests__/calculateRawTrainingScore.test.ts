@@ -23,7 +23,7 @@ function makeConfig(overrides: Partial<TrainingConfig> = {}): TrainingConfig {
         disableStatTargets: false,
         enablePrioritizeNearMaxFriendship: true,
         statsTrainedOverBuffer: new Set(),
-        scoring: DEFAULT_TRAINING_SCORING_CONSTANTS,
+        scoring: { ...DEFAULT_TRAINING_SCORING_CONSTANTS, useMarginalRatingScoring: false },
         ...overrides,
     }
 }

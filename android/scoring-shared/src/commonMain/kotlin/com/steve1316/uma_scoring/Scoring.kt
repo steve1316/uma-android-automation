@@ -89,6 +89,23 @@ fun softCapEffectivenessMultiplier(currentStat: Int, statGain: Int, statCap: Int
 }
 
 /**
+ * Cap-clamped marginal Umamusume evaluation rating gain for adding `statGain` to `currentStat`.
+ * Overflow above `statCap` contributes 0.
+ *
+ * @param currentStat The stat's current value before training.
+ * @param statGain The raw stat gain from the training.
+ * @param statCap The real (dynamic) cap for the stat.
+ * @return Non-negative marginal rating points gained.
+ */
+@JsExport
+fun marginalStatRatingGain(currentStat: Int, statGain: Int, statCap: Int): Int {
+    if (statGain <= 0 || statCap <= 0) return 0
+    val start = currentStat.coerceIn(0, statCap)
+    val end = minOf(currentStat + statGain, statCap).coerceAtLeast(start)
+    return (statScore(end) - statScore(start)).coerceAtLeast(0)
+}
+
+/**
  * Number of remaining finale races based on the current turn. Finale races occur on turns 73, 74, and 75. Before the finale (turn <= 72), all 3 races remain.
  *
  * @param currentDay Current turn (1-75).
@@ -147,17 +164,8 @@ fun calculateStatEfficiencyScore(config: TrainingConfig, training: TrainingOptio
         val targetStat = config.statTargets[statName] ?: 0
         val statGain = training.statGains[statName] ?: 0
 
-        if (statGain > 0 && targetStat > 0) {
+        if (statGain > 0) {
             val priorityIndex = activePriority.indexOf(statName)
-            val completionPercent = (currentStat.toDouble() / targetStat) * 100.0
-
-            val ratioMultiplier =
-                run {
-                    val breakpoints = config.scoring.ratioBreakpoints
-                    val multipliers = config.scoring.ratioMultipliers
-                    val bucket = breakpoints.indexOfFirst { completionPercent < it }
-                    if (bucket == -1) multipliers.last() else multipliers[bucket]
-                }
 
             val priorityMultiplier =
                 if (priorityIndex != -1) {
@@ -181,12 +189,36 @@ fun calculateStatEfficiencyScore(config: TrainingConfig, training: TrainingOptio
                     1.0
                 }
 
+            val statCap = getCurrentStatCap(statName, config)
             // Beyond 1200 a stat point is worth less (half by default), so devalue the portion of this gain that lands in the soft-cap zone up to the stat's real (dynamic) cap.
-            val softCapMultiplier = softCapEffectivenessMultiplier(currentStat, statGain, getCurrentStatCap(statName, config))
+            val softCapMultiplier = softCapEffectivenessMultiplier(currentStat, statGain, statCap)
 
-            var statScore = statGain.toDouble()
-            statScore *= ratioMultiplier
-            statScore *= softCapMultiplier
+            var statScore: Double
+            if (config.scoring.useMarginalRatingScoring) {
+                val effectiveGain = statGain.toDouble() * softCapMultiplier
+                val ratingGain = marginalStatRatingGain(currentStat, statGain, statCap).toDouble()
+                val baseValue = config.scoring.marginalRatingWeight * ratingGain + config.scoring.totalGainWeight * effectiveGain
+                if (baseValue <= 0.0) continue
+                val staminaFloorMultiplier =
+                    if (statName == StatName.STAMINA && targetStat > 0 && currentStat < targetStat) {
+                        config.scoring.staminaFloorBonus
+                    } else {
+                        1.0
+                    }
+                statScore = baseValue * staminaFloorMultiplier
+            } else {
+                if (targetStat <= 0) continue
+                val completionPercent = (currentStat.toDouble() / targetStat) * 100.0
+                val ratioMultiplier =
+                    run {
+                        val breakpoints = config.scoring.ratioBreakpoints
+                        val multipliers = config.scoring.ratioMultipliers
+                        val bucket = breakpoints.indexOfFirst { completionPercent < it }
+                        if (bucket == -1) multipliers.last() else multipliers[bucket]
+                    }
+                statScore = statGain.toDouble() * ratioMultiplier * softCapMultiplier
+            }
+
             statScore *= priorityMultiplier
             statScore *= levelMultiplier
             statScore *= mainStatBonus
@@ -432,5 +464,9 @@ fun scoringConstantsFromMap(settings: Map<String, Any?>, defaults: TrainingScori
         unityBurstEnergyPenaltyPerGauge = d("unityBurstEnergyPenaltyPerGauge", defaults.unityBurstEnergyPenaltyPerGauge),
         unityExtremeBurstBaseBonus = d("unityExtremeBurstBaseBonus", defaults.unityExtremeBurstBaseBonus),
         unityExtremeBurstPerGaugeBonus = d("unityExtremeBurstPerGaugeBonus", defaults.unityExtremeBurstPerGaugeBonus),
+        useMarginalRatingScoring = (settings["useMarginalRatingScoring"] as? Boolean) ?: defaults.useMarginalRatingScoring,
+        marginalRatingWeight = d("marginalRatingWeight", defaults.marginalRatingWeight),
+        totalGainWeight = d("totalGainWeight", defaults.totalGainWeight),
+        staminaFloorBonus = d("staminaFloorBonus", defaults.staminaFloorBonus),
     )
 }

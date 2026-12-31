@@ -180,6 +180,10 @@ data class TrainingConfig(
  * @property anticipatoryMinFillPercent Minimum fill percent for a green or blue bar to count toward the anticipatory near-max-friendship multiplier.
  * @property anticipatoryCoefficient Coefficient on the sum of qualifying bar fill ratios when computing the anticipatory multiplier.
  * @property anticipatoryCap Maximum extra fraction the anticipatory multiplier can add (cap above 1.0). Kept below the real rainbow multiplier so anticipation never outranks a detected rainbow.
+ * @property useMarginalRatingScoring When true, replaces the `cur / target` ratio-bucket multiplier chasing with marginal Umamusume rating value (`statScore`) blended with soft-capped raw stat gain plus a gentle Stamina floor below target.
+ * @property marginalRatingWeight Weight on the cap-clamped marginal rating delta `statScore(min(cur + gain, cap)) - statScore(cur)`.
+ * @property totalGainWeight Weight on the soft-capped raw stat gain `gain * softCapEffectivenessMultiplier(cur, gain, cap)`.
+ * @property staminaFloorBonus Gentle multiplier applied only to Stamina gains while `currentStat < targetStat`.
  */
 @JsExport
 data class TrainingScoringConstants(
@@ -227,6 +231,10 @@ data class TrainingScoringConstants(
     val unityBurstEnergyPenaltyPerGauge: Double = 0.0,
     val unityExtremeBurstBaseBonus: Double = 2000.0,
     val unityExtremeBurstPerGaugeBonus: Double = 1000.0,
+    val useMarginalRatingScoring: Boolean = true,
+    val marginalRatingWeight: Double = 0.5,
+    val totalGainWeight: Double = 1.0,
+    val staminaFloorBonus: Double = 1.5,
 ) {
     init {
         require(ratioMultipliers.size == ratioBreakpoints.size + 1) {

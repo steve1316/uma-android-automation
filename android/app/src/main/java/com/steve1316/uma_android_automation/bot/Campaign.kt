@@ -94,12 +94,54 @@ import com.steve1316.uma_android_automation.utils.screenGray
 import com.steve1316.uma_scoring.RankAptitudes
 import com.steve1316.uma_scoring.SkillScoreInput
 import com.steve1316.uma_scoring.estimateRank
+import com.steve1316.uma_scoring.statScore
 import org.opencv.core.Point
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /** Stop reason when the bot cannot find a known career screen while recovering after a pause. */
 private const val STUCK_AFTER_RESUME_REASON = "Could not find a known career screen after resume"
+
+/** Max consecutive times closing `scheduled_race_available` while not loading before bailing out to the career loop. */
+internal const val MAX_SCHEDULED_RACE_CLOSE_ATTEMPTS = 3
+
+/** Pure guard for repeated `scheduled_race_available` closes while not loading. */
+internal fun shouldBailOutScheduledRaceDialog(consecutiveCloses: Int, maxCloses: Int = MAX_SCHEDULED_RACE_CLOSE_ATTEMPTS): Boolean = consecutiveCloses >= maxCloses
+
+/** Formats a single greppable `[CAREER_END]` summary line for comparing scoring changes across runs. */
+internal fun formatCareerEndSummary(
+    result: TaskResult,
+    traineeName: String,
+    scenario: String,
+    turn: Int?,
+    fans: Int,
+    stats: Trainee.Companion.Stats,
+    skillPoints: Int,
+    estRankLabel: String? = null,
+    estScore: Int? = null,
+): String =
+    buildString {
+        val outcome = if (result is TaskResult.Success) "COMPLETE" else "FAIL"
+        val cleanName = traineeName.ifBlank { "unknown" }.replace(Regex("\\s+"), "_")
+        val cleanScenario = scenario.ifBlank { "unknown" }.replace(Regex("\\s+"), "_")
+        val statScoreSum = statScore(stats.speed) + statScore(stats.stamina) + statScore(stats.power) + statScore(stats.guts) + statScore(stats.wit)
+        append("[CAREER_END] result=").append(outcome)
+        append(" trainee=").append(cleanName)
+        append(" scenario=").append(cleanScenario)
+        append(" turn=").append(turn?.toString() ?: "unknown")
+        append(" fans=").append(fans)
+        append(" spd=").append(stats.speed)
+        append(" sta=").append(stats.stamina)
+        append(" pwr=").append(stats.power)
+        append(" grt=").append(stats.guts)
+        append(" wit=").append(stats.wit)
+        append(" skillPts=").append(skillPoints)
+        append(" statScore=").append(statScoreSum)
+        if (estRankLabel != null && estScore != null) {
+            append(" estRank=").append(estRankLabel)
+            append(" estScore=").append(estScore)
+        }
+    }
 
 /** How many Main screen passes in a row can read the same turn before the game is treated as frozen. Taps on a frozen game do nothing, so the turn never moves. */
 private const val FROZEN_TURN_LIMIT = 30
@@ -312,6 +354,18 @@ abstract class Campaign(game: Game) : Task(game) {
 
     /** The race-day main-screen Race button used to enter a mandatory race. Overridden per scenario when the button renders at a non-standard size (e.g. Grand Live's three-button race-day row). */
     open val raceDayButton: ComponentInterface = ButtonRace
+
+    /** Consecutive `scheduled_race_available` closes observed while `game.loadingReason() == null`; prevents T67-style hang in standalone race loops. */
+    @Volatile internal var scheduledRaceCloseCount: Int = 0
+
+    /** True once closing `scheduled_race_available` failed to exit the dialog while not loading. */
+    @Volatile internal var scheduledRaceDialogStuck: Boolean = false
+
+    /** Resets the `scheduled_race_available` exit guard counter when entering/leaving race handling cleanly. */
+    internal fun resetScheduledRaceDialogGuard() {
+        scheduledRaceCloseCount = 0
+        scheduledRaceDialogStuck = false
+    }
 
     /** The career-end Skills button. Overridden per scenario when the button renders at a non-standard size (e.g. Grand Live's three-button end-screen row). */
     open val careerEndSkillsButton: ComponentInterface = ButtonCareerEndSkills
@@ -773,7 +827,19 @@ abstract class Campaign(game: Game) : Task(game) {
             }
 
             "scheduled_race_available" -> {
-                MessageLog.i(TAG, "[INFO] There is a scheduled race today. Closing to perform turn-start updates...")
+                val stillNotLoading = game.loadingReason() == null
+                if (stillNotLoading) {
+                    scheduledRaceCloseCount++
+                }
+                if (shouldBailOutScheduledRaceDialog(scheduledRaceCloseCount)) {
+                    MessageLog.w(
+                        TAG,
+                        "[WARN] scheduled_race_available remained open after $scheduledRaceCloseCount close attempt(s) with no loading indicator. Bailing out to the career loop.",
+                    )
+                    scheduledRaceDialogStuck = true
+                    return DialogHandlerResult.Deferred(result.dialog)
+                }
+                MessageLog.i(TAG, "[INFO] There is a scheduled race today. Closing to perform turn-start updates... (attempt $scheduledRaceCloseCount/$MAX_SCHEDULED_RACE_CLOSE_ATTEMPTS)")
                 result.dialog.close(game.imageUtils)
                 game.waitForLoading()
             }
@@ -3154,6 +3220,20 @@ abstract class Campaign(game: Game) : Task(game) {
                 trainee.logInfo(game.scenario)
 
                 val result = careerEndResult(lostRaceTurn, date.day.takeIf { bHasReadDate })
+                MessageLog.i(
+                    TAG,
+                    formatCareerEndSummary(
+                        result = result,
+                        traineeName = trainee.name,
+                        scenario = game.scenario,
+                        turn = date.day.takeIf { bHasReadDate },
+                        fans = trainee.fans,
+                        stats = trainee.stats,
+                        skillPoints = trainee.skillPoints,
+                        estRankLabel = trainee.estimatedRank?.rankLabel,
+                        estScore = trainee.estimatedRank?.totalScore,
+                    ),
+                )
                 // A claimed Independent Training was started to make way for a new career, so it is completed whatever the setting. A failed career is
                 // still reported through this run's result, and the chain carries on.
                 if (bStartNextCareerWhenDone || bClaimedIndependentTraining) {

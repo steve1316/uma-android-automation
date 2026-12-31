@@ -136,6 +136,14 @@ export interface TrainingScoringConstants {
     unityExtremeBurstBaseBonus: number
     /** Additional Unity Cup Extreme Spirit Burst bonus per ready support, added on top of `unityExtremeBurstBaseBonus`. */
     unityExtremeBurstPerGaugeBonus: number
+    /** When true, uses marginal Umamusume rating value (`statScore`) + soft-capped stat gain instead of `cur / target` ratio buckets. */
+    useMarginalRatingScoring: boolean
+    /** Weight on the cap-clamped marginal rating delta `statScore(min(cur + gain, cap)) - statScore(cur)`. */
+    marginalRatingWeight: number
+    /** Weight on the soft-capped raw stat gain `gain * softCapEffectivenessMultiplier(cur, gain, cap)`. */
+    totalGainWeight: number
+    /** Gentle multiplier applied only to Stamina gains while `currentStat < targetStat`. */
+    staminaFloorBonus: number
 }
 
 /** Default values for `TrainingScoringConstants`, matching the constants currently hardcoded in the Kotlin scoring functions. */
@@ -183,6 +191,10 @@ export const DEFAULT_TRAINING_SCORING_CONSTANTS: TrainingScoringConstants = {
     unityBurstEnergyPenaltyPerGauge: 0,
     unityExtremeBurstBaseBonus: 2000,
     unityExtremeBurstPerGaugeBonus: 1000,
+    useMarginalRatingScoring: true,
+    marginalRatingWeight: 0.5,
+    totalGainWeight: 1,
+    staminaFloorBonus: 1.5,
 }
 
 /** Bundle of every input the training scoring functions need to score a turn: current state, settings, and the analyzed training options. */

@@ -719,6 +719,9 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                     "unityBurstEnergyPenaltyPerGauge",
                     "unityExtremeBurstBaseBonus",
                     "unityExtremeBurstPerGaugeBonus",
+                    "marginalRatingWeight",
+                    "totalGainWeight",
+                    "staminaFloorBonus",
                 )
             val intKeys = listOf("mainStatThresholdSpeed", "mainStatThresholdStamina", "mainStatThresholdPower", "mainStatThresholdGuts", "mainStatThresholdWit")
             // Use NaN as the per-key default so we can distinguish "user set it" from "missing"; scoringConstantsFromMap drops NaN via isFinite check.
@@ -732,6 +735,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                 val v = SettingsHelper.getIntSetting("training", k, Int.MIN_VALUE)
                 if (v != Int.MIN_VALUE) map[k] = v
             }
+            map["useMarginalRatingScoring"] = SettingsHelper.getBooleanSetting("training", "useMarginalRatingScoring", defaults.useMarginalRatingScoring)
             return scoringConstantsFromMap(map, defaults)
         }
 

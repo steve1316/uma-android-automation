@@ -49,7 +49,7 @@ function hydrateConfig(raw: any): TrainingConfig {
         disableStatTargets: raw.disableStatTargets ?? false,
         enablePrioritizeNearMaxFriendship: raw.enablePrioritizeNearMaxFriendship ?? true,
         statsTrainedOverBuffer: new Set((raw.statsTrainedOverBuffer ?? []) as StatName[]),
-        scoring: raw.scoring ?? DEFAULT_TRAINING_SCORING_CONSTANTS,
+        scoring: raw.scoring ? { ...raw.scoring, useMarginalRatingScoring: raw.scoring.useMarginalRatingScoring ?? false } : { ...DEFAULT_TRAINING_SCORING_CONSTANTS, useMarginalRatingScoring: false },
     }
 }
 

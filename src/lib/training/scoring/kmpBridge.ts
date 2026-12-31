@@ -122,7 +122,11 @@ export function toKtScoringConstants(c: TrainingScoringConstants): InstanceType<
         c.unityFillEnergyPenaltyPerGauge,
         c.unityBurstEnergyPenaltyPerGauge,
         c.unityExtremeBurstBaseBonus,
-        c.unityExtremeBurstPerGaugeBonus
+        c.unityExtremeBurstPerGaugeBonus,
+        c.useMarginalRatingScoring,
+        c.marginalRatingWeight,
+        c.totalGainWeight,
+        c.staminaFloorBonus
     )
 }
 
@@ -166,6 +170,10 @@ export function fromKtScoringConstants(c: InstanceType<typeof ns.TrainingScoring
         unityBurstEnergyPenaltyPerGauge: c.unityBurstEnergyPenaltyPerGauge,
         unityExtremeBurstBaseBonus: c.unityExtremeBurstBaseBonus,
         unityExtremeBurstPerGaugeBonus: c.unityExtremeBurstPerGaugeBonus,
+        useMarginalRatingScoring: c.useMarginalRatingScoring,
+        marginalRatingWeight: c.marginalRatingWeight,
+        totalGainWeight: c.totalGainWeight,
+        staminaFloorBonus: c.staminaFloorBonus,
     }
 }
 
