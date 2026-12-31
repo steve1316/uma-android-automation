@@ -88,6 +88,22 @@ describe("buildSettingsBanner", () => {
         expect(buildSettingsBanner(withSlices({ dailies: DAILIES, debug }))).toContain("🔌 Developer MCP Server: ✅")
     })
 
+    it("shows turn and error screenshot settings for enabled and disabled states", () => {
+        const enabled = { enableDebugMode: false, enableTurnScreenshots: true, turnScreenshotRetentionDays: 7, enableErrorScreenshots: true }
+        const enabledBanner = buildSettingsBanner(withSlices({ dailies: DAILIES, debug: enabled }))
+        expect(enabledBanner).toContain("📸 Turn Screenshots: ✅ (7d retention)")
+        expect(enabledBanner).toContain("🚨 Error Screenshots: ✅ (kept until deleted)")
+
+        const disabled = { enableDebugMode: false, enableTurnScreenshots: false, turnScreenshotRetentionDays: 14, enableErrorScreenshots: false }
+        const disabledBanner = buildSettingsBanner(withSlices({ dailies: DAILIES, debug: disabled }))
+        expect(disabledBanner).toContain("📸 Turn Screenshots: ❌")
+        expect(disabledBanner).toContain("🚨 Error Screenshots: ❌")
+
+        const dailiesBanner = buildSettingsBanner(withSlices({ general: { runMode: "dailies", scenario: "" }, dailies: DAILIES, debug: enabled }))
+        expect(dailiesBanner).toContain("📸 Turn Screenshots: ✅ (7d retention)")
+        expect(dailiesBanner).toContain("🚨 Error Screenshots: ✅ (kept until deleted)")
+    })
+
     it("names the career run mode", () => {
         const banner = buildSettingsBanner(withSlices({ dailies: DAILIES }))
         expect(banner).toContain("🗓️ Run Mode: Career")

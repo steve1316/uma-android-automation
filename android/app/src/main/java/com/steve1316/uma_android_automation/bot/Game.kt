@@ -30,6 +30,7 @@ import com.steve1316.uma_android_automation.components.Region
 import com.steve1316.uma_android_automation.utils.Anchor
 import com.steve1316.uma_android_automation.utils.CustomImageUtils
 import com.steve1316.uma_android_automation.utils.ScreenLayout
+import com.steve1316.uma_android_automation.utils.ScreenshotArchive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.opencv.core.Point
@@ -389,6 +390,7 @@ class Game(val myContext: Context) {
         val packageInfo = myContext.packageManager.getPackageInfo(myContext.packageName, 0)
         MessageLog.i(TAG, "[INFO] Bot version: ${packageInfo.versionName} (${packageInfo.versionCode})\n\n")
 
+        ScreenshotArchive.startRun(myContext, startTime)
         task.onRunStart(startTime, myContext)
 
         // A debug test armed for the other run mode would be skipped and a full run would start in its place, so stop with the reason instead.
@@ -429,7 +431,9 @@ class Game(val myContext: Context) {
                 // The run that just ended recorded its outcome, which the task loop reads as a stop request, so the new career starts from a clean status.
                 BotStatus.reset()
                 task = createCareerTask()
-                task.onRunStart(System.currentTimeMillis(), myContext)
+                val nextStartTime = System.currentTimeMillis()
+                ScreenshotArchive.startRun(myContext, nextStartTime)
+                task.onRunStart(nextStartTime, myContext)
                 result = task.start()
             }
         }

@@ -20,6 +20,7 @@ from typing import Iterable, List, Optional, Tuple
 
 DEFAULT_ADB_SERIAL = "127.0.0.1:5555"
 DEFAULT_REMOTE_DIR = "/storage/self/primary/Pictures/umaauto/logs"
+DEFAULT_REMOTE_SCREENSHOTS_DIR = "/storage/self/primary/Pictures/umaauto/screenshots"
 DEFAULT_EXPORT_DIR = Path.home() / "Desktop" / "android export"
 
 # Matches timestamps inside filenames such as:
@@ -269,6 +270,7 @@ def analyze_log(path: Path, turn_filter: Optional[Tuple[int, int]], mode: str) -
     energy_events: List[str] = []
     warns: collections.Counter[str] = collections.Counter()
     errors: collections.Counter[str] = collections.Counter()
+    error_screenshots: List[str] = []
     task_results: List[str] = []
     runtime_line = ""
     final_trainee: dict[str, str] = {}
@@ -341,6 +343,11 @@ def analyze_log(path: Path, turn_filter: Optional[Tuple[int, int]], mode: str) -
             msg = TAG_RE.sub(r"\2", rest).strip()
             msg = re.sub(r"\b\d+:\d+:\d+\.\d+\b", "", msg).strip()
             errors[msg] += 1
+
+        if "[SCREENSHOT] error:" in rest:
+            shot_path = rest.split("[SCREENSHOT] error:", 1)[1].strip()
+            if shot_path:
+                error_screenshots.append(shot_path)
 
         # Capture Key factor elimination notes from Selection Explanation blocks (outside Decision Report).
         if "Key factor:" in rest and "elimination" in rest.lower():
@@ -549,6 +556,12 @@ def analyze_log(path: Path, turn_filter: Optional[Tuple[int, int]], mode: str) -
         out.append(f"- WARN x{cnt}: {msg[:180]}")
     for msg, cnt in errors.most_common(15):
         out.append(f"- ERROR x{cnt}: {msg[:180]}")
+    if error_screenshots:
+        out.append(f"- Error screenshots saved: {len(error_screenshots)}")
+        for shot in error_screenshots[:25]:
+            out.append(f"  - `{shot}`")
+        if len(error_screenshots) > 25:
+            out.append(f"  - ... (+{len(error_screenshots) - 25} more)")
 
     return "\n".join(out) + "\n"
 
@@ -556,6 +569,8 @@ def analyze_log(path: Path, turn_filter: Optional[Tuple[int, int]], mode: str) -
 def main(argv: Optional[Iterable[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Pull and slice Umamusume training logs.")
     parser.add_argument("--pull", action="store_true", help="Pull logs from ADB before analyzing.")
+    parser.add_argument("--pull-screenshots", action="store_true", help="Pull all screenshots (debug + error) from ADB.")
+    parser.add_argument("--pull-errors", action="store_true", help="Pull only persistent error PNG screenshots from ADB.")
     parser.add_argument("--adb-serial", default=DEFAULT_ADB_SERIAL, help=f"ADB serial (default: {DEFAULT_ADB_SERIAL}).")
     parser.add_argument("--remote-dir", default=DEFAULT_REMOTE_DIR, help=f"Android logs path (default: {DEFAULT_REMOTE_DIR}).")
     parser.add_argument("--export-dir", type=Path, default=DEFAULT_EXPORT_DIR, help=f"Local export dir (default: {DEFAULT_EXPORT_DIR}).")
@@ -569,6 +584,10 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 
     if args.pull:
         pull_logs(args.adb_serial, args.remote_dir, args.export_dir)
+    if args.pull_screenshots:
+        pull_logs(args.adb_serial, DEFAULT_REMOTE_SCREENSHOTS_DIR, args.export_dir)
+    elif args.pull_errors:
+        pull_logs(args.adb_serial, f"{DEFAULT_REMOTE_SCREENSHOTS_DIR}/error", args.export_dir / "screenshots")
 
     if args.list:
         files = find_log_files(args.export_dir)

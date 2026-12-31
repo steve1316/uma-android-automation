@@ -173,6 +173,45 @@ const DebugSettings = () => {
 
                         {/* //////////////////////////////////////////////////////////////////////////////////////////////////
                             //////////////////////////////////////////////////////////////////////////////////////////////////
+                            Screenshots */}
+                        <Section label="Screenshots">
+                            <ToggleSetting
+                                id="enable-turn-screenshots"
+                                title="Save Turn Screenshots"
+                                description="Saves a full-resolution screenshot on each turn into screenshots/debug/ for OCR and visual debugging. Automatically pruned after the retention window."
+                                checked={debug.enableTurnScreenshots}
+                                onCheckedChange={(checked) => updateDebug({ enableTurnScreenshots: checked })}
+                            />
+                            <View style={debug.enableTurnScreenshots ? styles.hostPad : undefined}>
+                                <CustomSlider
+                                    searchId="turn-screenshot-retention-days"
+                                    searchCondition={debug.enableTurnScreenshots}
+                                    parentId="enable-turn-screenshots"
+                                    value={debug.turnScreenshotRetentionDays}
+                                    placeholder={defaultSettings.debug.turnScreenshotRetentionDays}
+                                    onValueChange={(value) => updateDebug({ turnScreenshotRetentionDays: value })}
+                                    onSlidingComplete={(value) => updateDebug({ turnScreenshotRetentionDays: value })}
+                                    min={1}
+                                    max={30}
+                                    step={1}
+                                    label="Turn Screenshot Retention"
+                                    labelUnit=" days"
+                                    showValue={true}
+                                    showLabels={true}
+                                    description="Deletes per-turn debug screenshot folders older than this many days on run start. Error screenshots are never auto-deleted."
+                                />
+                            </View>
+                            <ToggleSetting
+                                id="enable-error-screenshots"
+                                title="Save Error Screenshots"
+                                description="Saves a lossless PNG screenshot into screenshots/error/ whenever an error or restartable hang occurs. Kept indefinitely until you delete it."
+                                checked={debug.enableErrorScreenshots}
+                                onCheckedChange={(checked) => updateDebug({ enableErrorScreenshots: checked })}
+                            />
+                        </Section>
+
+                        {/* //////////////////////////////////////////////////////////////////////////////////////////////////
+                            //////////////////////////////////////////////////////////////////////////////////////////////////
                             Image/OCR Recognition */}
                         <Section label="Image/OCR Recognition">
                             <View style={styles.hostPad}>

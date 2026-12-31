@@ -240,6 +240,9 @@ export interface Settings {
     debug: {
         enableDebugMode: boolean
         debugImageQuality: number
+        enableTurnScreenshots: boolean
+        turnScreenshotRetentionDays: number
+        enableErrorScreenshots: boolean
         ocrThreshold: number
         templateMatchConfidence: number
         templateMatchCustomScale: number
@@ -583,6 +586,9 @@ export const defaultSettings: Settings = {
     debug: {
         enableDebugMode: false,
         debugImageQuality: 50,
+        enableTurnScreenshots: true,
+        turnScreenshotRetentionDays: 7,
+        enableErrorScreenshots: true,
         ocrThreshold: 230,
         templateMatchConfidence: 0.8,
         templateMatchCustomScale: 1.0,

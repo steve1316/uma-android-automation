@@ -141,6 +141,8 @@ function buildDailiesBanner(settings: Settings): string {
 ${d.startCareerWhenDone ? `\n${buildCareerSetupSection(settings)}\n` : ""}
 ---------- Debug Options ----------
 🐛 Debug Mode: ${tick(settings.debug.enableDebugMode)}
+📸 Turn Screenshots: ${settings.debug.enableTurnScreenshots ? `✅ (${settings.debug.turnScreenshotRetentionDays}d retention)` : "❌"}
+🚨 Error Screenshots: ${settings.debug.enableErrorScreenshots ? "✅ (kept until deleted)" : "❌"}
 ${dailiesTests}`
 }
 
@@ -357,6 +359,8 @@ ${buildCareerSetupSection(settings)}
 🔍 Minimum Template Match Confidence: ${settings.debug.templateMatchConfidence}
 🔍 Custom Scale: ${settings.debug.templateMatchCustomScale}
 🖼️ Debug Image Quality: ${settings.debug.debugImageQuality}%
+📸 Turn Screenshots: ${settings.debug.enableTurnScreenshots ? `✅ (${settings.debug.turnScreenshotRetentionDays}d retention)` : "❌"}
+🚨 Error Screenshots: ${settings.debug.enableErrorScreenshots ? "✅ (kept until deleted)" : "❌"}
 💻 Remote Log Viewer: ${settings.debug.enableRemoteLogViewer ? "✅" : "❌"}
 🔌 Developer MCP Server: ${settings.debug.enableDevMcpServer ? "✅" : "❌"}
 📹 Enable Screen Recording: ${

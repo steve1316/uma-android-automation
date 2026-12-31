@@ -87,6 +87,7 @@ import com.steve1316.uma_android_automation.types.TrackDistance
 import com.steve1316.uma_android_automation.types.TrackSurface
 import com.steve1316.uma_android_automation.types.Trainee
 import com.steve1316.uma_android_automation.utils.LogStreamServer
+import com.steve1316.uma_android_automation.utils.ScreenshotArchive
 import com.steve1316.uma_android_automation.utils.ScrollList
 import com.steve1316.uma_android_automation.utils.createDialogScrollList
 import com.steve1316.uma_android_automation.utils.parseFanCount
@@ -1725,6 +1726,7 @@ abstract class Campaign(game: Game) : Task(game) {
             return false
         }
         bHasReadDate = true
+        ScreenshotArchive.setCurrentTurn(date.day)
 
         if (date.day == prevDay) {
             Log.d(TAG, "[DEBUG] updateDate:: Date did not change.")
@@ -1750,7 +1752,9 @@ abstract class Campaign(game: Game) : Task(game) {
 
         // Only the date is refreshed, so bHasCheckedDateThisTurn is left alone and the remaining turn-start updates still run at the Main screen.
         // Passing isOnMainScreen = false makes the OCR try the Race List anchor before falling back to the Main screen one.
-        updateDate(isOnMainScreen = false)
+        if (updateDate(isOnMainScreen = false)) {
+            ScreenshotArchive.captureTurn(date.day, "mandatory-race")
+        }
     }
 
     /**
@@ -2551,6 +2555,7 @@ abstract class Campaign(game: Game) : Task(game) {
             bRacingPopupBeforeDateRead = false
             // Show the new turn now, so a planned stop in performGlobalChecks() reports this turn and not the last one.
             DecisionTracer.pushProgress(date.day, finalPhaseTurns, finalPhaseLabel)
+            ScreenshotArchive.captureTurn(date.day, "main", sourceBitmap)
             // Once-per-run: log the Smart Race Solver Preview schedule and seed mid-run history
             // recovery now that the date is known, so it appears in logs before shop/items.
             SmartRaceSolverIntegration.runStartupHooks(game = game, currentTurn = date.day, scenario = game.scenario)

@@ -35,6 +35,7 @@ import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.bot.RunAnalytics
 import com.steve1316.uma_android_automation.utils.DevMcpServer
 import com.steve1316.uma_android_automation.utils.LogStreamServer
+import com.steve1316.uma_android_automation.utils.ScreenshotArchive
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
 import kotlinx.coroutines.CoroutineScope
@@ -490,10 +491,16 @@ class StartModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                     } catch (e: BotStopException) {
                         // A stop raised outside the task loop, like an unknown scenario while building the run, ends it the same way as one inside it.
                         val reason = e.message ?: "The bot could not continue."
+                        ScreenshotArchive.captureError("bot_stop_$reason")
                         MessageLog.e(TAG, "[ERROR] $reason")
                         BotStatus.setOutcome(BotStatus.Outcome.STOPPED_BY_BOT, reason)
                     } catch (e: Exception) {
+                        if (e !is InterruptedException) {
+                            ScreenshotArchive.captureError("exception_${e.javaClass.simpleName}_${e.message.orEmpty()}")
+                        }
                         EventBus.getDefault().postSticky(ExceptionEvent(e))
+                    } finally {
+                        ScreenshotArchive.stopRun()
                     }
                 }
 

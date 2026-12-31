@@ -13,6 +13,7 @@ import com.steve1316.uma_android_automation.bot.DialogHandlerResult
 import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.components.DialogInterface
 import com.steve1316.uma_android_automation.components.DialogUtils
+import com.steve1316.uma_android_automation.utils.ScreenshotArchive
 
 /** The result a run ends with when the user stops it. Its message is the one the task-end log line has always printed. */
 internal val MANUALLY_STOPPED_RESULT: TaskResult = TaskResult.Success(TaskResultCode.TASK_RESULT_MANUALLY_STOPPED, "Bot was manually stopped by the user.")
@@ -250,7 +251,10 @@ abstract class Task(game: Game) : DialogHandler(game) {
 
         if (dialogResult is DialogHandlerResult.Unhandled) {
             val dialog = dialogResult.dialog
-            if (!bRecovering) throw IllegalStateException("Unhandled dialog: ${dialog.name}")
+            if (!bRecovering) {
+                ScreenshotArchive.captureError("unhandled_dialog_${dialog.name}", sourceBitmap)
+                throw IllegalStateException("Unhandled dialog: ${dialog.name}")
+            }
             // After a pause the user may have left any popup open. Close it, or stop with a clear reason instead of crashing.
             if (!dialog.close(game.imageUtils)) throw CampaignBreakpointException("Unrecognized popup ${dialog.name}")
             MessageLog.i(TAG, "[RESYNC] Closed the unrecognized \"${dialog.name}\" popup left open from before the pause.")
@@ -379,6 +383,9 @@ abstract class Task(game: Game) : DialogHandler(game) {
 
             override fun consumePendingCrashRecoveryReason(): String? = game.restartManager.consumePendingCrashRecovery()
 
-            override fun handleRestartableFailure(reason: String, dialogName: String?): Boolean = game.restartManager.recover(reason, dialogName)
+            override fun handleRestartableFailure(reason: String, dialogName: String?): Boolean {
+                ScreenshotArchive.captureError("restart_${dialogName ?: reason}")
+                return game.restartManager.recover(reason, dialogName)
+            }
         }
 }

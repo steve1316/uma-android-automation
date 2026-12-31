@@ -1379,6 +1379,25 @@ const searchConfig: SearchOption[] = [
         page: "DebugSettings",
     },
     {
+        id: "enable-turn-screenshots",
+        title: "Save Turn Screenshots",
+        description: "Saves a full-resolution screenshot on each turn into screenshots/debug/ for OCR and visual debugging. Automatically pruned after the retention window.",
+        page: "DebugSettings",
+    },
+    {
+        id: "turn-screenshot-retention-days",
+        title: "Turn Screenshot Retention",
+        description: "Deletes per-turn debug screenshot folders older than this many days on run start. Error screenshots are never auto-deleted.",
+        page: "DebugSettings",
+        parentId: "enable-turn-screenshots",
+    },
+    {
+        id: "enable-error-screenshots",
+        title: "Save Error Screenshots",
+        description: "Saves a lossless PNG screenshot into screenshots/error/ whenever an error or restartable hang occurs. Kept indefinitely until you delete it.",
+        page: "DebugSettings",
+    },
+    {
         id: "template-match-confidence",
         title: "Adjust Confidence for Template Matching",
         description:
