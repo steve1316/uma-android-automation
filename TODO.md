@@ -19,6 +19,7 @@ Three **Now** fixes from `docs/training-log-analysis-2026-12-30.md` are implemen
 - [ ] `[agent]` Add user-selectable override for Grandmasters `"Those Who Ran Before"` event (currently auto-picks highest Insight Level, ties `blue > red > yellow`, not listed in `scenarios.json` / Event Selection UI).
 - [ ] `[agent]` Grandmasters Divine Wisdom color balancing (avoid `B5/R1/Y4`, `B4/R1/Y5`, `B5/R1/Y2` runs; aim closer to `4/4/4` or `3/4/3`). Lower priority / stretch goal.
 - [ ] `[agent]` Verify whether `Practice Poor` should trigger Infirmary on non-Summer turns before training (`00_10_31` T27, T43).
+- [ ] `[agent]` Discord notifications via webhook: support standard Discord webhook URL (instead of requiring bot token + user ID), keeping the existing bot token + user ID mode as an option to avoid regressions.
 
 ## Done / Archived
 - [x] `[agent]` Fix T64 Wit rainbow over rest / elimination (`numRainbow > 0`, 30% fail ceiling), T62 `normalizeFailureChances` 4-stat agreement guard, WIT `mainStatThresholds` `15 -> 25` (KMP + TS + synced JS), Grandmasters `describeWisdomColour` tie/hidden-panel logging, and `analyzeSkillListEntry` direct-OCR fallback + raw title logging (2026-12-30).
