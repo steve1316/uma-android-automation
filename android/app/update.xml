@@ -1,27 +1,21 @@
 <AppUpdater>
   <update>
-    <latestVersion>6.0.0</latestVersion>
+    <latestVersion>6.0.1</latestVersion>
     <url>https://github.com/steve1316/uma-android-automation/releases</url>
     <releaseNotes>
-v6.0.0 - Changelog
+v6.0.1 - Changelog
 
 New
 ---
-- Add the Grandmasters scenario. Pick it on the Home page and the bot plays it from Career Setup through the final race on turn 78.
-- Pick trainings that steer the Insight Tree toward the goddess it needs.
-- Use each Divine Wisdom when it helps most. Red ones are saved for the year-end races and the final, and blue or yellow ones go to good training turns.
-- Run the three year-end races and retry a loss until 1st place while the career has retries left. This may spend Alarm Clocks unless "Disable Race Retries" is on.
-- Pick the options of the goddess events.
+- Add a "Use Event Boost (2x TP)" option in Career Setup, on by default. Turn it off to always start careers at the normal TP cost.
 
 Adjustments
 ---
-- Borrow more kinds of friend cards by default for Trackblazer and Unity Cup.
+- Update game data up to `Mejiro Ardan (Ballroom) 2026-12-27`.
 
 Fixes
 ---
-- Fix switching between training facilities sometimes starting a training by accident.
-- Fix the bot getting stuck on the popup that asks who to go on Recreation with.
-- Fix Career Setup tapping the Legacy Reset button while it was greyed out.
+- Fix Dailies getting stuck on unknown popups that only have a Next or Close button.
 
 </releaseNotes>
   </update>

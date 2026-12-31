@@ -6,8 +6,8 @@ app-buildToolsVersion = "36.0.0"
 app-minSdk = "24"
 #noinspection ExpiredTargetSdkVersion
 app-targetSdk = "30"
-app-versionCode = "92"
-app-versionName = "6.0.0"
+app-versionCode = "93"
+app-versionName = "6.0.1"
 app-jvm-toolchain = "17"
 
 androidGradleBuildTools = "8.13.0"
