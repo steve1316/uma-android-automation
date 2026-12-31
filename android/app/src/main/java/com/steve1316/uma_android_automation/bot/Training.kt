@@ -879,19 +879,47 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             var score = 0.0
             for (bar in barResults) {
                 // Note: these bar weights are intentionally independent of `TrainingScoringConstants.relationship*Value` because `scoreFriendshipTraining` is a separate scorer that does not take a `TrainingConfig`.
-                val contribution =
+                val baseContribution =
                     when (bar.dominantColor) {
-                        "orange" -> 0.0
+                        "orange" -> if (bar.isGroupSupport) 0.5 else 0.0
                         "green" -> 1.0
                         "blue" -> 2.5
                         else -> 0.0
                     }
-                score += contribution
+                // Count group/goddess/ancestor and trainer support cards as 1.5x cards so they are prioritized alongside regular supports.
+                val multiplier = if (bar.isTrainerSupport) 1.5 else 1.0
+                score += baseContribution * multiplier
             }
 
             val scoreString: String = String.format("%.2f", score)
             MessageLog.i(TAG, "[TRAINING] ${training.name} Training has a score of $scoreString with a focus on building ${barResults.size} relationship bars.")
             return score
+        }
+
+        /**
+         * Score a training option during Pre-Debut / Junior Year.
+         *
+         * Keeps friendship-bar building as the primary driver (via [scoreFriendshipTraining], including 1.5x for group/goddess/ancestor and trainer cards),
+         * while also rewarding total stat gains, Skill Points, and Junior rainbows so a weak 1-support non-rainbow does not beat a strong rainbow or much bigger stat gain.
+         *
+         * @param training The [TrainingOption] to score.
+         * @return Combined Junior Year score.
+         */
+        fun scoreJuniorTraining(training: TrainingOption): Double {
+            val baseFriendship = scoreFriendshipTraining(training)
+            if (baseFriendship == Double.NEGATIVE_INFINITY && training.numRainbow == 0) return Double.NEGATIVE_INFINITY
+            val friendshipScore = if (baseFriendship == Double.NEGATIVE_INFINITY) 0.0 else baseFriendship
+            val totalStatGain = training.statGains.values.sumOf { it.coerceAtLeast(0) }
+            val spGain = training.skillPointGain.coerceAtLeast(0)
+            val statBonus = totalStatGain * 0.06 + spGain * 0.04
+            val rainbowBonus = if (training.numRainbow > 0) 2.5 + (training.numRainbow - 1) * 1.0 else 0.0
+            val total = friendshipScore + statBonus + rainbowBonus
+            MessageLog.i(
+                TAG,
+                "[TRAINING] [JUNIOR] ${training.name} score=${String.format("%.2f", total)} " +
+                    "(friend=${String.format("%.2f", friendshipScore)}, totalStats=$totalStatGain, sp=$spGain, rainbows=${training.numRainbow}).",
+            )
+            return total
         }
 
         /**
@@ -2547,6 +2575,11 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                 }
         }
 
+        // Scenario hook: let a scenario opt to rest/date instead of training to protect an upcoming turn (e.g. Grandmasters 7/8 shards before a Blue Wisdom).
+        if (!test && !ignoreFailureChance && trainingMap.isNotEmpty() && shouldRestToPrepareNextTurn()) {
+            trainingMap.clear()
+        }
+
         // Every facility was rejected by the per-training filters. Mirror handleTraining's own reasoning: treat it as an energy problem (recover energy)
         // unless the emptiness is purely restriction/blacklist, which resting cannot fix. Both the fresh and the cached pass land here.
         val singleTraining = args["singleTraining"] as? Boolean ?: false
@@ -2829,11 +2862,17 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
      */
     open fun scoreTraining(config: TrainingConfig, option: TrainingOption): Double {
         return if (campaign.date.bIsPreDebut || campaign.date.year == DateYear.JUNIOR) {
-            scoreFriendshipTraining(option)
+            scoreJuniorTraining(option)
         } else {
             calculateRawTrainingScore(config, option)
         }
     }
+
+    /**
+     * Optional scenario hook called after per-training filters pass. Returning true clears [trainingMap] so the bot backs out to rest/date
+     * and preserves energy for the following turn.
+     */
+    open fun shouldRestToPrepareNextTurn(): Boolean = false
 
     /**
      * Runs any scenario-specific extra analysis during training analysis.

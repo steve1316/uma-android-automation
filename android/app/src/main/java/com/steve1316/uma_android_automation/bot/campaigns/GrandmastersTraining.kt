@@ -140,6 +140,20 @@ class GrandmastersTraining(game: Game, campaign: Campaign) : Training(game, camp
         return absorbed
     }
 
+    override fun shouldRestToPrepareNextTurn(): Boolean {
+        // Don't throw away a 2+ rainbow turn just to prep energy for a 7/8 tree.
+        if (trainingMap.values.any { it.numRainbow >= 2 }) return false
+        val slots = grandmasters.slotCache.last
+        val state = grandmasters.treeStateFor(slots, isRaceDay = false)
+        if (!GrandmastersTreePolicy.shouldRestForNextWisdom(state)) return false
+        val possible = GrandmastersTreePolicy.possibleNextWisdoms(slots).joinToString("/") { it.name }
+        MessageLog.i(
+            TAG,
+            "[GRANDMASTERS] Resting/dating to prepare energy (${state.energy}%) for upcoming $possible Wisdom (7/8 shards).",
+        )
+        return true
+    }
+
     /**
      * Returns this turn's tree slots, reading them off the Training screen only when the turn has no read yet.
      *

@@ -500,9 +500,13 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
      * @property statBlock The underlying stat block used for analysis, if any.
      */
     data class BarFillResult(val statName: StatName, val fillPercent: Double, val filledSegments: Int, val dominantColor: String, val statBlock: StatBlock? = null) {
-        /** Whether this bar belongs to a trainer support character. */
+        /** Whether this bar belongs to a trainer or group/goddess/ancestor support character. */
         val isTrainerSupport: Boolean
-            get() = statBlock != null && statBlock.name == "trainer_support"
+            get() = statBlock != null && (statBlock.name == "trainer_support" || statBlock.name == "group")
+
+        /** Whether this bar belongs to a group/goddess/ancestor support card (e.g., Progenitors and Guides). */
+        val isGroupSupport: Boolean
+            get() = statBlock != null && statBlock.name == "group"
 
         /** The name of the trainer associated with this bar. */
         val trainerName: String?

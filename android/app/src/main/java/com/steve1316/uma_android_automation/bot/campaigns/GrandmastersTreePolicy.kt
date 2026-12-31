@@ -55,6 +55,10 @@ private const val MAX_HOLD_WITHOUT_TRAINING = 2
 /** An unreserved red Wisdom waits until energy is at most this, so its +50 energy is not wasted. */
 private const val RED_ENERGY_MAX = 60
 
+/** Energy band at 7/8 shards where a physical training would push the trainee into rest range right before a Blue/Yellow Wisdom turn. */
+private const val PREPARE_WISDOM_MIN_ENERGY = 35
+private const val PREPARE_WISDOM_MAX_ENERGY = 58
+
 /** Supports on the best facility that make a blue or yellow Wisdom worth absorbing on the Training screen. */
 private const val GOOD_SUPPORTS = 2
 
@@ -249,6 +253,35 @@ object GrandmastersTreePolicy {
             fifthCount > firstCount -> fifth
             else -> null
         }
+    }
+
+    /**
+     * Returns the set of Wisdom colours still reachable when exactly one slot (slot 8) remains empty.
+     * Returns empty if fewer/more than one slot is empty or either key slot (1 or 5) was not read.
+     */
+    fun possibleNextWisdoms(slots: List<Goddess?>): Set<Goddess> {
+        if (slots.size != TREE_SLOTS || slots.count { it == null } != 1) return emptySet()
+        val first = slots[0] ?: return emptySet()
+        val fifth = slots[4] ?: return emptySet()
+        if (first == fifth) return setOf(first)
+        val firstCount = slots.count { it == first }
+        val fifthCount = slots.count { it == fifth }
+        return when {
+            firstCount > fifthCount + 1 -> setOf(first)
+            fifthCount > firstCount + 1 -> setOf(fifth)
+            else -> setOf(first, fifth)
+        }
+    }
+
+    /**
+     * True when the tree is at 7/8 shards, energy is in the danger band (35..58) where a physical training would force a rest on the Wisdom turn,
+     * and Blue or Yellow Wisdom is still possible next turn. Guaranteed Red Wisdom returns false since Red restores +50 energy itself.
+     */
+    fun shouldRestForNextWisdom(state: TreeState): Boolean {
+        if (state.isRaceDay || state.day >= RED_GATES.keys.max()) return false
+        if (state.energy !in PREPARE_WISDOM_MIN_ENERGY..PREPARE_WISDOM_MAX_ENERGY) return false
+        val possible = possibleNextWisdoms(state.slots)
+        return Goddess.BLUE in possible || Goddess.YELLOW in possible
     }
 
     /**
