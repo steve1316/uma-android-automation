@@ -32,10 +32,12 @@ import com.steve1316.uma_android_automation.components.ButtonMenuBarHome
 import com.steve1316.uma_android_automation.components.ButtonNext
 import com.steve1316.uma_android_automation.components.ButtonNo
 import com.steve1316.uma_android_automation.components.ButtonOk
+import com.steve1316.uma_android_automation.components.ButtonRace
 import com.steve1316.uma_android_automation.components.ButtonRestore
 import com.steve1316.uma_android_automation.components.ButtonSelectLegacy
 import com.steve1316.uma_android_automation.components.ButtonSkip
 import com.steve1316.uma_android_automation.components.ButtonStartCareer
+import com.steve1316.uma_android_automation.components.ButtonViewResults
 import com.steve1316.uma_android_automation.components.Checkbox
 import com.steve1316.uma_android_automation.components.ComponentInterface
 import com.steve1316.uma_android_automation.components.DialogBorrowCard
@@ -51,6 +53,7 @@ import com.steve1316.uma_android_automation.components.IconCareerStartTpCostHalv
 import com.steve1316.uma_android_automation.components.IconTpCarats
 import com.steve1316.uma_android_automation.components.IconTpDrink
 import com.steve1316.uma_android_automation.components.IconTpStarFruit
+import com.steve1316.uma_android_automation.components.IconTrainingEventHorseshoe
 import com.steve1316.uma_android_automation.components.LabelCareerStartIndependentTrainingComplete
 import com.steve1316.uma_android_automation.components.LabelCareerStartLegacySelectHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartPotentialLvl
@@ -536,15 +539,27 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             return next
         }
 
+        internal fun isOutsideCareerState(hasMenuBarHome: Boolean, hasCareerSetupHeader: Boolean, dialogName: String?): Boolean =
+            hasMenuBarHome || hasCareerSetupHeader || dialogName == "final_confirmation" || dialogName == "borrow_card"
+
         /**
          * Whether the game is outside a career, on Home or one of the career setup screens.
          *
          * @param game Reference to the bot's [Game] instance.
          * @param bitmap The screenshot to check.
-         * @returns True when the bottom menu bar or the Final Confirmation dialog is showing.
+         * @returns True when the bottom menu bar, a career setup header, Final Confirmation, or Borrow Card is showing.
          */
-        fun isOutsideCareer(game: Game, bitmap: Bitmap): Boolean =
-            ButtonMenuBarHome.check(game.imageUtils, sourceBitmap = bitmap) || DialogUtils.getDialogOrNull(game.imageUtils, bitmap)?.name == DialogFinalConfirmation.name
+        fun isOutsideCareer(game: Game, bitmap: Bitmap): Boolean {
+            if (ButtonMenuBarHome.check(game.imageUtils, sourceBitmap = bitmap)) return true
+            val hasCareerSetupHeader =
+                LabelCareerStartScenarioSelectHeader.check(game.imageUtils, sourceBitmap = bitmap) ||
+                    LabelCareerStartTraineeSelectHeader.check(game.imageUtils, sourceBitmap = bitmap) ||
+                    LabelCareerStartLegacySelectHeader.check(game.imageUtils, sourceBitmap = bitmap) ||
+                    LabelCareerStartSupportFormationHeader.check(game.imageUtils, sourceBitmap = bitmap)
+            if (hasCareerSetupHeader) return true
+            val dialogName = DialogUtils.getDialogOrNull(game.imageUtils, bitmap)?.name
+            return isOutsideCareerState(hasMenuBarHome = false, hasCareerSetupHeader = false, dialogName = dialogName)
+        }
     }
 
     private val settings = CareerSetupSettings.load()
@@ -630,6 +645,13 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
                 // A resumed Grandmasters career can open on this popup. Its artwork title defeats the dialog OCR, and the career loop closes it.
                 MessageLog.i(TAG, "[CAREER SETUP] Already inside a career behind the Wisdom Acquired popup. Handing over to the career loop.")
                 return false
+            } else if (IconTrainingEventHorseshoe.check(game.imageUtils, sourceBitmap = bitmap) ||
+                ButtonRace.check(game.imageUtils, sourceBitmap = bitmap) ||
+                ButtonViewResults.check(game.imageUtils, sourceBitmap = bitmap) ||
+                (!bClaimingIndependentTraining && ButtonCompleteCareer.check(game.imageUtils, sourceBitmap = bitmap))
+            ) {
+                MessageLog.i(TAG, "[CAREER SETUP] Already inside a career (mid-career screen detected). Handing over to the career loop.")
+                return false
             } else if (LabelCareerStartSupportFormationHeader.check(game.imageUtils, sourceBitmap = bitmap)) {
                 handleSupportFormation(bitmap)
             } else if (LabelCareerStartLegacySelectHeader.check(game.imageUtils, sourceBitmap = bitmap)) {
@@ -643,6 +665,17 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
                 game.wait(2.0)
             } else if (!bStartTapped && ButtonMenuBarHome.click(game.imageUtils, sourceBitmap = bitmap)) {
                 game.wait(2.0)
+            } else if (!ButtonBack.check(game.imageUtils, sourceBitmap = bitmap) &&
+                !ButtonCancel.check(game.imageUtils, sourceBitmap = bitmap) &&
+                (
+                    ButtonClose.click(game.imageUtils, sourceBitmap = bitmap) ||
+                        ButtonCloseWide.click(game.imageUtils, sourceBitmap = bitmap) ||
+                        ButtonNext.click(game.imageUtils, sourceBitmap = bitmap) ||
+                        ButtonSkip.click(game.imageUtils, sourceBitmap = bitmap)
+                    )
+            ) {
+                MessageLog.i(TAG, "[CAREER SETUP] Dismissed a plain popup while waiting on Home/Setup.")
+                game.wait(1.0)
             } else {
                 game.wait(1.0)
             }
@@ -822,6 +855,7 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             DialogFinalConfirmation.name -> handleFinalConfirmation()
 
             DialogBorrowCard.name -> {
+                if (borrowAt == null) bDeckDone = true
                 val picker = FriendPicker(game, settings)
                 if (!picker.pick(deckCounts)) throw CampaignBreakpointException("Could not borrow a friend support card.")
                 restoreFriendFilter(picker)

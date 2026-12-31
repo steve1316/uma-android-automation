@@ -39,8 +39,11 @@ import kotlin.intArrayOf
 /** The loading reason shown while the game waits on its server. */
 private const val CONNECTING_REASON = "The game is awaiting a response from the server."
 
-/** How long the game may sit on its Connecting label with nothing else showing before the run stops with an error. */
+/** How long the game may sit on its Connecting label with nothing else showing before triggering recovery. */
 private const val CONNECTING_TIMEOUT_MS = 5 * 60 * 1000L
+
+/** How long the game may sit on its Now Loading label with nothing else showing before triggering recovery. */
+private const val NOW_LOADING_TIMEOUT_MS = 3 * 60 * 1000L
 
 /**
  * Main driver for bot activity and navigation.
@@ -93,6 +96,9 @@ class Game(val myContext: Context) {
 
     /** The timestamp of the last connection error retry. */
     internal var lastConnectionErrorRetryTimeMs: Long = 0
+
+    /** Coordinates ALAS-style automatic game restarts after crashes, hangs, or recoverable errors. */
+    val restartManager: GameRestartManager = GameRestartManager(this)
 
     /** The cooldown time between connection error retries. */
     internal val connectionErrorRetryCooldownTimeMs: Long = 10000 // 10 seconds
@@ -180,7 +186,10 @@ class Game(val myContext: Context) {
                 reasonSince = System.currentTimeMillis()
             }
             if (reason == CONNECTING_REASON && System.currentTimeMillis() - reasonSince >= CONNECTING_TIMEOUT_MS) {
-                throw GameConnectionStuckException("The game was stuck on Connecting for 5 minutes. Stopping bot...")
+                throw GameConnectionStuckException("The game was stuck on Connecting for 5 minutes.")
+            }
+            if (reason != CONNECTING_REASON && System.currentTimeMillis() - reasonSince >= NOW_LOADING_TIMEOUT_MS) {
+                throw GameConnectionStuckException("The game was stuck on Now Loading for 3 minutes.")
             }
         }
         MessageLog.i(TAG, "[LOADING] Finished loading after ${"%.1f".format((System.currentTimeMillis() - startTime) / 1000.0)}s.")

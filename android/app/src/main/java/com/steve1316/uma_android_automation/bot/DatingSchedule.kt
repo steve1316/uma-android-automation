@@ -82,6 +82,7 @@ object DatingSchedule {
     fun formatRecreationProgress(outingsStarted: Int, totalOutingsKnown: Int, progressRead: Boolean, completed: Boolean): String {
         return when {
             completed -> "complete"
+            progressRead && totalOutingsKnown > 0 && outingsStarted >= totalOutingsKnown -> "$outingsStarted/$totalOutingsKnown outings started (awaiting completion)"
             progressRead -> "$outingsStarted/$totalOutingsKnown completed"
             outingsStarted > 0 -> "$outingsStarted done (chain length not yet read)"
             else -> "not started (no date done yet)"

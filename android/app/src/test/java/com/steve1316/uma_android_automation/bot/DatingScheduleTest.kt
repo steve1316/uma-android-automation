@@ -165,6 +165,14 @@ class DatingScheduleTest {
         }
 
         @Test
+        fun `reports awaiting completion when all outings started before completion label`() {
+            assertEquals(
+                "4/4 outings started (awaiting completion)",
+                DatingSchedule.formatRecreationProgress(outingsStarted = 4, totalOutingsKnown = 4, progressRead = true, completed = false),
+            )
+        }
+
+        @Test
         fun `reports the run count without a total before progress is read`() {
             assertEquals(
                 "1 done (chain length not yet read)",

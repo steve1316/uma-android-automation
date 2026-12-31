@@ -92,4 +92,42 @@ class FailureChanceValidationTest {
         assertEquals(false, Training.shouldPreserveZeroFailureChance(failureChance = 15, hasSupport = true, isBurstReady = false))
         assertEquals(true, Training.shouldPreserveZeroFailureChance(failureChance = 0, hasSupport = false, isBurstReady = true))
     }
+
+    @Test
+    @DisplayName("Infers lower actual energy when agreeing physical failure chances contradict misread E=100%")
+    fun testInfersEnergyFromAgreeingPhysicalReads() {
+        val t62 =
+            listOf(
+                StatName.SPEED to 57,
+                StatName.STAMINA to 55,
+                StatName.POWER to 57,
+                StatName.GUTS to 60,
+                StatName.WIT to 17,
+            )
+        val inferred = Training.inferEnergyFromFailureChances(t62, currentEnergy = 100)
+        assertEquals(true, inferred != null && inferred in 15..30, "Expected inferred energy in 15..30, got $inferred")
+
+        // Isolated spike must not trigger energy inference.
+        val spike =
+            listOf(
+                StatName.SPEED to 57,
+                StatName.STAMINA to 0,
+                StatName.POWER to 0,
+                StatName.GUTS to 0,
+                StatName.WIT to 0,
+            )
+        assertEquals(null, Training.inferEnergyFromFailureChances(spike, currentEnergy = 100))
+
+        // Backward monotonicity pass with misread energy must not overwrite a genuine agreeing 57% read down to 0%.
+        val misreadWithJump =
+            listOf(
+                StatName.SPEED to 10,
+                StatName.STAMINA to 55,
+                StatName.POWER to 57,
+                StatName.GUTS to 60,
+                StatName.WIT to 17,
+            )
+        val corrected = Training.crossValidateFailureChances(misreadWithJump, currentEnergy = 100)
+        assertEquals(true, (corrected[StatName.SPEED] ?: 0) >= 40, "Expected SPEED to be corrected toward inferred energy (~50%+), got ${corrected[StatName.SPEED]}")
+    }
 }

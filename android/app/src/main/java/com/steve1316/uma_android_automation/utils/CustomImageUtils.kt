@@ -387,6 +387,21 @@ data class TrainingPanelRead(
     val level: Int?,
 )
 
+internal enum class EnergyPixelClass { FILLED, EMPTY, IGNORE }
+
+internal fun classifyEnergyHsv(h: Int, s: Int, v: Int): EnergyPixelClass =
+    when {
+        h in 0..180 && s in 50..255 && v in 100..255 -> EnergyPixelClass.FILLED
+        h in 0..180 && s in 0..45 && v in 80..200 -> EnergyPixelClass.EMPTY
+        else -> EnergyPixelClass.IGNORE
+    }
+
+internal fun computeEnergyFillPercent(colorPixels: Int, grayPixels: Int): Int? {
+    val totalPixels = colorPixels + grayPixels
+    if (totalPixels <= 0) return null
+    return ((colorPixels.toDouble() / totalPixels.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+}
+
 /** Utility functions for image processing via CV like OpenCV. */
 class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(context) {
     /** OCR threshold for text recognition. */
@@ -3138,33 +3153,47 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
             return null
         }
 
-        // The right side of the energy bar looks very different depending on whether the max energy has been increased. Thus, we need to look for one of two bitmaps.
-        var energyBarRightPartTemplateBitmap: Bitmap? = IconEnergyBarRightPart0.template.getBitmap(this)
-        var rightPartLocation: Point?
-        if (energyBarRightPartTemplateBitmap == null) {
-            energyBarRightPartTemplateBitmap = IconEnergyBarRightPart1.template.getBitmap(this)
-            if (energyBarRightPartTemplateBitmap == null) {
-                MessageLog.e(TAG, "[ERROR] analyzeEnergyBar:: Failed to find the template bitmap for the right part of the energy bar.")
-                return null
+        // The right side of the energy bar looks very different depending on whether the max energy has been increased.
+        // Fall back to RightPart1 when either RightPart0's template fails to load OR RightPart0 is not found in the crop.
+        val rightTemplate0: Bitmap? = IconEnergyBarRightPart0.template.getBitmap(this)
+        var energyBarRightPartTemplateBitmap: Bitmap? = rightTemplate0
+        var rightPartLocation: Point? =
+            if (rightTemplate0 != null) {
+                IconEnergyBarRightPart0.findImageWithBitmap(this, sourceBitmap = croppedBitmap, region = intArrayOf(0, 0, 0, 0))
+            } else {
+                null
             }
-            rightPartLocation = IconEnergyBarRightPart1.findImageWithBitmap(this, sourceBitmap = croppedBitmap, region = intArrayOf(0, 0, 0, 0))
-        } else {
-            rightPartLocation = IconEnergyBarRightPart0.findImageWithBitmap(this, sourceBitmap = croppedBitmap, region = intArrayOf(0, 0, 0, 0))
+        if (rightPartLocation == null) {
+            energyBarRightPartTemplateBitmap = IconEnergyBarRightPart1.template.getBitmap(this)
+            if (energyBarRightPartTemplateBitmap != null) {
+                rightPartLocation = IconEnergyBarRightPart1.findImageWithBitmap(this, sourceBitmap = croppedBitmap, region = intArrayOf(0, 0, 0, 0))
+            }
         }
 
+        if (energyBarRightPartTemplateBitmap == null) {
+            MessageLog.e(TAG, "[ERROR] analyzeEnergyBar:: Failed to find the template bitmap for the right part of the energy bar.")
+            return null
+        }
         if (rightPartLocation == null) {
             MessageLog.e(TAG, "[ERROR] analyzeEnergyBar:: Failed to find the location of the right part of the energy bar.")
             return null
         }
 
-        // Crop the energy bar further to refine the cropped region so that we can measure the length of the bar.
-        // This crop is just a single pixel high line at the center of the bounding region.
+        // Crop a multi-row horizontal band at the center of the energy bar.
+        // left/right and croppedBitmap.height are already in device/bitmap pixel coordinates (do not wrap in relWidth/relHeight).
         val left: Int = relX(leftPartLocation.x, energyBarLeftPartTemplateBitmap.width / 2)
         val right: Int = relX(rightPartLocation.x, -(energyBarRightPartTemplateBitmap.width / 2))
+        val bandH: Int = minOf(5, croppedBitmap.height).coerceAtLeast(1)
+        val bandY: Int = ((croppedBitmap.height - bandH) / 2).coerceIn(0, croppedBitmap.height - bandH)
+        val bandW: Int = (right - left).coerceAtMost(croppedBitmap.width - left)
+        if (left < 0 || bandW <= 0) {
+            MessageLog.e(TAG, "[ERROR] analyzeEnergyBar:: Invalid refined energy bar crop bounds (left=$left, right=$right, width=${croppedBitmap.width}).")
+            return null
+        }
         x = left
-        y = relHeight(croppedBitmap.height / 2)
-        w = relWidth(right - left)
-        h = 1
+        y = bandY
+        w = bandW
+        h = bandH
 
         croppedBitmap = createSafeBitmap(croppedBitmap, x, y, w, h, "analyzeEnergyBar:: Refine cropped energy bar.")
         if (croppedBitmap == null) {
@@ -3172,10 +3201,10 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
             return null
         }
 
-        // HSV color range for gray portion of energy bar.
-        val grayLower = Scalar(0.0, 0.0, 116.0)
-        val grayUpper = Scalar(180.0, 255.0, 118.0)
-        val colorLower = Scalar(5.0, 0.0, 120.0)
+        // HSV color ranges matching classifyEnergyHsv(): require saturation for filled bar and allow full hue range (incl. red H<5).
+        val grayLower = Scalar(0.0, 0.0, 80.0)
+        val grayUpper = Scalar(180.0, 45.0, 200.0)
+        val colorLower = Scalar(0.0, 50.0, 100.0)
         val colorUpper = Scalar(180.0, 255.0, 255.0)
 
         // Convert the cropped region to HSV
@@ -3192,13 +3221,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
         // Calculate ratio of color and gray pixels.
         val grayPixels = Core.countNonZero(grayMask)
         val colorPixels = Core.countNonZero(colorMask)
-        val totalPixels = grayPixels + colorPixels
-
-        var fillPercent = 0.0
-        if (totalPixels > 0) {
-            fillPercent = (colorPixels.toDouble() / totalPixels.toDouble()) * 100.0
-        }
-        val result: Int = fillPercent.toInt().coerceIn(0, 100)
+        val result: Int? = computeEnergyFillPercent(colorPixels, grayPixels)
 
         barMat.release()
         hsvMat.release()

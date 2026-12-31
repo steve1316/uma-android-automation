@@ -99,6 +99,12 @@ fun createDialogScrollList(game: Game, bitmap: Bitmap? = null, bThumbIsHandle: B
         bThumbIsHandle = bThumbIsHandle,
     )
 
+internal fun bringIntoViewBounds(regionTop: Int, regionHeight: Int, margin: Int, bottomMargin: Int = margin): IntRange {
+    val top = regionTop + margin
+    val bottom = regionTop + regionHeight - bottomMargin
+    return if (top <= bottom) top..bottom else ((top + bottom) / 2)..((top + bottom) / 2)
+}
+
 /** Functional interface for a callback that is called whenever an entry is detected while processing the list. */
 fun interface OnEntryDetectedCallback {
     /**
@@ -1122,10 +1128,11 @@ class ScrollList private constructor(
      * @param margin How far inside the readable region the position must land.
      * @return The screen y of that position now, or null if it could not be reached.
      */
-    fun bringIntoView(contentY: Int, margin: Int): Int? {
+    fun bringIntoView(contentY: Int, margin: Int, bottomMargin: Int = margin): Int? {
         val region = readRegion
-        val top = region[1] + margin
-        val bottom = region[1] + region[3] - margin
+        val bounds = bringIntoViewBounds(region[1], region[3], margin, bottomMargin)
+        val top = bounds.first
+        val bottom = bounds.last
         repeat(MAX_SEEK_SWIPES) {
             val screenY = contentY - contentOffset
             if (screenY in top..bottom) return screenY

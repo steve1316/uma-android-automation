@@ -51,12 +51,16 @@ enum class TaskResultCode {
  */
 open class BotStopException(message: String) : Exception(message)
 
+/** Thrown when a game failure can be recovered via ALAS-style automatic game restart. */
+open class GameRestartableException(message: String, val dialogName: String? = null) : BotStopException(message)
+
 /**
- * Thrown when the game sits on its Connecting label for too long. The task loop ends the run like any other [BotStopException].
+ * Thrown when the game sits on its Connecting/Loading label for too long. Extends [GameRestartableException]
+ * (and therefore [BotStopException]) so the task loop can auto-restart and `DailiesRunner` still rethrows it.
  *
  * @param message What the game was stuck on, shown as the run's stop reason.
  */
-class GameConnectionStuckException(message: String) : BotStopException(message)
+class GameConnectionStuckException(message: String) : GameRestartableException(message)
 
 /** Represents the final result of a task's execution. */
 sealed interface TaskResult {
@@ -130,6 +134,12 @@ internal interface TaskLoopHooks {
      * @return A result to end the loop, or null to keep going.
      */
     fun process(): TaskResult?
+
+    /** Returns and clears any pending focus-loss crash recovery reason, or null if none. */
+    fun consumePendingCrashRecoveryReason(): String? = null
+
+    /** Handles a restartable failure or crash. Returns true when recovery succeeded and the loop should continue. */
+    fun handleRestartableFailure(reason: String, dialogName: String? = null): Boolean = false
 }
 
 /**
@@ -144,12 +154,27 @@ internal fun runTaskLoop(hooks: TaskLoopHooks): TaskResult {
     while (true) {
         try {
             val bPaused = hooks.awaitIfPaused()
+            val crashReason = hooks.consumePendingCrashRecoveryReason()
+            if (crashReason != null) {
+                if (hooks.handleRestartableFailure(crashReason)) {
+                    bPendingResync = true
+                    continue
+                }
+                return TaskResult.Error(TaskResultCode.TASK_RESULT_BOT_STOPPED, crashReason)
+            }
             if (bPaused || bPendingResync) {
                 bPendingResync = false
                 hooks.onResumeAfterAbort()
             }
             val result = hooks.process()
             if (result != null) return result
+        } catch (e: GameRestartableException) {
+            val reason = e.message ?: "Recoverable game failure."
+            if (hooks.handleRestartableFailure(reason, e.dialogName)) {
+                bPendingResync = true
+                continue
+            }
+            return TaskResult.Error(TaskResultCode.TASK_RESULT_BOT_STOPPED, reason)
         } catch (e: BotStopException) {
             return TaskResult.Error(TaskResultCode.TASK_RESULT_BOT_STOPPED, e.message ?: "The bot could not continue.")
         } catch (e: Exception) {
@@ -290,10 +315,12 @@ abstract class Task(game: Game) : DialogHandler(game) {
      */
     open fun start(): TaskResult {
         BotHold.enableMidStepPause(UMA_GAME_PACKAGES)
+        game.restartManager.startFocusLossWatcher()
         val result =
             try {
                 runTaskLoop(loopHooks())
             } finally {
+                game.restartManager.stopFocusLossWatcher()
                 BotHold.disableMidStepPause()
             }
 
@@ -349,5 +376,9 @@ abstract class Task(game: Game) : DialogHandler(game) {
             override fun onResumeAfterAbort() = this@Task.onResumeAfterAbort()
 
             override fun process(): TaskResult? = this@Task.process()
+
+            override fun consumePendingCrashRecoveryReason(): String? = game.restartManager.consumePendingCrashRecovery()
+
+            override fun handleRestartableFailure(reason: String, dialogName: String?): Boolean = game.restartManager.recover(reason, dialogName)
         }
 }

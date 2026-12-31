@@ -281,7 +281,36 @@ class LowEnergyPolicyTest {
             ),
             "A rainbow Wit training (T64 regression: 2 rainbows, 4 bodies, +66 WIT / +32 SPD) must not be dropped in favor of resting",
         )
-        assertEquals(30, Training.WIT_RAINBOW_MAX_FAILURE_CHANCE)
+        assertEquals(15, Training.WIT_RAINBOW_MAX_FAILURE_CHANCE)
+        assertTrue(Training.witRainbowExemptFromFailureChance(StatName.WIT, numRainbow = 2, mainStatGain = 66))
+        assertFalse(Training.witRainbowExemptFromFailureChance(StatName.WIT, numRainbow = 1, mainStatGain = 66))
+        assertFalse(Training.witRainbowExemptFromFailureChance(StatName.WIT, numRainbow = 2, mainStatGain = 35))
+        assertFalse(Training.witRainbowExemptFromFailureChance(StatName.SPEED, numRainbow = 2, mainStatGain = 66))
+
+        val singleRainbowWit = option(statGains = mapOf(StatName.WIT to 16), numBars = 2).copy(numRainbow = 1, failureChance = 12)
+        assertTrue(
+            Training.restsOverWitByElimination(
+                survivor = singleRainbowWit,
+                skippedReasonsByStat = allPhysicalSkippedForRisk,
+                witExempt = false,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+            ),
+            "Single-rainbow low-gain Wit must still be dropped over resting when all 4 physical trainings failed the risk gate",
+        )
+        assertTrue(
+            Training.restsOverWitByElimination(
+                survivor = rainbowWit.copy(failureChance = 28),
+                skippedReasonsByStat = allPhysicalSkippedForRisk,
+                witExempt = false,
+                trainWitDuringFinale = false,
+                isUraFinale = false,
+                isLastTrainingTurn = false,
+                maxFailureChance = 15,
+            ),
+            "Even a multi-rainbow Wit above the allowed failure ceiling must be dropped",
+        )
     }
 
     @Test

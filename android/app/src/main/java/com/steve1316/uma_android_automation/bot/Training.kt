@@ -828,6 +828,13 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
 
             val sorted = withoutWit.sortedBy { it.first.ordinal }.toMutableList()
 
+            val effectiveEnergy =
+                if (energyLikelyMisread) {
+                    inferEnergyFromFailureChances(failureChances, currentEnergy, outlierTolerance) ?: currentEnergy
+                } else {
+                    currentEnergy
+                }
+
             // Walk backwards: correct any value that is suspiciously lower than its successor.
             for (i in sorted.size - 2 downTo 0) {
                 val (currentName, currentChance) = sorted[i]
@@ -836,7 +843,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                 // Trigger: Is the current chance suspiciously lower than the next?
                 if (nextChance - currentChance > suspiciousJumpThreshold) {
                     // Validation: Check expected math based on character energy
-                    val expectedChance = estimateFailureChanceFromEnergy(currentEnergy, currentName)
+                    val expectedChance = estimateFailureChanceFromEnergy(effectiveEnergy, currentName)
 
                     // If the read chance is wildly different from the expected math, it's an OCR error
                     if (kotlin.math.abs(currentChance - expectedChance) > outlierTolerance) {
@@ -1195,8 +1202,45 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         /** Energy at or above which a lone low-value training is always kept, because a rest from there recovers too little to beat even a small gain. */
         const val REST_OVER_LONE_TRAINING_MAX_ENERGY = 50
 
-        /** Failure-chance ceiling allowed for a Wit rainbow training so it is kept over resting even at 20-30% fail rate. */
-        const val WIT_RAINBOW_MAX_FAILURE_CHANCE = 30
+        /** Infers a likely actual energy level when 3+ physical failure readings strongly disagree with [currentEnergy]. */
+        fun inferEnergyFromFailureChances(
+            failureChances: List<Pair<StatName, Int>>,
+            currentEnergy: Int,
+            outlierTolerance: Int = 30,
+        ): Int? {
+            val physicalEntries = failureChances.filter { it.first != StatName.WIT }
+            val elevatedPhysical =
+                physicalEntries.filter { (name, chance) ->
+                    chance - estimateFailureChanceFromEnergy(currentEnergy, name) > outlierTolerance
+                }
+            val energyLikelyMisread =
+                elevatedPhysical.size >= 3 &&
+                    elevatedPhysical.all { it.second < 95 } &&
+                    (elevatedPhysical.maxOf { it.second } - elevatedPhysical.minOf { it.second }) <= 15
+            if (!energyLikelyMisread) return null
+
+            val bestEnergy =
+                (0..100).minByOrNull { energy ->
+                    elevatedPhysical.sumOf { (stat, chance) ->
+                        val diff = chance - estimateFailureChanceFromEnergy(energy, stat)
+                        diff * diff
+                    }
+                } ?: return null
+            return if (bestEnergy < currentEnergy - 10) bestEnergy else null
+        }
+
+        /** Failure-chance ceiling allowed for a qualifying multi-rainbow Wit training. */
+        const val WIT_RAINBOW_MAX_FAILURE_CHANCE = 15
+
+        /** Minimum rainbow count required for a Wit training to bypass the normal failure-chance limit. */
+        const val WIT_RAINBOW_MIN_COUNT = 2
+
+        /** Minimum main stat gain required for a multi-rainbow Wit training to bypass the normal failure-chance limit. */
+        const val WIT_RAINBOW_MIN_MAIN_GAIN = 40
+
+        /** Whether a Wit training qualifies for the raised rainbow failure-chance ceiling. */
+        fun witRainbowExemptFromFailureChance(statName: StatName, numRainbow: Int, mainStatGain: Int): Boolean =
+            statName == StatName.WIT && numRainbow >= WIT_RAINBOW_MIN_COUNT && mainStatGain >= WIT_RAINBOW_MIN_MAIN_GAIN
 
         /** Physical failure-chance threshold (~10%) at or above which a safe rainbow Wit turn is preferred to recover energy instead of draining energy at risk. */
         const val WIT_PREFERRED_MIN_PHYSICAL_FAIL = 8
@@ -1256,9 +1300,10 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             trainWitDuringFinale: Boolean,
             isUraFinale: Boolean,
             isLastTrainingTurn: Boolean,
+            maxFailureChance: Int = WIT_RAINBOW_MAX_FAILURE_CHANCE,
         ): Boolean {
             if (survivor.name != StatName.WIT) return false
-            if (survivor.numRainbow > 0) return false
+            if (witRainbowExemptFromFailureChance(survivor.name, survivor.numRainbow, survivor.mainStatGain) && survivor.failureChance <= maxFailureChance) return false
             if (witExempt || isLastTrainingTurn || (trainWitDuringFinale && isUraFinale)) return false
             return PHYSICAL_STATS.all { stat ->
                 val reason = skippedReasonsByStat[stat]
@@ -1812,6 +1857,9 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             return
         } else {
             MessageLog.v(TAG, "\n[TRAINING] Now starting process to analyze all 5 Trainings.")
+            // Clear stale results before a fresh scan so any early abort never leaks the prior turn's map.
+            trainingMap.clear()
+            skippedTrainingMap.clear()
         }
 
         /**
@@ -2426,7 +2474,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             // Wit exemption: Wit's failure chance decays far more slowly with energy than the other four stats, so the shared ceiling rejects Wit turns that are still better than a rest.
             // Giving Wit its own ceiling is what lets a low-energy Wit turn survive instead of emptying the map and forcing a recovery.
             val witExempt = witExemptFromFailureChance(result.name, mainStatGain, enableWitOverRest, witOverRestMinStatGain)
-            val witRainbowExempt = result.name == StatName.WIT && result.numRainbow > 0
+            val witRainbowExempt = witRainbowExemptFromFailureChance(result.name, result.numRainbow, mainStatGain)
             val baseFailureChance =
                 baseFailureChanceFor(maximumFailureChance, riskyExempt, riskyTrainingMaxFailureChance, witExempt, witOverRestMaxFailureChance).let { ceiling ->
                     if (witRainbowExempt) maxOf(ceiling, WIT_RAINBOW_MAX_FAILURE_CHANCE) else ceiling
@@ -2546,7 +2594,15 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             val witExemptForSurvivor =
                 loneSurvivor != null && witExemptFromFailureChance(loneSurvivor.name, loneSurvivor.mainStatGain, enableWitOverRest, witOverRestMinStatGain)
             if (loneSurvivor != null &&
-                restsOverWitByElimination(loneSurvivor, skippedReasonsByStat, witExemptForSurvivor, trainWitDuringFinale, isUraFinale, isLastTrainingTurn)
+                restsOverWitByElimination(
+                    loneSurvivor,
+                    skippedReasonsByStat,
+                    witExemptForSurvivor,
+                    trainWitDuringFinale,
+                    isUraFinale,
+                    isLastTrainingTurn,
+                    maxFailureChance = maxOf(maximumFailureChance, WIT_RAINBOW_MAX_FAILURE_CHANCE),
+                )
             ) {
                 MessageLog.i(
                     TAG,
@@ -2615,6 +2671,14 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         if (validResults.size < 2) return
 
         val input = validResults.map { it.name to it.failureChance }
+        val inferredEnergy = inferEnergyFromFailureChances(input, campaign.trainee.energy)
+        if (inferredEnergy != null) {
+            MessageLog.w(
+                TAG,
+                "[WARN] normalizeFailureChances:: Energy ${campaign.trainee.energy}% strongly disagrees with physical failure chances; inferring $inferredEnergy%.",
+            )
+            campaign.trainee.energy = inferredEnergy
+        }
         val corrected = crossValidateFailureChances(input, campaign.trainee.energy)
 
         for (result in validResults) {
@@ -3184,12 +3248,14 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
                 // Name the exemption that actually raised the ceiling for this training. Order follows how the gate resolves it: a ready burst raises it most, then Riskier Training, then
                 // the Wit exemption (which the gate checks after risky), then a Finals force-pick. The generic tail covers any remaining bypass such as an active Good-Luck Charm.
                 val riskyApplied = riskyExemptFromFailureChance(selected.mainStatGain, enableRiskyTraining, riskyTrainingMinStatGain)
-                val witApplied = witExemptFromFailureChance(selected.name, selected.mainStatGain, enableWitOverRest, witOverRestMinStatGain)
+                val witApplied = witExemptFromFailureChance(selected.name, selected.mainStatGain, enableWitOverRest, witOverRestMinStatGain) && witOverRestMaxFailureChance > maximumFailureChance
+                val witRainbowApplied = witRainbowExemptFromFailureChance(selected.name, selected.numRainbow, selected.mainStatGain)
                 val reason =
                     when {
                         selected.isBurstReady -> "a ready Spirit Explosion gauge raised its failure-chance limit"
                         riskyApplied -> "Riskier Training raised its limit to $riskyTrainingMaxFailureChance% for its main stat gain of ${selected.mainStatGain}"
                         witApplied -> "the Wit exemption raised its limit to ${maxOf(maximumFailureChance, witOverRestMaxFailureChance)}%"
+                        witRainbowApplied -> "rainbow Wit (${selected.numRainbow} rainbows, +${selected.mainStatGain} main) raised its limit to ${maxOf(maximumFailureChance, WIT_RAINBOW_MAX_FAILURE_CHANCE)}%"
                         campaign.checkFinals() -> "the Finals bypasses the failure-chance limit"
                         else -> "an exemption raised the failure-chance limit"
                     }

@@ -1332,6 +1332,8 @@ abstract class Campaign(game: Game) : Task(game) {
         }
         recoveryPolicy.reset()
         frozenScreenWatch.reset()
+        lastMainScreenDay = -1
+        sameTurnMainScreenReads = 0
         bRecovering = true
     }
 
@@ -2093,27 +2095,43 @@ abstract class Campaign(game: Game) : Task(game) {
                             MessageLog.i(TAG, "[RECREATION_DATE] Next outing is the final one. Holding it for the Pure Passion turn. Backing out.")
                             cancelPartnerDialog()
                         } else {
-                            // Use the ScrollList processor to find and click the first available date progress label. It reports success even when it tapped
-                            // nothing, so the callback records whether a row was really tapped.
+                            // Search directly inside the Choose Recreation Partner dialog interior first so inner scroll corners
+                            // cannot clip Row 4 (e.g. y=968). Fall back to ScrollList only if no chevron matched.
                             var dateTapped = false
-                            ScrollList.processWithFallback(
-                                game,
-                                fallbackComponent = ButtonEventProgressChevron,
-                                bForceComponentDetection = true,
-                                // The Choose Recreation Partner popup is a dialog, so use the dialog scroll-list corners rather than full-screen ones
-                                // (which matched a lower box starting around y=641 and clipped the top two rows).
-                                listTopLeftComponent = IconDialogScrollListTopLeft,
-                                listBottomRightComponent = IconDialogScrollListBottomRight,
-                                onEntry = { _, entry ->
-                                    MessageLog.i(TAG, "[INFO] Found entry: $entry at ${entry.bbox.cx}, ${entry.bbox.cy}")
-                                    game.tap(entry.bbox.cx.toDouble(), entry.bbox.cy.toDouble())
-                                    game.waitForLoading()
-                                    dateTapped = true
-                                    true
-                                },
-                            )
+                            val dialogRegion =
+                                intArrayOf(
+                                    game.imageUtils.relWidth(80),
+                                    game.imageUtils.relHeight(350),
+                                    game.imageUtils.relWidth(920),
+                                    game.imageUtils.relHeight(1100),
+                                )
+                            val directChevron = ButtonEventProgressChevron.findAll(game.imageUtils, region = dialogRegion).minByOrNull { it.y }
+                            if (directChevron != null) {
+                                MessageLog.i(TAG, "[RECREATION_DATE] Tapping event progress chevron inside dialog at ${directChevron.x.toInt()}, ${directChevron.y.toInt()}.")
+                                game.tap(directChevron.x, directChevron.y)
+                                game.waitForLoading()
+                                dateTapped = true
+                            }
                             if (!dateTapped) {
-                                // The list box can leave out the top rows, so tap the topmost open chevron anywhere on the screen instead.
+                                ScrollList.processWithFallback(
+                                    game,
+                                    fallbackComponent = ButtonEventProgressChevron,
+                                    bForceComponentDetection = true,
+                                    // The Choose Recreation Partner popup is a dialog, so use the dialog scroll-list corners rather than full-screen ones
+                                    // (which matched a lower box starting around y=641 and clipped the top two rows).
+                                    listTopLeftComponent = IconDialogScrollListTopLeft,
+                                    listBottomRightComponent = IconDialogScrollListBottomRight,
+                                    onEntry = { _, entry ->
+                                        MessageLog.i(TAG, "[INFO] Found entry: $entry at ${entry.bbox.cx}, ${entry.bbox.cy}")
+                                        game.tap(entry.bbox.cx.toDouble(), entry.bbox.cy.toDouble())
+                                        game.waitForLoading()
+                                        dateTapped = true
+                                        true
+                                    },
+                                )
+                            }
+                            if (!dateTapped) {
+                                // Last-resort fallback across the full screen if both dialog region and ScrollList missed open rows.
                                 val chevron = ButtonEventProgressChevron.findAll(game.imageUtils).minByOrNull { it.y }
                                 if (chevron != null) {
                                     MessageLog.i(TAG, "[RECREATION_DATE] The partner list missed the open rows. Tapping the topmost chevron at ${chevron.x.toInt()}, ${chevron.y.toInt()}.")
@@ -2624,7 +2642,7 @@ abstract class Campaign(game: Game) : Task(game) {
         }
         sameTurnMainScreenReads++
         if (sameTurnMainScreenReads >= FROZEN_TURN_LIMIT) {
-            throw BotStopException("The game looks frozen: the Main screen showed turn ${date.day} $FROZEN_TURN_LIMIT times in a row. Stopping bot...")
+            throw GameRestartableException("The game looks frozen: the Main screen showed turn ${date.day} $FROZEN_TURN_LIMIT times in a row.")
         }
     }
 
@@ -3052,10 +3070,11 @@ abstract class Campaign(game: Game) : Task(game) {
      * @throws CampaignBreakpointException If the bot is still lost a full limit after backing out, which stops the run with a clear reason.
      */
     private fun recordTick(outcome: TickOutcome): Boolean {
-        if (outcome == TickOutcome.KNOWN) bRecovering = false
+        if (outcome == TickOutcome.KNOWN) {
+            bRecovering = false
+            game.restartManager.onProgress()
+        }
         if (outcome == TickOutcome.KNOWN || outcome == TickOutcome.DIALOG) frozenScreenWatch.reset()
-        // KNOWN and DIALOG ticks reset the policy so a later recovery starts clean. MISC and BLIND ticks are only counted while recovering.
-        if (!bRecovering && (outcome == TickOutcome.MISC || outcome == TickOutcome.BLIND)) return true
         return when (recoveryPolicy.onTick(outcome)) {
             RecoveryAction.CONTINUE -> true
             RecoveryAction.RETURN_TO_MAIN -> {
@@ -3069,7 +3088,7 @@ abstract class Campaign(game: Game) : Task(game) {
                 MessageLog.i(TAG, "[RESYNC] Back on the main screen after $step back-out step(s).")
                 false
             }
-            RecoveryAction.STOP -> throw CampaignBreakpointException(STUCK_AFTER_RESUME_REASON)
+            RecoveryAction.STOP -> throw GameRestartableException(STUCK_AFTER_RESUME_REASON)
         }
     }
 
@@ -3082,7 +3101,7 @@ abstract class Campaign(game: Game) : Task(game) {
      */
     private fun checkFrozenScreen(frame: Bitmap) {
         if (frozenScreenWatch.onFrame(screenGray(frame), System.currentTimeMillis())) {
-            throw BotStopException("The game looks frozen: the screen has not changed for ${FROZEN_SCREEN_LIMIT_MS / 1000} seconds. Stopping bot...")
+            throw GameRestartableException("The game looks frozen: the screen has not changed for ${FROZEN_SCREEN_LIMIT_MS / 1000} seconds.")
         }
     }
 

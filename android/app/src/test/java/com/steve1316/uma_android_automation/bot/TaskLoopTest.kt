@@ -44,6 +44,15 @@ private class FakeHooks(steps: List<Step>, paused: List<Boolean> = emptyList()) 
     /** When true, a stop lands while `acknowledgeAbort()` runs. */
     var stopDuringAck = false
 
+    /** Optional pending crash recovery reason to consume on the next `awaitIfPaused()` tick. */
+    var pendingCrashReason: String? = null
+
+    /** Result returned by `handleRestartableFailure()`. */
+    var restartResult = false
+
+    /** Recorded restartable failure calls `(reason, dialogName)`. */
+    val restartCalls = mutableListOf<Pair<String, String?>>()
+
     /**
      * Aborts the running step the way a library checkpoint does.
      *
@@ -73,6 +82,17 @@ private class FakeHooks(steps: List<Step>, paused: List<Boolean> = emptyList()) 
     override fun process(): TaskResult? {
         processCalls++
         return steps.removeFirst().invoke(this)
+    }
+
+    override fun consumePendingCrashRecoveryReason(): String? {
+        val reason = pendingCrashReason
+        pendingCrashReason = null
+        return reason
+    }
+
+    override fun handleRestartableFailure(reason: String, dialogName: String?): Boolean {
+        restartCalls.add(reason to dialogName)
+        return restartResult
     }
 }
 
@@ -212,5 +232,49 @@ class TaskLoopTest {
         assertEquals(TaskResult.Error(TaskResultCode.TASK_RESULT_BOT_STOPPED, "Date changed"), result)
         assertEquals(1, hooks.processCalls)
         assertEquals(0, hooks.ackCalls)
+    }
+
+    @Test
+    fun restartableExceptionResumesAndContinuesWhenRecovered() {
+        val hooks =
+            FakeHooks(
+                listOf<Step>(
+                    { throw GameRestartableException("Session error", dialogName = "session_error") },
+                    { DONE },
+                ),
+            ).apply { restartResult = true }
+        assertSame(DONE, runTaskLoop(hooks))
+        assertEquals(listOf("Session error" to "session_error"), hooks.restartCalls)
+        assertEquals(1, hooks.resyncCalls)
+        assertEquals(2, hooks.processCalls)
+    }
+
+    @Test
+    fun restartableExceptionStopsWhenRecoveryGivesUp() {
+        val hooks =
+            FakeHooks(
+                listOf<Step>(
+                    { throw GameRestartableException("Frozen", dialogName = null) },
+                    { DONE },
+                ),
+            ).apply { restartResult = false }
+        val result = runTaskLoop(hooks)
+        assertEquals(TaskResult.Error(TaskResultCode.TASK_RESULT_BOT_STOPPED, "Frozen"), result)
+        assertEquals(listOf("Frozen" to null), hooks.restartCalls)
+        assertEquals(0, hooks.resyncCalls)
+        assertEquals(1, hooks.processCalls)
+    }
+
+    @Test
+    fun pendingCrashRecoveryRunsBeforeProcessAndResyncs() {
+        val hooks =
+            FakeHooks(listOf<Step>({ DONE })).apply {
+                pendingCrashReason = "Game lost focus to android"
+                restartResult = true
+            }
+        assertSame(DONE, runTaskLoop(hooks))
+        assertEquals(listOf("Game lost focus to android" to null), hooks.restartCalls)
+        assertEquals(1, hooks.resyncCalls)
+        assertEquals(1, hooks.processCalls)
     }
 }

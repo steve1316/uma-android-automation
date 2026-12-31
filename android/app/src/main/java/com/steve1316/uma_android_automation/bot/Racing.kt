@@ -726,7 +726,7 @@ class Racing(private val game: Game, private val campaign: Campaign) {
                 }
 
                 // Pops up when we try to load agenda with races that are in the past.
-                "scheduled_race" -> {
+                "schedule_race" -> {
                     result.dialog.close(game.imageUtils)
                 }
 
@@ -846,7 +846,7 @@ class Racing(private val game: Game, private val campaign: Campaign) {
         var swipeCount = 0
         val maxSwipes = 10
 
-        while (!foundAgenda && swipeCount < maxSwipes) {
+        agendaLoop@ while (!foundAgenda && swipeCount < maxSwipes) {
             val sourceBitmap = game.imageUtils.getSourceBitmap()
 
             // Find all the Load List buttons on the current screen.
@@ -872,7 +872,7 @@ class Racing(private val game: Game, private val campaign: Campaign) {
                     // Clicking this button triggers connection to server.
                     // Or it could result in three other states:
                     // 1. The overwrite dialog appears.
-                    // 2. The scheduled_race dialog appears.
+                    // 2. The schedule_race dialog appears.
                     // 3. The my_agendas dialog closes automatically and the scheduled_races dialog remains on screen.
                     game.gestureUtils.tap(buttonLocation.x, buttonLocation.y, ButtonRaceAgendaLoadList.template.path)
 
@@ -885,7 +885,7 @@ class Racing(private val game: Game, private val campaign: Campaign) {
                 // Check if we've reached "Agenda 8" (end of list).
                 if (agendaText == "Agenda 8") {
                     MessageLog.w(TAG, "[WARN] loadUserRaceAgenda:: Reached Agenda 8 but target $effectiveAgendaName not found.")
-                    break
+                    break@agendaLoop
                 }
             }
 

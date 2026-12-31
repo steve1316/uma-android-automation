@@ -1,5 +1,6 @@
 package com.steve1316.uma_android_automation.bot.career_setup
 
+import com.steve1316.uma_android_automation.utils.bringIntoViewBounds
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -200,6 +201,141 @@ class CareerSetupTest {
             val border = (List(16) { white } + List(barWidth) { track } + List(30) { white }).toIntArray()
             assertEquals(null, tpFromBar(List(2) { border } + List(7) { row(290) }, barWidth))
             assertEquals(null, tpFromBar(List(5) { IntArray(340) { white } } + List(4) { row(290) }, barWidth))
+        }
+    }
+
+    @Nested
+    @DisplayName("bringIntoViewBounds")
+    inner class BringIntoViewBoundsTest {
+        @Test
+        @DisplayName("Uses symmetric margin by default")
+        fun symmetricDefault() {
+            assertEquals(525..1075, bringIntoViewBounds(regionTop = 300, regionHeight = 1000, margin = 225))
+        }
+
+        @Test
+        @DisplayName("Asymmetric bottomMargin keeps bottom-region friend rows in view")
+        fun asymmetricBottomMargin() {
+            val bounds = bringIntoViewBounds(regionTop = 300, regionHeight = 1000, margin = 225, bottomMargin = 40)
+            assertEquals(525..1260, bounds)
+            assertTrue(1200 in bounds)
+        }
+
+        @Test
+        @DisplayName("Collapses to midpoint when top exceeds bottom")
+        fun collapsesWhenInverted() {
+            val bounds = bringIntoViewBounds(regionTop = 300, regionHeight = 200, margin = 150, bottomMargin = 150)
+            assertEquals(400..400, bounds)
+        }
+    }
+
+    @Nested
+    @DisplayName("computeFallbackFriendListBox")
+    inner class FallbackFriendListBoxTest {
+        @Test
+        @DisplayName("Uses detected topLeftY when available")
+        fun usesTopLeftY() {
+            val box =
+                computeFallbackFriendListBox(
+                    refreshY = 1500,
+                    topLeftY = 320,
+                    screenWidth = 1080,
+                    screenHeight = 1920,
+                    relX55 = 55,
+                    relW970 = 970,
+                    relYMinTop = 260,
+                    relYFromRefreshTop = 400,
+                    relYBottom = 1613,
+                )
+            assertEquals(55, box?.x)
+            assertEquals(320, box?.y)
+            assertEquals(970, box?.w)
+            assertEquals(1293, box?.h)
+        }
+
+        @Test
+        @DisplayName("Falls back to refresh-relative top clamped by minimum top when topLeftY is null")
+        fun fallsBackToRefreshRelativeTop() {
+            val box =
+                computeFallbackFriendListBox(
+                    refreshY = 1200,
+                    topLeftY = null,
+                    screenWidth = 1080,
+                    screenHeight = 1920,
+                    relX55 = 55,
+                    relW970 = 970,
+                    relYMinTop = 260,
+                    relYFromRefreshTop = 100,
+                    relYBottom = 1313,
+                )
+            assertEquals(260, box?.y)
+            assertEquals(1053, box?.h)
+        }
+
+        @Test
+        @DisplayName("Clamps width and height and returns null for degenerate boxes")
+        fun clampsAndRejectsDegenerate() {
+            val clamped =
+                computeFallbackFriendListBox(
+                    refreshY = 1500,
+                    topLeftY = 400,
+                    screenWidth = 1000,
+                    screenHeight = 1920,
+                    relX55 = 55,
+                    relW970 = 970,
+                    relYMinTop = 260,
+                    relYFromRefreshTop = 400,
+                    relYBottom = 1600,
+                )
+            assertEquals(945, clamped?.w)
+
+            val tooShort =
+                computeFallbackFriendListBox(
+                    refreshY = 410,
+                    topLeftY = 400,
+                    screenWidth = 1080,
+                    screenHeight = 1920,
+                    relX55 = 55,
+                    relW970 = 970,
+                    relYMinTop = 260,
+                    relYFromRefreshTop = 400,
+                    relYBottom = 415,
+                )
+            assertEquals(null, tooShort)
+
+            val tooNarrow =
+                computeFallbackFriendListBox(
+                    refreshY = 1500,
+                    topLeftY = 400,
+                    screenWidth = 65,
+                    screenHeight = 1920,
+                    relX55 = 55,
+                    relW970 = 970,
+                    relYMinTop = 260,
+                    relYFromRefreshTop = 400,
+                    relYBottom = 1600,
+                )
+            assertEquals(null, tooNarrow)
+        }
+    }
+
+    @Nested
+    @DisplayName("isOutsideCareerState")
+    inner class IsOutsideCareerStateTest {
+        @Test
+        @DisplayName("Detects Home, setup headers, final_confirmation, and borrow_card")
+        fun detectsOutsideStates() {
+            assertTrue(CareerSetup.isOutsideCareerState(hasMenuBarHome = true, hasCareerSetupHeader = false, dialogName = null))
+            assertTrue(CareerSetup.isOutsideCareerState(hasMenuBarHome = false, hasCareerSetupHeader = true, dialogName = null))
+            assertTrue(CareerSetup.isOutsideCareerState(hasMenuBarHome = false, hasCareerSetupHeader = false, dialogName = "final_confirmation"))
+            assertTrue(CareerSetup.isOutsideCareerState(hasMenuBarHome = false, hasCareerSetupHeader = false, dialogName = "borrow_card"))
+        }
+
+        @Test
+        @DisplayName("Returns false inside career or unrelated dialogs")
+        fun rejectsInsideStates() {
+            assertFalse(CareerSetup.isOutsideCareerState(hasMenuBarHome = false, hasCareerSetupHeader = false, dialogName = null))
+            assertFalse(CareerSetup.isOutsideCareerState(hasMenuBarHome = false, hasCareerSetupHeader = false, dialogName = "rest"))
         }
     }
 }

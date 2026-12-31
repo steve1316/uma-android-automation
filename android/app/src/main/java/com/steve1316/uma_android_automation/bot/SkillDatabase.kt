@@ -8,6 +8,53 @@ import com.steve1316.uma_android_automation.types.SkillData
 import com.steve1316.uma_android_automation.utils.DoublyLinkedList
 import com.steve1316.uma_android_automation.utils.DoublyLinkedListNode
 
+/** Decorative characters stripped during normalized skill-name lookup while preserving tier markers (`○`, `◎`, `×`). */
+private val DECORATIVE_SKILL_CHARS =
+    Regex("""[☆★♪♡♥ﾟ∀＊*~〜—–\-()'\"!?.:,;/]+""")
+
+/** Normalizes an OCR or canonical skill name for punctuation/kaomoji-insensitive lookup while preserving `○`, `◎`, and `×`. */
+internal fun normalizeSkillLookupKey(raw: String): String =
+    raw
+        .replace(DECORATIVE_SKILL_CHARS, " ")
+        .lowercase()
+        .replace(Regex("""\s+"""), " ")
+        .trim()
+
+/** Builds a normalized-key -> canonical-name index once from the loaded skill names. */
+internal fun buildNormalizedSkillIndex(canonicalNames: Iterable<String>): Map<String, String> {
+    val index = LinkedHashMap<String, String>()
+    for (name in canonicalNames) {
+        val key = normalizeSkillLookupKey(name)
+        if (key.isNotEmpty()) {
+            index.putIfAbsent(key, name)
+        }
+    }
+    return index
+}
+
+/** Resolves [query] by exact match, normalized exact match, then optional raw/normalized fuzzy matching. */
+internal fun resolveSkillName(
+    query: String,
+    canonicalNames: Collection<String>,
+    normalizedIndex: Map<String, String>,
+    fuzzySearch: Boolean,
+    fuzzyMatcher: (String, List<String>) -> String?,
+): String? {
+    if (query in canonicalNames) return query
+    val normalizedQuery = normalizeSkillLookupKey(query)
+    if (normalizedQuery.isNotEmpty()) {
+        normalizedIndex[normalizedQuery]?.let { return it }
+    }
+    if (!fuzzySearch) return null
+    val rawList = canonicalNames as? List<String> ?: canonicalNames.toList()
+    fuzzyMatcher(query, rawList)?.let { return it }
+    if (normalizedQuery.isNotEmpty()) {
+        val normalizedMatch = fuzzyMatcher(normalizedQuery, normalizedIndex.keys.toList())
+        if (normalizedMatch != null) return normalizedIndex[normalizedMatch]
+    }
+    return null
+}
+
 /**
  * Handle communication with the SQLite skills database.
  *
@@ -16,6 +63,12 @@ import com.steve1316.uma_android_automation.utils.DoublyLinkedListNode
 class SkillDatabase(private val game: Game) {
     /** A mapping of skill names to their associated [SkillData]. */
     private val skillData: Map<String, SkillData> = loadSkillData()
+
+    /** Precomputed list of canonical skill names for fuzzy matching without per-call allocations. */
+    private val skillNamesList: List<String> = skillData.keys.toList()
+
+    /** Precomputed normalized-key lookup index stripping decorative Unicode glyphs/kaomoji while keeping tier markers. */
+    private val normalizedNameToCanonical: Map<String, String> = buildNormalizedSkillIndex(skillNamesList)
 
     /** A mapping of skill names to their unique skill IDs. */
     private val skillNameToId: Map<String, Int> = skillData.mapValues { it.value.id }
@@ -246,10 +299,18 @@ class SkillDatabase(private val game: Game) {
      * @return The corrected skill name on success, null otherwise.
      */
     fun fuzzySearchSkillName(name: String): String? {
-        return TextUtils.matchStringInList(
+        return resolveSkillName(
             query = name,
-            choices = skillData.keys.toList(),
-            threshold = SIMILARITY_THRESHOLD,
+            canonicalNames = skillNamesList,
+            normalizedIndex = normalizedNameToCanonical,
+            fuzzySearch = true,
+            fuzzyMatcher = { query, choices ->
+                TextUtils.matchStringInList(
+                    query = query,
+                    choices = choices,
+                    threshold = SIMILARITY_THRESHOLD,
+                )
+            },
         )
     }
 
@@ -261,13 +322,20 @@ class SkillDatabase(private val game: Game) {
      * @return The exact or corrected skill name on success, null otherwise.
      */
     fun checkSkillName(name: String, fuzzySearch: Boolean = false): String? {
-        // Check for an exact match first.
-        if (name in skillData) {
-            return name
-        }
-
-        // Fallback to a fuzzy search if requested.
-        return if (fuzzySearch) fuzzySearchSkillName(name) else null
+        if (name in skillData) return name
+        return resolveSkillName(
+            query = name,
+            canonicalNames = skillNamesList,
+            normalizedIndex = normalizedNameToCanonical,
+            fuzzySearch = fuzzySearch,
+            fuzzyMatcher = { query, choices ->
+                TextUtils.matchStringInList(
+                    query = query,
+                    choices = choices,
+                    threshold = SIMILARITY_THRESHOLD,
+                )
+            },
+        )
     }
 
     /**

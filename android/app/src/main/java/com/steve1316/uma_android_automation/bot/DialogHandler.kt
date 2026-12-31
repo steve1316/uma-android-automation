@@ -129,9 +129,9 @@ open class DialogHandler(val game: Game) {
 
                 if (game.connectionErrorRetryAttempts >= game.maxConnectionErrorRetryAttempts) {
                     if (DiscordUtils.enableDiscordNotifications) {
-                        DiscordUtils.queue.add("```diff\n- ${MessageLog.getSystemTimeString()} Max connection error retry attempts reached. Stopping bot...\n```")
+                        DiscordUtils.queue.add("```diff\n- ${MessageLog.getSystemTimeString()} Max connection error retry attempts reached. Restarting game...\n```")
                     }
-                    throw BotStopException("Max connection error retry attempts reached. Stopping bot...")
+                    throw GameRestartableException("Max connection error retry attempts reached.", dialogName = "connection_error")
                 }
 
                 game.connectionErrorRetryAttempts++
@@ -140,8 +140,34 @@ open class DialogHandler(val game: Game) {
             }
 
             "date_changed" -> {
-                // OK sends the game back to the title screen, which the bot cannot recover from. Leave the dialog up so the user sees why it stopped.
-                throw BotStopException("The date changed and the game will return to the title screen. Stopping bot...")
+                dialog.ok(game.imageUtils)
+                throw GameRestartableException("The date changed; restarting to Home.", dialogName = "date_changed")
+            }
+
+            "account_link" -> {
+                dialog.close(game.imageUtils)
+            }
+
+            "notices" -> {
+                dialog.close(game.imageUtils) || ButtonCloseWide.click(game.imageUtils)
+            }
+
+            "event_home" -> {
+                dialog.close(game.imageUtils)
+            }
+
+            "download_error" -> {
+                val currTime: Long = System.currentTimeMillis()
+                if (currTime - game.lastConnectionErrorRetryTimeMs > game.connectionErrorRetryCooldownTimeMs) {
+                    game.connectionErrorRetryAttempts = 0
+                    game.lastConnectionErrorRetryTimeMs = currTime
+                }
+                if (game.connectionErrorRetryAttempts >= game.maxConnectionErrorRetryAttempts) {
+                    throw GameRestartableException("Max download error retry attempts reached.", dialogName = "download_error")
+                }
+                game.connectionErrorRetryAttempts++
+                dialog.ok(game.imageUtils)
+                game.wait(0.5)
             }
 
             "display_settings" -> {
@@ -161,7 +187,8 @@ open class DialogHandler(val game: Game) {
             }
 
             "session_error" -> {
-                throw BotStopException("Session error. Stopping bot...")
+                dialog.ok(game.imageUtils)
+                throw GameRestartableException("Session error; restarting to Home.", dialogName = "session_error")
             }
 
             // Racing Dialogs.

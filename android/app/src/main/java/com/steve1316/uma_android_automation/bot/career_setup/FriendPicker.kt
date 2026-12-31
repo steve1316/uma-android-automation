@@ -1,12 +1,14 @@
 package com.steve1316.uma_android_automation.bot.career_setup
 
 import android.graphics.Bitmap
+import com.steve1316.automation_library.data.SharedData
 import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.uma_android_automation.MainActivity
 import com.steve1316.uma_android_automation.bot.Game
 import com.steve1316.uma_android_automation.components.ButtonCareerStartFriendRefresh
 import com.steve1316.uma_android_automation.components.IconCareerStartSupportSsr
 import com.steve1316.uma_android_automation.components.IconCareerStartSupportTypes
+import com.steve1316.uma_android_automation.components.IconDialogScrollListTopLeft
 import com.steve1316.uma_android_automation.components.LabelCareerStartDuplicateSupport
 import com.steve1316.uma_android_automation.components.LabelCareerStartLastLogin
 import com.steve1316.uma_android_automation.components.LabelCareerStartTraineeSupport
@@ -31,6 +33,26 @@ private val TYPE_ICON = intArrayOf(-185, -185, 50, 50)
 private val BLOCKED_LABELS = listOf(LabelCareerStartDuplicateSupport, LabelCareerStartTraineeSupport)
 
 /** Where to tap a row, on its title text. */
+internal fun computeFallbackFriendListBox(
+    refreshY: Int,
+    topLeftY: Int?,
+    screenWidth: Int,
+    screenHeight: Int,
+    relX55: Int,
+    relW970: Int,
+    relYMinTop: Int,
+    relYFromRefreshTop: Int,
+    relYBottom: Int,
+): BoundingBox? {
+    val x = relX55.coerceIn(0, (screenWidth - 1).coerceAtLeast(0))
+    val clampedW = relW970.coerceAtMost(screenWidth - x)
+    val y = (topLeftY ?: relYFromRefreshTop.coerceAtLeast(relYMinTop)).coerceIn(0, (screenHeight - 1).coerceAtLeast(0))
+    val bottom = relYBottom.coerceIn(y, screenHeight)
+    val h = bottom - y
+    if (clampedW <= 10 || h <= 20) return null
+    return BoundingBox(x = x, y = y, w = clampedW, h = h)
+}
+
 private const val TAP_DX = 150
 private const val TAP_DY = -90
 
@@ -94,15 +116,45 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
     /** True while the list is filtered differently than the picker found it. */
     val bFilterChanged: Boolean get() = filter.bChanged
 
-    /** The Refresh button, which the list's pill bar is measured from. Found once the dialog is open. */
-    private val refreshAt: Point? by lazy { ButtonCareerStartFriendRefresh.findImageWithBitmap(game.imageUtils, game.imageUtils.getSourceBitmap()) }
+    /** The Refresh button, which the list's pill bar is measured from. Cached only once found. */
+    private var cachedRefreshAt: Point? = null
+    private val refreshAt: Point?
+        get() = cachedRefreshAt ?: ButtonCareerStartFriendRefresh.findImageWithBitmap(game.imageUtils, game.imageUtils.getSourceBitmap())?.also { cachedRefreshAt = it }
 
     /** The list's sort button. */
     private val sortPill: Point?
         get() = refreshAt?.let { Point(game.imageUtils.relX(it.x, SORT_PILL_DX).toDouble(), game.imageUtils.relY(it.y, SORT_PILL_DY).toDouble()) }
 
-    /** The list's place on screen. Found once, since a short filtered list keeps the same frame. */
-    private val listBox: BoundingBox? by lazy { createDialogScrollList(game)?.listBoundingBox }
+    /** The list's place on screen. Cached only once detected cleanly, since a short filtered list can break corner detection. */
+    private var cachedListBox: BoundingBox? = null
+
+    private fun resolveListBox(): BoundingBox? {
+        cachedListBox?.let { return it }
+        createDialogScrollList(game)?.listBoundingBox?.let {
+            cachedListBox = it
+            return it
+        }
+        val refresh = refreshAt ?: return null
+        val bitmap = game.imageUtils.getSourceBitmap()
+        val topLeftY = IconDialogScrollListTopLeft.findImageWithBitmap(game.imageUtils, bitmap)?.y?.toInt()
+        val fallback =
+            computeFallbackFriendListBox(
+                refreshY = refresh.y.toInt(),
+                topLeftY = topLeftY,
+                screenWidth = SharedData.displayWidth,
+                screenHeight = SharedData.displayHeight,
+                relX55 = game.imageUtils.relWidth(55),
+                relW970 = game.imageUtils.relWidth(970),
+                relYMinTop = game.imageUtils.relHeight(260),
+                relYFromRefreshTop = game.imageUtils.relY(refresh.y, -1100),
+                relYBottom = game.imageUtils.relY(refresh.y, READ_BOTTOM_DY + 40),
+            )
+        if (fallback != null) {
+            MessageLog.w(TAG, "[CAREER SETUP] Using geometric fallback Borrow Card list box: $fallback (dialog corner detection returned null).")
+        }
+        // Intentionally do NOT cache fallback so a real corner detection can succeed on later refreshes.
+        return fallback
+    }
 
     /**
      * Borrows the most wanted target card, refreshing the list when none is there. Then falls back to the best card of the type the deck lacks, and last
@@ -111,7 +163,14 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * @param deckCounts How many cards of each type the deck holds, read on Support Formation.
      * @returns True once a card was borrowed.
      */
-    fun pick(deckCounts: Map<String, Int>): Boolean = borrowTarget() || borrowFallback(deckCounts)
+    fun pick(deckCounts: Map<String, Int>): Boolean {
+        // Capture both before filterTo(kinds) narrows the list frame below getListBoundingRegion's height minimum.
+        refreshAt
+        if (cachedListBox == null) {
+            cachedListBox = createDialogScrollList(game)?.listBoundingBox
+        }
+        return borrowTarget() || borrowFallback(deckCounts)
+    }
 
     /**
      * Borrows the most wanted target card in the list, refreshing it while it holds none.
@@ -277,7 +336,16 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * @returns True if the row was tapped.
      */
     private fun borrow(scroll: ScrollList, row: Row): Boolean {
-        val screenY = scroll.bringIntoView(row.contentY, margin = game.imageUtils.relHeight(-BLOCKED_TAG[1])) ?: return false
+        val screenY =
+            scroll.bringIntoView(
+                row.contentY,
+                margin = game.imageUtils.relHeight(-BLOCKED_TAG[1]),
+                bottomMargin = game.imageUtils.relHeight(40),
+            )
+        if (screenY == null) {
+            MessageLog.w(TAG, "[CAREER SETUP] Could not bring ${row.label} (contentY=${row.contentY}) into Borrow Card view.")
+            return false
+        }
         MessageLog.i(TAG, "[CAREER SETUP] Borrowing ${row.label}.")
         tapAnchored(game, Point(row.anchorX.toDouble(), screenY.toDouble()), TAP_DX, TAP_DY)
         game.wait(1.5)
@@ -310,7 +378,7 @@ class FriendPicker(private val game: Game, private val settings: CareerSetupSett
      * @returns The list, or null if it was not found.
      */
     private fun trackedScroll(): ScrollList? {
-        val box = listBox
+        val box = resolveListBox()
         val refresh = refreshAt
         if (box == null || refresh == null) return null.also { MessageLog.w(TAG, "[CAREER SETUP] Borrow Card list not found.") }
         return ScrollList.fromBoundingBox(game, box).also { it.readBottom = game.imageUtils.relY(refresh.y, READ_BOTTOM_DY + 40) }

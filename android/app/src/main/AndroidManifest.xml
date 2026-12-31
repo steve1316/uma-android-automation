@@ -34,6 +34,9 @@
     <!--Grants permission for the automation library's AppUpdater to install a downloaded app update. Android still asks the user to confirm every install.-->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!--Grants fallback permission to kill background game processes during crash/hang recovery on Android < 14.-->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+
     <application
         android:name=".MainApplication"
         android:allowBackup="false"
