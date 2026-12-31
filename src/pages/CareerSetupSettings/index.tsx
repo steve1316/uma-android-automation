@@ -250,6 +250,13 @@ const CareerSetupSettings = () => {
                                 checked={dailiesSettings.startCareerWhenDone}
                                 onCheckedChange={(checked) => updateDailies({ startCareerWhenDone: checked })}
                             />
+                            <ToggleSetting
+                                id="career-setup-use-event-boost"
+                                title="Use Event Boost (2x TP)"
+                                description="Enable Event Boost for double event points if it is available when you have enough TP."
+                                checked={settings.useEventBoost}
+                                onCheckedChange={(checked) => updateCareerSetup({ useEventBoost: checked })}
+                            />
                         </Section>
 
                         <Section label="Trainee">

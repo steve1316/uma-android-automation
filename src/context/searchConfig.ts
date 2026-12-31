@@ -1324,6 +1324,12 @@ const searchConfig: SearchOption[] = [
         page: "CareerSetupSettings",
     },
     {
+        id: "career-setup-use-event-boost",
+        title: "Use Event Boost (2x TP)",
+        description: "Enable Event Boost for double event points if it is available when you have enough TP.",
+        page: "CareerSetupSettings",
+    },
+    {
         id: "career-setup-restore-list-filters",
         title: "Restore List Filters",
         description:

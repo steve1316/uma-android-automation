@@ -102,7 +102,8 @@ function buildCareerSetupSection(settings: Settings): string {
 🔄 Friend Max Refreshes: ${c.friendMaxRefreshes}
 🧬 Evolve Skills On Completion: ${tick(c.evolveSkillsOnCompletion)}
 ⏭️ Start the Next Career When Done: ${tick(c.startNextCareerWhenDone)}
-🔍 Restore List Filters: ${tick(c.restoreListFilters)}`
+🔍 Restore List Filters: ${tick(c.restoreListFilters)}
+⚡ Use Event Boost (2x TP): ${tick(c.useEventBoost)}`
 }
 
 /** The banner text that marks a Dailies run, also read by the event log parser. */
