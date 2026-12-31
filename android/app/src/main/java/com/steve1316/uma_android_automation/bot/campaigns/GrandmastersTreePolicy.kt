@@ -357,10 +357,20 @@ object GrandmastersTreePolicy {
      *   run-up. Any other follows the blue and yellow rule.
      * @param point Where the decision is made.
      * @param bestSupports Supports on the best facility, for a decision on the Training screen. It is 0 when no facility can be trained.
+     * @param maxWaitTurns Maximum turns a full tree may wait before forcing absorption: 0 = never wait, 1 = 1 turn max, 2 = 2 turns max.
      * @return True to absorb now.
      */
-    fun shouldAbsorb(state: TreeState, wisdom: Goddess?, point: AbsorbPoint, bestSupports: Int = 0): Boolean {
-        val heldTooLong = state.turnsHeld >= MAX_HOLD
+    fun shouldAbsorb(
+        state: TreeState,
+        wisdom: Goddess?,
+        point: AbsorbPoint,
+        bestSupports: Int = 0,
+        maxWaitTurns: Int = MAX_HOLD_WITHOUT_TRAINING,
+    ): Boolean {
+        val maxWait = maxWaitTurns.coerceIn(0, MAX_HOLD_WITHOUT_TRAINING)
+        if (maxWait == 0 || state.turnsHeld >= maxWait) return true
+
+        val heldTooLong = state.turnsHeld >= minOf(MAX_HOLD, maxWait)
         val redNotWasted = state.energy <= RED_ENERGY_MAX || state.isRaceDay || heldTooLong
 
         // A red in the final phase waits for the final race, unless it brings the first goddess to the gold hint level.
@@ -380,7 +390,7 @@ object GrandmastersTreePolicy {
             // A red waits for its Late December race day, or the turn before when that day has no career race. The wait counts from the turn the
             // tree was seen full, so a red that filled too early never drifts into the window.
             val readyDay = state.day - state.turnsHeld
-            val gate = RED_GATES.entries.firstOrNull { (gate, maxHold) -> state.day <= gate && gate - readyDay <= maxHold }?.key ?: return redNotWasted
+            val gate = RED_GATES.entries.firstOrNull { (gate, maxHold) -> state.day <= gate && gate - readyDay <= minOf(maxHold, maxWait) }?.key ?: return redNotWasted
             return state.day >= (if (state.lateDecHasCareerRace) gate else gate - 1)
         }
 
@@ -388,9 +398,9 @@ object GrandmastersTreePolicy {
         // In Senior Year's red run-up, hold for 1 turn when nothing is trainable so resting does not waste the Wisdom; Classic Year discards it to protect the turn-48 red tree.
         val runUpAbsorb = redRunUp && (state.day < SENIOR_YEAR_START || bestSupports > 0 || heldTooLong)
         return when {
-            point == AbsorbPoint.TRAINING -> bestSupports >= GOOD_SUPPORTS || (heldTooLong && bestSupports > 0) || state.turnsHeld >= MAX_HOLD_WITHOUT_TRAINING || runUpAbsorb
+            point == AbsorbPoint.TRAINING -> bestSupports >= GOOD_SUPPORTS || (heldTooLong && bestSupports > 0) || state.turnsHeld >= maxWait || runUpAbsorb
             point == AbsorbPoint.RACE || state.isRaceDay -> state.day in RED_GATES.keys || heldTooLong
-            else -> state.turnsHeld >= MAX_HOLD_WITHOUT_TRAINING
+            else -> state.turnsHeld >= maxWait
         }
     }
 

@@ -184,8 +184,9 @@ class GrandmastersTreePolicyTest {
             assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 46, slots = FULL_RED, energy = 30))
             assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 47, slots = FULL_RED, held = 1))
             assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 48, slots = FULL_RED, held = 2, isRaceDay = true))
-            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 71, slots = FULL_RED, held = 2))
-            assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 72, slots = FULL_RED, held = 3, isRaceDay = true))
+            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 71, slots = FULL_RED, held = 1))
+            assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 71, slots = FULL_RED, held = 2))
+            assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 72, slots = FULL_RED, held = 2, isRaceDay = true))
         }
 
         @Test
@@ -210,7 +211,8 @@ class GrandmastersTreePolicyTest {
 
         @Test
         fun `a red in the final phase waits for the final race`() {
-            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 77, slots = FULL_RED, energy = 30, held = 3))
+            assertFalse(absorbs(RED, AbsorbPoint.HOME, day = 77, slots = FULL_RED, energy = 30, held = 1))
+            assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 77, slots = FULL_RED, energy = 30, held = 2))
             assertTrue(absorbs(RED, AbsorbPoint.HOME, day = 78, slots = FULL_RED, isRaceDay = true))
         }
 
@@ -290,6 +292,55 @@ class GrandmastersTreePolicyTest {
             // The final race day shows no Fragments panel, so a tree that filled on turn 77 still has an empty slot in the last read.
             val lastRead = List(7) { YELLOW } + null
             assertTrue(absorbs(null, AbsorbPoint.HOME, day = 78, slots = lastRead, energy = 100, isRaceDay = true))
+        }
+
+        @Test
+        fun `maxWaitTurns 0 never waits for any colour or absorb point`() {
+            fun immediate(wisdom: Goddess?, point: AbsorbPoint, day: Int = 20, slots: List<Goddess?> = FULL_BLUE, energy: Int = 100, isRaceDay: Boolean = false) =
+                GrandmastersTreePolicy.shouldAbsorb(state(day, slots = slots, energy = energy, isRaceDay = isRaceDay, turnsHeld = 0), wisdom, point, bestSupports = 0, maxWaitTurns = 0)
+
+            assertTrue(immediate(BLUE, AbsorbPoint.HOME))
+            assertTrue(immediate(BLUE, AbsorbPoint.TRAINING))
+            assertTrue(immediate(BLUE, AbsorbPoint.RACE, isRaceDay = true))
+            assertTrue(immediate(YELLOW, AbsorbPoint.HOME))
+            assertTrue(immediate(RED, AbsorbPoint.HOME, day = 10, slots = FULL_RED, energy = 100))
+            assertTrue(immediate(RED, AbsorbPoint.HOME, day = 46, slots = FULL_RED, energy = 100))
+            assertTrue(immediate(RED, AbsorbPoint.HOME, day = 74, slots = FULL_RED, energy = 100))
+            assertTrue(immediate(null, AbsorbPoint.HOME, slots = TIED_WITH_RED, energy = 100))
+        }
+
+        @Test
+        fun `maxWaitTurns 1 holds on turn 0 when warranted and forces absorb at turnsHeld 1`() {
+            fun wait1(wisdom: Goddess?, point: AbsorbPoint, day: Int = 20, slots: List<Goddess?> = FULL_BLUE, energy: Int = 80, held: Int = 0, supports: Int = 0) =
+                GrandmastersTreePolicy.shouldAbsorb(state(day, slots = slots, energy = energy, turnsHeld = held), wisdom, point, bestSupports = supports, maxWaitTurns = 1)
+
+            // Turn 0 still respects holding conditions.
+            assertFalse(wait1(BLUE, AbsorbPoint.HOME, held = 0))
+            assertFalse(wait1(BLUE, AbsorbPoint.TRAINING, held = 0, supports = 0))
+            assertFalse(wait1(RED, AbsorbPoint.HOME, day = 10, slots = FULL_RED, energy = 80, held = 0))
+            assertFalse(wait1(RED, AbsorbPoint.HOME, day = 47, slots = FULL_RED, energy = 80, held = 0))
+            assertFalse(wait1(RED, AbsorbPoint.HOME, day = 74, slots = FULL_RED, energy = 80, held = 0))
+
+            // Turn 1 forces absorb across all colours and points.
+            assertTrue(wait1(BLUE, AbsorbPoint.HOME, held = 1))
+            assertTrue(wait1(BLUE, AbsorbPoint.TRAINING, held = 1, supports = 0))
+            assertTrue(wait1(RED, AbsorbPoint.HOME, day = 10, slots = FULL_RED, energy = 80, held = 1))
+            assertTrue(wait1(RED, AbsorbPoint.HOME, day = 47, slots = FULL_RED, energy = 80, held = 1))
+            assertTrue(wait1(RED, AbsorbPoint.HOME, day = 74, slots = FULL_RED, energy = 80, held = 1))
+        }
+
+        @Test
+        fun `maxWaitTurns 2 preserves 1-2 turn behavior and caps Late Dec and final-phase red waits`() {
+            fun wait2(wisdom: Goddess?, point: AbsorbPoint, day: Int = 20, slots: List<Goddess?> = FULL_BLUE, energy: Int = 80, held: Int = 0, supports: Int = 0) =
+                GrandmastersTreePolicy.shouldAbsorb(state(day, slots = slots, energy = energy, turnsHeld = held), wisdom, point, bestSupports = supports, maxWaitTurns = 2)
+
+            assertFalse(wait2(BLUE, AbsorbPoint.HOME, held = 0))
+            assertFalse(wait2(BLUE, AbsorbPoint.HOME, held = 1))
+            assertTrue(wait2(BLUE, AbsorbPoint.HOME, held = 2))
+            assertFalse(wait2(RED, AbsorbPoint.HOME, day = 71, slots = FULL_RED, held = 1))
+            assertTrue(wait2(RED, AbsorbPoint.HOME, day = 71, slots = FULL_RED, held = 2))
+            assertFalse(wait2(RED, AbsorbPoint.HOME, day = 75, slots = FULL_RED, held = 1))
+            assertTrue(wait2(RED, AbsorbPoint.HOME, day = 76, slots = FULL_RED, held = 2))
         }
     }
 

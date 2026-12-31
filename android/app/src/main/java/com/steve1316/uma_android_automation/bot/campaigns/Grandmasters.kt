@@ -3,6 +3,7 @@ package com.steve1316.uma_android_automation.bot.campaigns
 import android.graphics.Bitmap
 import com.steve1316.automation_library.utils.BotHold
 import com.steve1316.automation_library.utils.MessageLog
+import com.steve1316.automation_library.utils.SettingsHelper
 import com.steve1316.uma_android_automation.bot.Campaign
 import com.steve1316.uma_android_automation.bot.DialogHandlerResult
 import com.steve1316.uma_android_automation.bot.Game
@@ -137,6 +138,10 @@ class Grandmasters(game: Game) : Campaign(game) {
     override val finalPhaseTurns: Int = 6
 
     override val finalPhaseLabel: String = "Final"
+
+    /** Maximum turns a ready Divine Wisdom may wait before forcing absorption (0 = never wait, 1 = 1 turn max, 2 = 2 turns max). */
+    private val wisdomMaxWaitTurns: Int =
+        SettingsHelper.getIntSetting("scenarioOverrides", "grandmastersWisdomMaxWaitTurns", 2).coerceIn(0, 2)
 
     /** The three Insight Levels, read from the Insight Tree once per run and bumped on each absorb. Null until read. */
     var levels: InsightLevels? = null
@@ -275,10 +280,10 @@ class Grandmasters(game: Game) : Campaign(game) {
         val wisdom = if (panelHidden && null in state.slots) null else GrandmastersTreePolicy.wisdomColour(state.slots)
         val wisdomLabel = GrandmastersTreePolicy.describeWisdomColour(state.slots, wisdom, panelHidden)
         val slotLetters = state.slots.joinToString("") { it?.name?.take(1) ?: "." }
-        val absorb = GrandmastersTreePolicy.shouldAbsorb(state, wisdom, point, bestSupports)
+        val absorb = GrandmastersTreePolicy.shouldAbsorb(state, wisdom, point, bestSupports, maxWaitTurns = wisdomMaxWaitTurns)
         MessageLog.i(
             TAG,
-            "[GRANDMASTERS] Divine Wisdom ready ($wisdomLabel, held ${state.turnsHeld} turn(s), energy ${state.energy}, levels ${state.levels}, slots $slotLetters): " +
+            "[GRANDMASTERS] Divine Wisdom ready ($wisdomLabel, held ${state.turnsHeld} turn(s), maxWait=$wisdomMaxWaitTurns, energy ${state.energy}, levels ${state.levels}, slots $slotLetters): " +
                 if (absorb) "absorbing now." else "holding.",
         )
         return absorb && absorbWisdom(wisdom, fromTraining = point == AbsorbPoint.TRAINING)

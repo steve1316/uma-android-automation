@@ -339,6 +339,7 @@ ${longTargetsString}${formatAdvancedScoringSection(settings.training)}
 🎚️ Grand Live Lesson Stat Priority: ${(settings.scenarioOverrides?.grandLiveLessonStatPriority ?? []).length === 0 ? "Global" : (settings.scenarioOverrides?.grandLiveLessonStatPriority ?? []).join(" > ")}
 💡 Grand Live Lesson Skill Hint Priority: ${(settings.scenarioOverrides?.grandLiveLessonHintPriority ?? []).length === 0 ? "None" : (settings.scenarioOverrides?.grandLiveLessonHintPriority ?? []).join(" > ")}
 🎵 Grand Live Song Priority: ${(settings.scenarioOverrides?.grandLiveSongPriority ?? []).length === 0 ? "None" : (settings.scenarioOverrides?.grandLiveSongPriority ?? []).join(" > ")}
+🌳 Grandmasters Wisdom Max Wait: ${(() => { const w = settings.scenarioOverrides?.grandmastersWisdomMaxWaitTurns ?? 2; return w === 0 ? "0 (Never wait)" : w === 1 ? "1 turn max" : `${w} turns max` })()}
 
 ${buildCareerSetupSection(settings)}
 

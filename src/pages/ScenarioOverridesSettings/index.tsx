@@ -32,7 +32,14 @@ import { SPACING } from "../../lib/spacing"
 import { RADII } from "../../lib/radii"
 
 /** Scenarios that currently have a dedicated set of overrides on this page. Only these appear in the campaign picker, since picking any other scenario would render nothing. */
-const SCENARIOS_WITH_OVERRIDES = ["Trackblazer", "Unity Cup", "URA Finale", "Grand Live"] as const
+const SCENARIOS_WITH_OVERRIDES = ["Trackblazer", "Unity Cup", "URA Finale", "Grand Live", "Grandmasters"] as const
+
+/** Options for the Grandmasters Divine Wisdom max-wait picker. */
+const GRANDMASTERS_WISDOM_WAIT_OPTIONS = [
+    { value: 0, pill: "Never wait", label: "Never wait - absorb immediately on the first turn ready" },
+    { value: 1, pill: "1 turn max", label: "1 turn max - wait at most 1 turn before absorbing" },
+    { value: 2, pill: "2 turns max", label: "2 turns max - default policy, capped at 2 turns" },
+] as const
 
 /** Options for the URA Finale Happy Meek duel training-bias picker. The `value` doubles as the short text shown in the row's right-side pill. */
 const DUEL_BIAS_OPTIONS = [
@@ -190,6 +197,7 @@ const ScenarioOverridesSettings = () => {
     const [showResetAll, setShowResetAll] = useState(false)
     const [scenarioPickerOpen, setScenarioPickerOpen] = useState(false)
     const [duelBiasPickerOpen, setDuelBiasPickerOpen] = useState(false)
+    const [wisdomWaitPickerOpen, setWisdomWaitPickerOpen] = useState(false)
     const [lessonPriorityPickerOpen, setLessonPriorityPickerOpen] = useState(false)
     const [lessonStatPriorityPickerOpen, setLessonStatPriorityPickerOpen] = useState(false)
     const [lessonHintPriorityPickerOpen, setLessonHintPriorityPickerOpen] = useState(false)
@@ -335,6 +343,11 @@ const ScenarioOverridesSettings = () => {
         updateOverrideSetting("grandLiveSongPriority", defaultSettings.scenarioOverrides.grandLiveSongPriority)
     }, [updateOverrideSetting, defaultSettings])
 
+    /** Reset the Grandmasters Insight Tree section to defaults. */
+    const resetGrandmastersDefaults = useCallback(() => {
+        updateOverrideSetting("grandmastersWisdomMaxWaitTurns", defaultSettings.scenarioOverrides.grandmastersWisdomMaxWaitTurns)
+    }, [updateOverrideSetting, defaultSettings])
+
     /** Reset the currently-edited scenario's overrides to defaults. */
     const resetAllDefaults = useCallback(() => {
         if (activeCampaign === "Unity Cup") {
@@ -344,6 +357,8 @@ const ScenarioOverridesSettings = () => {
             resetUraFinaleDefaults()
         } else if (activeCampaign === "Grand Live") {
             resetGrandLiveDefaults()
+        } else if (activeCampaign === "Grandmasters") {
+            resetGrandmastersDefaults()
         } else {
             resetRacingDefaults()
             resetEnergyDefaults()
@@ -363,6 +378,7 @@ const ScenarioOverridesSettings = () => {
         resetUnityCupRacingDefaults,
         resetUraFinaleDefaults,
         resetGrandLiveDefaults,
+        resetGrandmastersDefaults,
     ])
 
     const styles = useMemo(
@@ -1034,6 +1050,30 @@ const ScenarioOverridesSettings = () => {
                                     </Section>
                                 )}
 
+                                {activeCampaign === "Grandmasters" && (
+                                    <Section label="Insight Tree" collapsible labelRight={makeResetLink(resetGrandmastersDefaults)}>
+                                        <SearchableItem
+                                            id="grandmasters-wisdom-max-wait-turns"
+                                            title="Divine Wisdom Max Wait Turns"
+                                            description="Maximum turns a ready Divine Wisdom may wait before forcing absorption. Choose Never wait to absorb immediately on any screen, 1 turn max, or 2 turns max (default)."
+                                        >
+                                            <Row
+                                                title="Divine Wisdom Max Wait"
+                                                description="Control whether a ready Divine Wisdom burst can be held for better training, energy, or race timing."
+                                                onPress={() => setWisdomWaitPickerOpen(true)}
+                                                right={
+                                                    <ValuePill
+                                                        label={
+                                                            GRANDMASTERS_WISDOM_WAIT_OPTIONS.find((o) => o.value === scenarioOverrides.grandmastersWisdomMaxWaitTurns)?.pill ??
+                                                            "2 turns max"
+                                                        }
+                                                    />
+                                                }
+                                            />
+                                        </SearchableItem>
+                                    </Section>
+                                )}
+
                                 {/* Reset All footer */}
                                 <Pressable
                                     onPress={() => setShowResetAll(true)}
@@ -1127,6 +1167,27 @@ const ScenarioOverridesSettings = () => {
                 </View>
             </SheetModal>
 
+            <SheetModal
+                visible={wisdomWaitPickerOpen}
+                onRequestClose={() => setWisdomWaitPickerOpen(false)}
+                header={<ModalHeader title="DIVINE WISDOM MAX WAIT" onClose={() => setWisdomWaitPickerOpen(false)} />}
+                footer={null}
+            >
+                <View style={modalShellStyles.modalBodyList}>
+                    {GRANDMASTERS_WISDOM_WAIT_OPTIONS.map((o) => (
+                        <ModalRadioRow
+                            key={o.value}
+                            label={o.label}
+                            selected={o.value === scenarioOverrides.grandmastersWisdomMaxWaitTurns}
+                            onPress={() => {
+                                updateOverrideSetting("grandmastersWisdomMaxWaitTurns", o.value)
+                                setWisdomWaitPickerOpen(false)
+                            }}
+                        />
+                    ))}
+                </View>
+            </SheetModal>
+
             <PriorityPickerSheet
                 visible={lessonPriorityPickerOpen}
                 onClose={() => setLessonPriorityPickerOpen(false)}
@@ -1135,6 +1196,27 @@ const ScenarioOverridesSettings = () => {
                 selected={scenarioOverrides.grandLiveLessonEffectPriority}
                 onChange={(next) => updateOverrideSetting("grandLiveLessonEffectPriority", next)}
             />
+
+            <SheetModal
+                visible={wisdomWaitPickerOpen}
+                onRequestClose={() => setWisdomWaitPickerOpen(false)}
+                header={<ModalHeader title="DIVINE WISDOM MAX WAIT" onClose={() => setWisdomWaitPickerOpen(false)} />}
+                footer={null}
+            >
+                <View style={modalShellStyles.modalBodyList}>
+                    {GRANDMASTERS_WISDOM_WAIT_OPTIONS.map((o) => (
+                        <ModalRadioRow
+                            key={o.value}
+                            label={o.label}
+                            selected={o.value === scenarioOverrides.grandmastersWisdomMaxWaitTurns}
+                            onPress={() => {
+                                updateOverrideSetting("grandmastersWisdomMaxWaitTurns", o.value)
+                                setWisdomWaitPickerOpen(false)
+                            }}
+                        />
+                    ))}
+                </View>
+            </SheetModal>
 
             <PriorityPickerSheet
                 visible={lessonStatPriorityPickerOpen}
@@ -1145,6 +1227,27 @@ const ScenarioOverridesSettings = () => {
                 onChange={(next) => updateOverrideSetting("grandLiveLessonStatPriority", next)}
             />
 
+            <SheetModal
+                visible={wisdomWaitPickerOpen}
+                onRequestClose={() => setWisdomWaitPickerOpen(false)}
+                header={<ModalHeader title="DIVINE WISDOM MAX WAIT" onClose={() => setWisdomWaitPickerOpen(false)} />}
+                footer={null}
+            >
+                <View style={modalShellStyles.modalBodyList}>
+                    {GRANDMASTERS_WISDOM_WAIT_OPTIONS.map((o) => (
+                        <ModalRadioRow
+                            key={o.value}
+                            label={o.label}
+                            selected={o.value === scenarioOverrides.grandmastersWisdomMaxWaitTurns}
+                            onPress={() => {
+                                updateOverrideSetting("grandmastersWisdomMaxWaitTurns", o.value)
+                                setWisdomWaitPickerOpen(false)
+                            }}
+                        />
+                    ))}
+                </View>
+            </SheetModal>
+
             <PriorityPickerSheet
                 visible={lessonHintPriorityPickerOpen}
                 onClose={() => setLessonHintPriorityPickerOpen(false)}
@@ -1153,6 +1256,27 @@ const ScenarioOverridesSettings = () => {
                 selected={scenarioOverrides.grandLiveLessonHintPriority}
                 onChange={(next) => updateOverrideSetting("grandLiveLessonHintPriority", next)}
             />
+
+            <SheetModal
+                visible={wisdomWaitPickerOpen}
+                onRequestClose={() => setWisdomWaitPickerOpen(false)}
+                header={<ModalHeader title="DIVINE WISDOM MAX WAIT" onClose={() => setWisdomWaitPickerOpen(false)} />}
+                footer={null}
+            >
+                <View style={modalShellStyles.modalBodyList}>
+                    {GRANDMASTERS_WISDOM_WAIT_OPTIONS.map((o) => (
+                        <ModalRadioRow
+                            key={o.value}
+                            label={o.label}
+                            selected={o.value === scenarioOverrides.grandmastersWisdomMaxWaitTurns}
+                            onPress={() => {
+                                updateOverrideSetting("grandmastersWisdomMaxWaitTurns", o.value)
+                                setWisdomWaitPickerOpen(false)
+                            }}
+                        />
+                    ))}
+                </View>
+            </SheetModal>
 
             <PriorityPickerSheet
                 visible={songPriorityPickerOpen}

@@ -327,6 +327,8 @@ export interface Settings {
         grandLiveLessonStatPriority: string[]
         grandLiveLessonHintPriority: string[]
         grandLiveSongPriority: string[]
+        /** Maximum turns Grandmasters Divine Wisdom may wait before forcing absorption: 0 = never wait, 1 = 1 turn max, 2 = 2 turns max. */
+        grandmastersWisdomMaxWaitTurns: number
     }
 }
 
@@ -667,6 +669,7 @@ export const defaultSettings: Settings = {
         grandLiveLessonStatPriority: [],
         grandLiveLessonHintPriority: [],
         grandLiveSongPriority: [],
+        grandmastersWisdomMaxWaitTurns: 2,
     },
 }
 
