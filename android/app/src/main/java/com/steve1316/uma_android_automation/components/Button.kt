@@ -25,7 +25,7 @@ private fun button(name: String, region: IntArray = intArrayOf(0, 0, 0, 0), conf
 
 val ButtonAgenda = button("agenda", Region.bottomHalf)
 val ButtonAutoSelect = button("auto_select")
-val ButtonBack = button("back", Region.bottomHalf)
+val ButtonBack = button("back", Region.bottomLeftFifth)
 val ButtonBackGreen = button("back_green", Region.bottomHalf)
 val ButtonBeginShowdown = button("begin_showdown")
 val ButtonBorrowSupportCard = button("borrow_support_card")

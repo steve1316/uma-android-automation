@@ -3273,6 +3273,10 @@ abstract class Campaign(game: Game) : Task(game) {
                 MessageLog.i(TAG, "[INFO] Campaign-specific checks complete.")
             } else if (handledAsKnownScreen { handleInheritanceEvent(miscBitmap) }) {
                 // If the bot is at the Inheritance screen, then accept the inheritance.
+            } else if (checkTrainingEventScreen(miscBitmap)) {
+                recordTick(TickOutcome.KNOWN)
+                // Re-check on the fresh miscBitmap in case a Training Event finished animating in after tickBitmap, before misc checks can click through it.
+                handleTrainingEvent()
             } else if (performMiscChecks(miscBitmap)) {
                 MessageLog.i(TAG, "[INFO] Misc checks complete.")
                 checkFrozenScreen(miscBitmap)

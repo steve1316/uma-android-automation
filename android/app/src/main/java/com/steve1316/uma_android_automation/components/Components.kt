@@ -37,6 +37,9 @@ object Region {
     /** Right half of the bottom quarter of the screen, where the "Now Loading..." text appears. */
     val bottomRightQuarter = IntArray(4)
 
+    /** Left half of the bottom fifth of the screen, where the footer "Back" button appears. */
+    val bottomLeftFifth = IntArray(4)
+
     init {
         refresh()
     }
@@ -59,6 +62,7 @@ object Region {
         intArrayOf(w - (w / 3), 0, w / 3, h - (h / 3)).copyInto(topRightThird)
         intArrayOf(w / 2, 0, w / 2, h / 6).copyInto(topRightSixth)
         intArrayOf(w / 2, h - (h / 4), w / 2, h / 4).copyInto(bottomRightQuarter)
+        intArrayOf(0, h - (h / 5), w / 2, h / 5).copyInto(bottomLeftFifth)
     }
 }
 
