@@ -1170,13 +1170,10 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
         /** Failure-chance ceiling allowed for a Wit rainbow training so it is kept over resting even at 20-30% fail rate. */
         const val WIT_RAINBOW_MAX_FAILURE_CHANCE = 30
 
-        /** Physical failure-chance threshold (~10%) at or above which a safe Wit turn is preferred to recover energy instead of draining energy at risk. */
+        /** Physical failure-chance threshold (~10%) at or above which a safe rainbow Wit turn is preferred to recover energy instead of draining energy at risk. */
         const val WIT_PREFERRED_MIN_PHYSICAL_FAIL = 8
 
-        /** Minimum total stat gain required for Wit to be preferred over a ~10%-fail physical training. */
-        const val WIT_PREFERRED_MIN_TOTAL_GAIN = 15
-
-        /** Minimum Wit-to-picked score ratio required to swap from a ~10%-fail physical training to Wit. */
+        /** Minimum Wit-to-picked score ratio required to swap from a ~10%-fail physical training to rainbow Wit. */
         const val WIT_PREFERRED_MIN_SCORE_RATIO = 0.35
 
         /**
@@ -1190,8 +1187,8 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
 
         /**
          * When the top-scored training is a physical facility sitting around ~10%+ failure risk (non-multi-rainbow),
-         * prefer a safe Wit turn (`fail <= maxWitFail`) that recovers energy instead of draining it, provided Wit is
-         * genuinely competitive in value.
+         * prefer a safe **rainbow** Wit turn (`numRainbow > 0`, `fail <= maxWitFail`) that recovers energy instead of
+         * draining it, provided Wit is genuinely competitive in value. Raw non-rainbow Wit is never swapped in.
          */
         fun shouldPreferWitAtRiskThreshold(
             picked: TrainingOption,
@@ -1203,10 +1200,9 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             if (picked.name == StatName.WIT || wit.name != StatName.WIT) return false
             if (picked.failureChance < WIT_PREFERRED_MIN_PHYSICAL_FAIL) return false
             if (picked.numRainbow >= 2) return false
+            if (wit.numRainbow <= 0) return false
             val maxWitFail = maxOf(maxFailureChance, 5)
             if (wit.failureChance < 0 || wit.failureChance > maxWitFail) return false
-            val witTotalGain = wit.statGains.values.sum()
-            if (witTotalGain < WIT_PREFERRED_MIN_TOTAL_GAIN && wit.numRainbow == 0) return false
             return pickedScore <= 0.0 || witScore >= pickedScore * WIT_PREFERRED_MIN_SCORE_RATIO
         }
 
@@ -2987,7 +2983,7 @@ open class Training(protected val game: Game, protected val campaign: Campaign) 
             ) {
                 MessageLog.i(
                     TAG,
-                    "[TRAINING] Preferring WIT (fail=${witEntry.key.failureChance}%, score=${String.format("%.2f", witEntry.value)}) over " +
+                    "[TRAINING] Preferring rainbow WIT (fail=${witEntry.key.failureChance}%, rainbows=${witEntry.key.numRainbow}, score=${String.format("%.2f", witEntry.value)}) over " +
                         "${scoredBest.key.name} (fail=${scoredBest.key.failureChance}%, score=${String.format("%.2f", scoredBest.value)}) to recover energy at ~10%+ risk.",
                 )
                 witEntry.key
