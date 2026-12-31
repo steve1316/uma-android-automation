@@ -95,6 +95,48 @@ class CareerSetupTest {
         }
     }
 
+    /** Unit tests for the Recover TP row ladder and per-session refill cap. */
+    @DisplayName("Auto-Restore TP")
+    @Nested
+    inner class AutoRestoreTpTest {
+        @Test
+        @DisplayName("Picks Toughness 30, then Star Fruit, then Carats, respecting each toggle")
+        fun ladderOrder() {
+            assertEquals(
+                TpRestoreRowChoice.Use(TpRestoreItem.TOUGHNESS_30),
+                chooseTpRestoreRow(hasToughness30 = true, allowToughness30 = true, hasStarFruit = true, allowStarFruit = true, hasCarats = true, allowCarats = true),
+            )
+            assertEquals(
+                TpRestoreRowChoice.Use(TpRestoreItem.STAR_FRUIT),
+                chooseTpRestoreRow(hasToughness30 = false, allowToughness30 = true, hasStarFruit = true, allowStarFruit = true, hasCarats = true, allowCarats = true),
+            )
+            assertEquals(
+                TpRestoreRowChoice.Use(TpRestoreItem.CARATS),
+                chooseTpRestoreRow(hasToughness30 = false, allowToughness30 = true, hasStarFruit = false, allowStarFruit = true, hasCarats = true, allowCarats = true),
+            )
+            assertEquals(
+                TpRestoreRowChoice.Use(TpRestoreItem.CARATS),
+                chooseTpRestoreRow(hasToughness30 = true, allowToughness30 = false, hasStarFruit = true, allowStarFruit = false, hasCarats = true, allowCarats = true),
+            )
+            assertEquals(
+                TpRestoreRowChoice.NoneAllowedOrAvailable,
+                chooseTpRestoreRow(hasToughness30 = false, allowToughness30 = true, hasStarFruit = false, allowStarFruit = true, hasCarats = true, allowCarats = false),
+            )
+        }
+
+        @Test
+        @DisplayName("Enforces the per-session restore cap before continuing past low TP")
+        fun sessionCap() {
+            assertEquals(5, DEFAULT_MAX_TP_RESTORES)
+            assertFalse(tpRestoreLimitReached(restoresUsed = 4, maxRestores = 5))
+            assertTrue(tpRestoreLimitReached(restoresUsed = 5, maxRestores = 5))
+            assertTrue(tpRestoreLimitReached(restoresUsed = 0, maxRestores = 0))
+            assertFalse(shouldProceedPastLowTpCheck(autoRestoreTp = false, restoresUsed = 0, maxRestores = 5))
+            assertTrue(shouldProceedPastLowTpCheck(autoRestoreTp = true, restoresUsed = 4, maxRestores = 5))
+            assertFalse(shouldProceedPastLowTpCheck(autoRestoreTp = true, restoresUsed = 5, maxRestores = 5))
+        }
+    }
+
     /** Unit tests for reading TP from the fill of the TP bar, with pixel colours taken from device screenshots at 1080x1920. */
     @Nested
     @DisplayName("Reading TP from the Scenario Select TP bar")

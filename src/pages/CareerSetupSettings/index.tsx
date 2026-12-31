@@ -259,6 +259,70 @@ const CareerSetupSettings = () => {
                             />
                         </Section>
 
+                        <Section label="TP Restore">
+                            <View>
+                                <ToggleSetting
+                                    id="career-setup-auto-restore-tp"
+                                    title="Auto-Restore TP When Low"
+                                    description="When TP cannot pay for a career, opens the Recover TP picker and restores using the enabled sources below instead of stopping immediately."
+                                    checked={settings.autoRestoreTp}
+                                    onCheckedChange={(checked) => updateCareerSetup({ autoRestoreTp: checked })}
+                                />
+                                {settings.autoRestoreTp && settings.allowCaratsForTpRestore && (
+                                    <WarningContainer style={{ marginBottom: SPACING.md }}>
+                                        Warning: Carat TP spending is enabled. Each Start click is capped at {settings.tpRestoreMaxPerSession} restore(s), and the bot stops if Purchase Carats appears.
+                                    </WarningContainer>
+                                )}
+                            </View>
+                            {settings.autoRestoreTp && (
+                                <>
+                                    <ToggleSetting
+                                        id="career-setup-allow-toughness-30"
+                                        title="Use Toughness 30"
+                                        description="First choice in the Recover TP picker."
+                                        checked={settings.allowToughness30ForTpRestore}
+                                        onCheckedChange={(checked) => updateCareerSetup({ allowToughness30ForTpRestore: checked })}
+                                    />
+                                    <ToggleSetting
+                                        id="career-setup-allow-star-fruit"
+                                        title="Use Star Fruit"
+                                        description="Used when Toughness 30 is empty or turned off."
+                                        checked={settings.allowStarFruitForTpRestore}
+                                        onCheckedChange={(checked) => updateCareerSetup({ allowStarFruitForTpRestore: checked })}
+                                    />
+                                    <ToggleSetting
+                                        id="career-setup-allow-carats-tp"
+                                        title="Allow Carats for TP Restore"
+                                        description="Spend Carats when allowed items are empty or turned off. Turn off to stop instead of spending Carats."
+                                        checked={settings.allowCaratsForTpRestore}
+                                        onCheckedChange={(checked) => updateCareerSetup({ allowCaratsForTpRestore: checked })}
+                                    />
+                                    <ToggleSetting
+                                        id="career-setup-tp-fill-max"
+                                        title="Fill TP to Max"
+                                        description="When on, taps Max on the quantity popup (fewer prompts; supports 2x TP Event Boost). When off, buys 1 use (+30 TP) per prompt."
+                                        checked={settings.tpRestoreFillMode === "max"}
+                                        onCheckedChange={(checked) => updateCareerSetup({ tpRestoreFillMode: checked ? "max" : "single" })}
+                                    />
+                                    <View style={styles.sliderShell}>
+                                        <CustomSlider
+                                            searchId="career-setup-tp-restore-max-per-session"
+                                            value={settings.tpRestoreMaxPerSession}
+                                            placeholder={defaultSettings.careerSetup.tpRestoreMaxPerSession}
+                                            onValueChange={(value) => updateCareerSetup({ tpRestoreMaxPerSession: value })}
+                                            min={1}
+                                            max={20}
+                                            step={1}
+                                            label="Max Refills Per Session"
+                                            showValue={true}
+                                            showLabels={true}
+                                            description="Hard cap on Recover TP actions per Start click, preventing runaway spends."
+                                        />
+                                    </View>
+                                </>
+                            )}
+                        </Section>
+
                         <Section label="Trainee">
                             <ToggleSetting
                                 id="career-setup-use-preselected-trainee"

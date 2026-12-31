@@ -22,13 +22,17 @@ import com.steve1316.uma_android_automation.components.ButtonCareerStartLegacyRe
 import com.steve1316.uma_android_automation.components.ButtonCareerStartStorySkipOff
 import com.steve1316.uma_android_automation.components.ButtonCareerStartStorySkipOne
 import com.steve1316.uma_android_automation.components.ButtonCareerStartStorySkipTwo
+import com.steve1316.uma_android_automation.components.ButtonClose
+import com.steve1316.uma_android_automation.components.ButtonCloseWide
 import com.steve1316.uma_android_automation.components.ButtonCompleteCareer
 import com.steve1316.uma_android_automation.components.ButtonConfirm
 import com.steve1316.uma_android_automation.components.ButtonHomeFullStats
+import com.steve1316.uma_android_automation.components.ButtonMax
 import com.steve1316.uma_android_automation.components.ButtonMenuBarHome
 import com.steve1316.uma_android_automation.components.ButtonNext
 import com.steve1316.uma_android_automation.components.ButtonNo
 import com.steve1316.uma_android_automation.components.ButtonOk
+import com.steve1316.uma_android_automation.components.ButtonRestore
 import com.steve1316.uma_android_automation.components.ButtonSelectLegacy
 import com.steve1316.uma_android_automation.components.ButtonSkip
 import com.steve1316.uma_android_automation.components.ButtonStartCareer
@@ -41,8 +45,12 @@ import com.steve1316.uma_android_automation.components.DialogDisplaySettings
 import com.steve1316.uma_android_automation.components.DialogFinalConfirmation
 import com.steve1316.uma_android_automation.components.DialogIndependentTraining
 import com.steve1316.uma_android_automation.components.DialogInterface
+import com.steve1316.uma_android_automation.components.DialogPurchaseCarats
 import com.steve1316.uma_android_automation.components.DialogUtils
 import com.steve1316.uma_android_automation.components.IconCareerStartTpCostHalved
+import com.steve1316.uma_android_automation.components.IconTpCarats
+import com.steve1316.uma_android_automation.components.IconTpDrink
+import com.steve1316.uma_android_automation.components.IconTpStarFruit
 import com.steve1316.uma_android_automation.components.LabelCareerStartIndependentTrainingComplete
 import com.steve1316.uma_android_automation.components.LabelCareerStartLegacySelectHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartPotentialLvl
@@ -50,6 +58,7 @@ import com.steve1316.uma_android_automation.components.LabelCareerStartScenarioS
 import com.steve1316.uma_android_automation.components.LabelCareerStartSupportFormationHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartTraineeSelectHeader
 import com.steve1316.uma_android_automation.components.LabelGrandmastersWisdomAcquired
+import com.steve1316.uma_android_automation.components.LabelRecoverTp
 import com.steve1316.uma_android_automation.types.TrackDistance
 import com.steve1316.uma_android_automation.utils.Anchor
 import com.steve1316.uma_android_automation.utils.CustomImageUtils
@@ -58,6 +67,8 @@ import com.steve1316.uma_android_automation.utils.ScrollList
 import org.json.JSONArray
 import org.json.JSONObject
 import org.opencv.core.Point
+import java.util.Collections
+import java.util.WeakHashMap
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -165,6 +176,14 @@ private const val SCREEN_SETTLE_S = 0.4
 
 /** The TP a new career costs. The TP Cost Halved event halves it. */
 private const val CAREER_TP_COST = 30
+
+/** Recover TP flow offsets measured at 1080x1920 (ported from uma-auto-plus). */
+private const val TP_RESTORE_FROM_NO_DX = 475
+private const val TP_USE_FROM_ROW_DX = 719
+private const val TP_USE_FROM_ROW_DY = -4
+private const val TP_PLUS_FROM_OK_DX = 7
+private const val TP_PLUS_FROM_OK_DY = -372
+internal const val DEFAULT_MAX_TP_RESTORES = 5
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -308,6 +327,45 @@ internal fun wantsEventBoost(tp: Int?, spend: Int?, bTicked: Boolean, bEnabled: 
     return tp >= if (bTicked) spend else spend * 2
 }
 
+/** Rungs of the Recover TP picker ladder, in spend order. */
+internal enum class TpRestoreItem(val label: String) {
+    TOUGHNESS_30("Toughness 30"),
+    STAR_FRUIT("Star Fruit"),
+    CARATS("Carats"),
+}
+
+/** Outcome of choosing a row in the Recover TP picker. */
+internal sealed class TpRestoreRowChoice {
+    data class Use(val item: TpRestoreItem) : TpRestoreRowChoice()
+
+    data object NoneAllowedOrAvailable : TpRestoreRowChoice()
+}
+
+/**
+ * Picks the first allowed and visible Recover TP row in priority order: Toughness 30, then Star Fruit, then Carats.
+ */
+internal fun chooseTpRestoreRow(
+    hasToughness30: Boolean,
+    allowToughness30: Boolean,
+    hasStarFruit: Boolean,
+    allowStarFruit: Boolean,
+    hasCarats: Boolean,
+    allowCarats: Boolean,
+): TpRestoreRowChoice =
+    when {
+        allowToughness30 && hasToughness30 -> TpRestoreRowChoice.Use(TpRestoreItem.TOUGHNESS_30)
+        allowStarFruit && hasStarFruit -> TpRestoreRowChoice.Use(TpRestoreItem.STAR_FRUIT)
+        allowCarats && hasCarats -> TpRestoreRowChoice.Use(TpRestoreItem.CARATS)
+        else -> TpRestoreRowChoice.NoneAllowedOrAvailable
+    }
+
+/** True once the session's TP restore count has reached the configured cap. */
+internal fun tpRestoreLimitReached(restoresUsed: Int, maxRestores: Int): Boolean = restoresUsed >= maxRestores.coerceAtLeast(0)
+
+/** Whether Scenario Select's low-TP check should continue to Final Confirmation so the Recover TP prompt can handle refilling. */
+internal fun shouldProceedPastLowTpCheck(autoRestoreTp: Boolean, restoresUsed: Int, maxRestores: Int): Boolean =
+    autoRestoreTp && !tpRestoreLimitReached(restoresUsed, maxRestores)
+
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // //////////////////////////////////////////////////////////////////////////////////////////////////
 // Settings
@@ -334,6 +392,18 @@ data class CareerSetupSettings(
     val restoreListFilters: Boolean,
     /** True to tick Event Boost (2x TP cost) on Final Confirmation when TP covers it. */
     val useEventBoost: Boolean,
+    /** True to auto-restore TP via the Recover TP picker instead of stopping when TP is short. */
+    val autoRestoreTp: Boolean,
+    /** True to allow Toughness 30 bottles in the Recover TP picker. */
+    val allowToughness30ForTpRestore: Boolean,
+    /** True to allow Star Fruit in the Recover TP picker when Toughness 30 is unavailable/disabled. */
+    val allowStarFruitForTpRestore: Boolean,
+    /** True to allow spending Carats in the Recover TP picker when allowed items are unavailable/disabled. */
+    val allowCaratsForTpRestore: Boolean,
+    /** Maximum number of TP restore actions allowed per Start click (session). */
+    val tpRestoreMaxPerSession: Int,
+    /** "single" buys 1 use (+30 TP) per prompt; "max" clicks Max to fill TP to cap. */
+    val tpRestoreFillMode: String,
     /** The Smart Race Solver's character preset while the solver is on, else null. */
     val solverCharacter: String?,
     /** Character names with a goal race that is always a Long race, which Smart Auto-Select ranks Stamina first for. */
@@ -368,6 +438,12 @@ data class CareerSetupSettings(
                 friendMaxRefreshes = SettingsHelper.getIntSetting("careerSetup", "friendMaxRefreshes", 3),
                 restoreListFilters = SettingsHelper.getBooleanSetting("careerSetup", "restoreListFilters", false),
                 useEventBoost = SettingsHelper.getBooleanSetting("careerSetup", "useEventBoost", false),
+                autoRestoreTp = SettingsHelper.getBooleanSetting("careerSetup", "autoRestoreTp", false),
+                allowToughness30ForTpRestore = SettingsHelper.getBooleanSetting("careerSetup", "allowToughness30ForTpRestore", true),
+                allowStarFruitForTpRestore = SettingsHelper.getBooleanSetting("careerSetup", "allowStarFruitForTpRestore", true),
+                allowCaratsForTpRestore = SettingsHelper.getBooleanSetting("careerSetup", "allowCaratsForTpRestore", false),
+                tpRestoreMaxPerSession = SettingsHelper.getIntSetting("careerSetup", "tpRestoreMaxPerSession", DEFAULT_MAX_TP_RESTORES).coerceAtLeast(0),
+                tpRestoreFillMode = SettingsHelper.getStringSetting("careerSetup", "tpRestoreFillMode").ifEmpty { "single" },
                 solverCharacter =
                     SettingsHelper.getStringSetting("racing", "smartRaceSolverCharacterPreset").takeIf {
                         it.isNotEmpty() &&
@@ -449,6 +525,17 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
     companion object {
         private val TAG: String = "[${MainActivity.loggerTag}]CareerSetup"
 
+        /** TP restores completed per [Game] instance (one Start click = one session, reset automatically for the next Start). */
+        private val tpRestoresByGame: MutableMap<Game, Int> = Collections.synchronizedMap(WeakHashMap())
+
+        internal fun tpRestoresUsed(game: Game): Int = tpRestoresByGame[game] ?: 0
+
+        internal fun recordTpRestore(game: Game): Int {
+            val next = tpRestoresUsed(game) + 1
+            tpRestoresByGame[game] = next
+            return next
+        }
+
         /**
          * Whether the game is outside a career, on Home or one of the career setup screens.
          *
@@ -520,6 +607,8 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             val dialog = DialogUtils.getDialogOrNull(game.imageUtils, bitmap)
             if (dialog != null) {
                 handleDialog(dialog)
+            } else if (ButtonMax.check(game.imageUtils, sourceBitmap = bitmap)) {
+                handleRecoverTpQuantity()
             } else if (bClaimingIndependentTraining && ButtonCompleteCareer.check(game.imageUtils, sourceBitmap = bitmap)) {
                 MessageLog.i(TAG, "[CAREER SETUP] Claimed the Independent Training. Handing its end-of-career screen to the career loop.")
                 return true
@@ -618,7 +707,16 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
         val cost = if (bHalved) CAREER_TP_COST / 2 else CAREER_TP_COST
         val event = if (bHalved) " (TP Cost Halved event is on)" else ""
         MessageLog.i(TAG, "[CAREER SETUP] TP is ${tp ?: "unreadable"}. A career costs $cost TP$event.")
-        if (tp != null && tp < cost && !bDryRun) throw CampaignBreakpointException("Out of TP to start the next career ($tp of $cost). Stopping bot...")
+        if (tp != null && tp < cost && !bDryRun) {
+            val used = tpRestoresUsed(game)
+            if (!settings.autoRestoreTp) {
+                throw CampaignBreakpointException("Out of TP to start the next career ($tp of $cost). Stopping bot...")
+            }
+            if (!shouldProceedPastLowTpCheck(settings.autoRestoreTp, used, settings.tpRestoreMaxPerSession)) {
+                throw CampaignBreakpointException("Out of TP ($tp of $cost) and reached TP restore limit ($used/${settings.tpRestoreMaxPerSession} this session). Stopping bot...")
+            }
+            MessageLog.i(TAG, "[CAREER SETUP] TP is low ($tp of $cost). Continuing to restore TP when prompted ($used/${settings.tpRestoreMaxPerSession} used this session).")
+        }
     }
 
     /** Picks the trainee on Trainee Select, or keeps the preselected one, then taps Next. */
@@ -733,11 +831,8 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
 
             DialogIndependentTraining.name -> handleIndependentTraining()
 
-            // Starting a career with too little TP asks to restore it, which shares its title and buttons with the RP prompt. TP is never restored.
-            DialogConfirmRestoreRP.name -> {
-                ButtonNo.click(game.imageUtils, tries = 3)
-                throw CampaignBreakpointException("Out of TP to start the next career. Stopping bot...")
-            }
+            // Starting a career with too little TP asks to restore it, which shares its title and buttons with the RP prompt.
+            DialogConfirmRestoreRP.name -> handleRestoreTpDialog()
 
             else -> {
                 val result = game.task.handleDialogs(dialog)
@@ -822,7 +917,202 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
             }
         val deck = if (settings.deckNumber in 1..10) "use Deck ${settings.deckNumber}" else "keep the current deck"
         val friend = settings.supportCards[settings.friendCard]?.let { "borrow ${it.label}" } ?: "borrow a smart friend card"
-        return "$trainee, $parents, $deck, $friend"
+        val tpRestore =
+            if (!settings.autoRestoreTp) {
+                "stop when out of TP"
+            } else {
+                val sources =
+                    buildList {
+                        if (settings.allowToughness30ForTpRestore) add("Toughness 30")
+                        if (settings.allowStarFruitForTpRestore) add("Star Fruit")
+                        if (settings.allowCaratsForTpRestore) add("Carats")
+                    }.ifEmpty { listOf("none") }.joinToString(" -> ")
+                "auto-restore TP ($sources, fill: ${settings.tpRestoreFillMode}, cap: ${settings.tpRestoreMaxPerSession}/session)"
+            }
+        return "$trainee, $parents, $deck, $friend, $tpRestore"
+    }
+
+    /**
+     * Handles the "Restore TP?" prompt on career start using the Recover TP picker ladder
+     * (Toughness 30 -> Star Fruit -> Carats, each gated by its setting and bounded by [CareerSetupSettings.tpRestoreMaxPerSession]).
+     */
+    private fun handleRestoreTpDialog() {
+        bStartTapped = false
+        val used = tpRestoresUsed(game)
+        if (!settings.autoRestoreTp || bDryRun) {
+            ButtonNo.click(game.imageUtils, tries = 3)
+            throw CampaignBreakpointException("Out of TP to start the next career. Stopping bot...")
+        }
+        if (tpRestoreLimitReached(used, settings.tpRestoreMaxPerSession)) {
+            MessageLog.w(TAG, "[CAREER SETUP] TP restore session cap reached ($used/${settings.tpRestoreMaxPerSession}). Declining.")
+            ButtonNo.click(game.imageUtils, tries = 3)
+            throw CampaignBreakpointException("Out of TP and reached TP restore limit ($used/${settings.tpRestoreMaxPerSession} this session). Stopping bot...")
+        }
+        val noLocation = ButtonNo.find(game.imageUtils).first
+        if (!ButtonRestore.click(game.imageUtils, tries = 2)) {
+            if (noLocation == null) {
+                MessageLog.w(TAG, "[CAREER SETUP] Restore TP dialog buttons shifted before tapping Restore. Re-detecting...")
+                return
+            }
+            tapAnchored(game, noLocation, TP_RESTORE_FROM_NO_DX, 0)
+        }
+        game.wait(1.5)
+
+        val (item, rowLocation) = findAllowedTpRestoreRow()
+        if (item == null || rowLocation == null) {
+            closeRecoverTpPicker()
+            val detail =
+                if (!settings.allowCaratsForTpRestore) {
+                    "No enabled TP restore item found (Carats are disabled)."
+                } else {
+                    "No usable TP restore row found in the Recover TP picker."
+                }
+            throw CampaignBreakpointException("$detail Stopping bot...")
+        }
+
+        if (item == TpRestoreItem.CARATS) {
+            MessageLog.w(TAG, "[CAREER SETUP] Restoring TP with Carats (fill: ${settings.tpRestoreFillMode}; ${used + 1}/${settings.tpRestoreMaxPerSession} this session).")
+        } else {
+            MessageLog.i(TAG, "[CAREER SETUP] Restoring TP with ${item.label} (fill: ${settings.tpRestoreFillMode}; ${used + 1}/${settings.tpRestoreMaxPerSession} this session).")
+        }
+
+        tapAnchored(game, rowLocation, TP_USE_FROM_ROW_DX, TP_USE_FROM_ROW_DY)
+        game.wait(1.2)
+
+        if (!confirmTpQuantityPopup(item)) {
+            MessageLog.w(TAG, "[CAREER SETUP] Recover TP quantity popup did not complete for ${item.label}. Will re-detect.")
+            return
+        }
+
+        closeRecoverTpPicker()
+        val count = recordTpRestore(game)
+        MessageLog.i(TAG, "[CAREER SETUP] Restored TP with ${item.label} ($count/${settings.tpRestoreMaxPerSession} this session). Resuming career start.")
+    }
+
+    /**
+     * Scans the Recover TP picker for allowed rungs by icon template (the game hides depleted rows, so row position is never assumed).
+     * Waits briefly for the picker list to finish fading in.
+     */
+    private fun findAllowedTpRestoreRow(): Pair<TpRestoreItem?, Point?> {
+        repeat(3) { attempt ->
+            val bitmap = game.imageUtils.getSourceBitmap()
+            val drinkLoc = if (settings.allowToughness30ForTpRestore) IconTpDrink.findImageWithBitmap(game.imageUtils, bitmap) else null
+            val starFruitLoc = if (drinkLoc == null && settings.allowStarFruitForTpRestore) IconTpStarFruit.findImageWithBitmap(game.imageUtils, bitmap) else null
+            val caratsLoc = if (drinkLoc == null && starFruitLoc == null && settings.allowCaratsForTpRestore) IconTpCarats.findImageWithBitmap(game.imageUtils, bitmap) else null
+            when (
+                val choice =
+                    chooseTpRestoreRow(
+                        hasToughness30 = drinkLoc != null,
+                        allowToughness30 = settings.allowToughness30ForTpRestore,
+                        hasStarFruit = starFruitLoc != null,
+                        allowStarFruit = settings.allowStarFruitForTpRestore,
+                        hasCarats = caratsLoc != null,
+                        allowCarats = settings.allowCaratsForTpRestore,
+                    )
+            ) {
+                is TpRestoreRowChoice.Use -> {
+                    val loc =
+                        when (choice.item) {
+                            TpRestoreItem.TOUGHNESS_30 -> drinkLoc
+                            TpRestoreItem.STAR_FRUIT -> starFruitLoc
+                            TpRestoreItem.CARATS -> caratsLoc
+                        }
+                    return choice.item to loc
+                }
+                TpRestoreRowChoice.NoneAllowedOrAvailable -> {
+                    // Only stop waiting early once the picker header itself is clearly visible and still has no allowed row.
+                    if (attempt < 2 && !LabelRecoverTp.check(game.imageUtils, sourceBitmap = bitmap)) {
+                        game.wait(0.8)
+                    } else if (attempt == 0) {
+                        game.wait(0.8)
+                    } else {
+                        return null to null
+                    }
+                }
+            }
+        }
+        return null to null
+    }
+
+    /**
+     * Drives the Recover TP quantity popup (either 1 use via `+`, or Max via [ButtonMax]), confirms with OK,
+     * and retries once if [ButtonMax] remains visible (Carats popup renders slower and can drop the first tap).
+     */
+    private fun confirmTpQuantityPopup(item: TpRestoreItem): Boolean {
+        val currentDialog = DialogUtils.getDialogOrNull(game.imageUtils, game.imageUtils.getSourceBitmap())
+        if (currentDialog?.name == DialogPurchaseCarats.name) {
+            throw CampaignBreakpointException("Out of Carats (${DialogPurchaseCarats.title} dialog shown). Stopping bot...")
+        }
+        val okLoc = ButtonOk.find(game.imageUtils, tries = 3).first
+        if (okLoc == null) {
+            MessageLog.w(TAG, "[CAREER SETUP] Quantity popup OK button not found after tapping Use on ${item.label}.")
+            return false
+        }
+        val useMax = settings.tpRestoreFillMode == "max"
+        if (useMax) {
+            if (!ButtonMax.click(game.imageUtils)) {
+                MessageLog.w(TAG, "[CAREER SETUP] Max button not found on Recover TP quantity popup; falling back to a single +30 use.")
+                tapAnchored(game, okLoc, TP_PLUS_FROM_OK_DX, TP_PLUS_FROM_OK_DY)
+            }
+        } else {
+            // The Recover TP quantity dialog opens at 0 selected, so one '+' tap selects exactly 1 use (+30 TP).
+            tapAnchored(game, okLoc, TP_PLUS_FROM_OK_DX, TP_PLUS_FROM_OK_DY)
+        }
+        game.wait(0.6)
+        ButtonOk.click(game.imageUtils, tries = 2)
+        game.wait(1.2)
+        if (ButtonMax.check(game.imageUtils)) {
+            MessageLog.w(TAG, "[CAREER SETUP] Recover TP quantity popup still open after OK (${item.label}); retrying once.")
+            game.wait(1.5)
+            // For single mode, do not tap '+' again in case the first '+' landed and only OK was dropped.
+            if (useMax) {
+                ButtonMax.click(game.imageUtils)
+                game.wait(0.6)
+            }
+            ButtonOk.click(game.imageUtils, tries = 2)
+            game.wait(1.2)
+            if (ButtonMax.check(game.imageUtils)) {
+                MessageLog.w(TAG, "[CAREER SETUP] Recover TP quantity popup still open after retry (${item.label}); cancelling without counting.")
+                ButtonCancel.click(game.imageUtils, tries = 2)
+                game.wait(0.8)
+                closeRecoverTpPicker()
+                return false
+            }
+        }
+        return true
+    }
+
+    /**
+     * Handles a Recover TP quantity popup discovered on its own (e.g., resuming mid-flow).
+     * Cancels when auto-restore is off, the cap is reached, or Carats are disabled (cannot tell which row opened it).
+     */
+    private fun handleRecoverTpQuantity() {
+        val used = tpRestoresUsed(game)
+        val cannotProceed =
+            !settings.autoRestoreTp ||
+                bDryRun ||
+                !settings.allowCaratsForTpRestore ||
+                tpRestoreLimitReached(used, settings.tpRestoreMaxPerSession)
+        if (cannotProceed) {
+            MessageLog.w(TAG, "[CAREER SETUP] Cancelling unexpected Recover TP quantity popup (autoRestore=${settings.autoRestoreTp}, allowCarats=${settings.allowCaratsForTpRestore}, used=$used/${settings.tpRestoreMaxPerSession}).")
+            ButtonCancel.click(game.imageUtils, tries = 2)
+            game.wait(0.8)
+            closeRecoverTpPicker()
+            return
+        }
+        if (confirmTpQuantityPopup(TpRestoreItem.CARATS)) {
+            closeRecoverTpPicker()
+            val count = recordTpRestore(game)
+            MessageLog.i(TAG, "[CAREER SETUP] Finished Recover TP quantity popup ($count/${settings.tpRestoreMaxPerSession} this session).")
+        }
+    }
+
+    /** Closes the Recover TP picker list using the wide list-dialog Close button (falling back to standard Close). */
+    private fun closeRecoverTpPicker() {
+        if (!ButtonCloseWide.click(game.imageUtils, tries = 2)) {
+            ButtonClose.click(game.imageUtils, tries = 2)
+        }
+        game.wait(1.0)
     }
 
     /** Taps the story skip button once and lets its animation finish, moving it one step toward full speed. */

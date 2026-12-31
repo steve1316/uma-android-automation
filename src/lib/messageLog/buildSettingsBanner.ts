@@ -94,6 +94,8 @@ function buildCareerSetupSection(settings: Settings): string {
     const card = (supportCardsData as Record<string, { title: string; name: string }>)[c.friendCard]
     const trainee = c.usePreselectedTrainee ? "Preselected" : outfit ? `${outfit.title} ${outfit.name}` : "Not set"
     const legacy = c.legacyMode === "smart" ? "Smart" : c.legacyMode === "custom" ? `Custom (${c.sparkWishList.join(", ") || "None"})` : "Keep Last"
+    const tpSources = [c.allowToughness30ForTpRestore && "Toughness 30", c.allowStarFruitForTpRestore && "Star Fruit", c.allowCaratsForTpRestore && "Carats"].filter(Boolean).join(" → ") || "None"
+    const tpRestore = c.autoRestoreTp ? `✅ (${tpSources}, ${c.tpRestoreFillMode === "max" ? "Max" : "+30"}, cap ${c.tpRestoreMaxPerSession}/session)` : "❌"
     return `---------- Career Setup Options ----------
 🧑 Trainee: ${trainee}
 👪 Legacy Parents: ${legacy}
@@ -103,7 +105,8 @@ function buildCareerSetupSection(settings: Settings): string {
 🧬 Evolve Skills On Completion: ${tick(c.evolveSkillsOnCompletion)}
 ⏭️ Start the Next Career When Done: ${tick(c.startNextCareerWhenDone)}
 🔍 Restore List Filters: ${tick(c.restoreListFilters)}
-⚡ Use Event Boost (2x TP): ${tick(c.useEventBoost)}`
+⚡ Use Event Boost (2x TP): ${tick(c.useEventBoost)}
+🔋 Auto-Restore TP: ${tpRestore}`
 }
 
 /** The banner text that marks a Dailies run, also read by the event log parser. */

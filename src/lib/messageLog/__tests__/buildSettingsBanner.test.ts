@@ -150,4 +150,20 @@ describe("buildSettingsBanner", () => {
         const careerSetup = { usePreselectedTrainee: true, legacyMode: "keep", sparkWishList: [], deckNumber: 0, useEventBoost: false }
         expect(buildSettingsBanner(withSlices({ dailies: DAILIES, careerSetup }))).toContain("⚡ Use Event Boost (2x TP): ❌")
     })
+
+    it("shows auto-restore TP details when enabled in the career setup options", () => {
+        const careerSetup = {
+            usePreselectedTrainee: true,
+            legacyMode: "keep",
+            sparkWishList: [],
+            deckNumber: 0,
+            autoRestoreTp: true,
+            allowToughness30ForTpRestore: false,
+            allowStarFruitForTpRestore: false,
+            allowCaratsForTpRestore: true,
+            tpRestoreMaxPerSession: 5,
+            tpRestoreFillMode: "single" as const,
+        }
+        expect(buildSettingsBanner(withSlices({ dailies: DAILIES, careerSetup }))).toContain("🔋 Auto-Restore TP: ✅ (Carats, +30, cap 5/session)")
+    })
 })

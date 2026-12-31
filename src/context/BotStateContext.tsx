@@ -88,6 +88,12 @@ export interface Settings {
         startNextCareerWhenDone: boolean
         restoreListFilters: boolean
         useEventBoost: boolean
+        autoRestoreTp: boolean
+        allowToughness30ForTpRestore: boolean
+        allowStarFruitForTpRestore: boolean
+        allowCaratsForTpRestore: boolean
+        tpRestoreMaxPerSession: number
+        tpRestoreFillMode: "single" | "max"
     }
 
     // Racing settings
@@ -368,6 +374,12 @@ export const defaultSettings: Settings = {
         startNextCareerWhenDone: false,
         restoreListFilters: false,
         useEventBoost: false,
+        autoRestoreTp: false,
+        allowToughness30ForTpRestore: true,
+        allowStarFruitForTpRestore: true,
+        allowCaratsForTpRestore: false,
+        tpRestoreMaxPerSession: 5,
+        tpRestoreFillMode: "single",
     },
     racing: {
         ignoreConsecutiveRaceWarning: false,

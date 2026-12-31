@@ -170,6 +170,9 @@ val LabelCareerStartLastLogin = label("career_start_last_login", confidence = 0.
 /** The "TRAINING COMPLETE!" label on the Independent Training dialog. While training it shows "Training..." instead. */
 val LabelCareerStartIndependentTrainingComplete = label("career_start_independent_training_complete")
 
+/** Header label for the Recover TP picker list dialog. */
+val LabelRecoverTp = label("recover_tp", Region.topHalf)
+
 /** Spark badge labels keyed by the label text, grouped by badge color. */
 val LabelCareerStartSparkStat: Map<String, ComponentInterface> = listOf("SPD", "STA", "PWR", "GUTS", "WIT").associateWith { label("career_start_spark_${it.lowercase()}") }
 val LabelCareerStartSparkAptitude: Map<String, ComponentInterface> =
