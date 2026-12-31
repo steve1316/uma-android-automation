@@ -390,6 +390,8 @@ class Game(val myContext: Context) {
         val packageInfo = myContext.packageManager.getPackageInfo(myContext.packageName, 0)
         MessageLog.i(TAG, "[INFO] Bot version: ${packageInfo.versionName} (${packageInfo.versionCode})\n\n")
 
+        MessageLog.logFileNamePrefix = ""
+        MessageLog.logFileNameSuffix = "log"
         ScreenshotArchive.startRun(myContext, startTime)
         task.onRunStart(startTime, myContext)
 

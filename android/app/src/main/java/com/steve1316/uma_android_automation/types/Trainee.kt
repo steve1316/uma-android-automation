@@ -623,9 +623,9 @@ class Trainee {
             name = header.name
             MessageLog.i(TAG, "[TRAINEE] Name: $name")
 
-            // Set the log file name prefix to the trainee name with spaces replaced by underscores.
-            // This is done to differentiate which logs belong to which trainee.
-            MessageLog.logFileNamePrefix = name.replace(" ", "_")
+            // Set the log file name suffix to the trainee name with spaces replaced by underscores
+            // so saved logs start with the timestamp for chronological sorting and still identify the trainee.
+            MessageLog.logFileNameSuffix = name.replace(" ", "_")
         } else {
             MessageLog.w(TAG, "[WARN] updateFromDetailsDialog:: Could not detect Trainee name from the aptitude dialog.")
         }

@@ -1175,7 +1175,13 @@ object LogStreamServer {
                                 // the trainee back instead of treating the fallback as a name. Mirrors MessageLog.saveLogToFile().
                                 val datePart = SimpleDateFormat("yyyy-MM-dd HH_mm_ss", Locale.getDefault()).format(Date())
                                 val prefix = MessageLog.logFileNamePrefix
-                                val fileName = if (prefix.isEmpty()) "log @ $datePart" else "${prefix}_$datePart"
+                                val suffix = MessageLog.logFileNameSuffix
+                                val fileName =
+                                    if (prefix.isEmpty() && suffix.isEmpty()) {
+                                        "log @ $datePart"
+                                    } else {
+                                        listOf(prefix, datePart, suffix).filter { it.isNotEmpty() }.joinToString("_")
+                                    }
                                 call.response.header(
                                     HttpHeaders.ContentDisposition,
                                     "attachment; filename=\"$fileName.txt\"",

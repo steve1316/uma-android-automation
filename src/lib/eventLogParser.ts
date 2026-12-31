@@ -346,22 +346,29 @@ export function parseLogs(files: LogFileInput[]): ParseResult {
         let fileTraineeName: string | undefined
         let fileScenario: string | undefined
 
-        // Try to extract trainee name from filename prefix.
-        // Format example: "Admire_Vega_2026-03-06 16_13_03.txt".
-        // Format example: "Vega_log @ 2026-03-06 16_13_03.txt".
-        // We look for anything before the first date-like pattern (YYYY-MM-DD).
+        // Try to extract trainee name from filename.
+        // Current format: "2026-12-30 16_13_03_Admire_Vega.txt" or "2026-12-30 16_13_03_log.txt".
+        // Legacy formats: "Admire_Vega_2026-03-06 16_13_03.txt", "Vega_log @ 2026-03-06 16_13_03.txt".
         const fileName = file.name
-        const dateMatch = fileName.match(/(\d{4}-\d{2}-\d{2})/)
-        if (dateMatch) {
-            const prefix = fileName.substring(0, dateMatch.index || 0).trim()
-            if (prefix) {
-                // Remove "log @" or trailing underscores/spaces.
-                let namePart = prefix
-                    .replace(/_log\s*@\s*$/, "")
-                    .replace(/log\s*@\s*$/, "")
-                    .replace(/[_\s]+$/, "")
-                if (namePart.toLowerCase() !== "log" && namePart.length > 0) {
-                    fileTraineeName = namePart.replace(/_/g, " ")
+        const dateFirstMatch = fileName.match(/^\d{4}-\d{2}-\d{2}[ _]\d{2}_\d{2}_\d{2}_(.+?)(?:\.txt)?$/i)
+        if (dateFirstMatch) {
+            const suffix = dateFirstMatch[1].trim().replace(/[_\s]+$/, "")
+            if (suffix.toLowerCase() !== "log" && suffix.length > 0) {
+                fileTraineeName = suffix.replace(/_/g, " ")
+            }
+        } else {
+            const dateMatch = fileName.match(/(\d{4}-\d{2}-\d{2})/)
+            if (dateMatch) {
+                const prefix = fileName.substring(0, dateMatch.index || 0).trim()
+                if (prefix) {
+                    // Remove "log @" or trailing underscores/spaces.
+                    const namePart = prefix
+                        .replace(/_log\s*@\s*$/, "")
+                        .replace(/log\s*@\s*$/, "")
+                        .replace(/[_\s]+$/, "")
+                    if (namePart.toLowerCase() !== "log" && namePart.length > 0) {
+                        fileTraineeName = namePart.replace(/_/g, " ")
+                    }
                 }
             }
         }
