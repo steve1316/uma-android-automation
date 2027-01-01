@@ -1,11 +1,11 @@
 {
-    "version": "2026-12-28T02:42:17Z",
-    "label": "Mejiro Ardan (Ballroom) 2026-12-27",
+    "version": "2027-01-01T03:33:31Z",
+    "label": "2027-01-01",
     "minAppVersion": "5.8.8",
     "files": {
         "characters.json": "80468768a67b96a2f257f7a6e2819f9a",
         "supports.json": "d7db0af6e943b886757bdcc03ee5c9ae",
-        "skills.json": "c4b7f95ec13ada24db5fd10cd447814e",
+        "skills.json": "8405565fce91e85df6085cdb7fb39f5e",
         "epithets.json": "b03f94ba9ac8d709d82945cd161451ee",
         "characterPresets.json": "50cfc99de48dbdcda74a2886913304fb",
         "character_objectives.json": "b072482afb6efb18a4f058bd0ce3c45a",

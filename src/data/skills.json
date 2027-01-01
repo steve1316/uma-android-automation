@@ -2347,7 +2347,7 @@
         "condition": "phase>=2&is_finalcorner==1&corner==0&order_rate>=20&order_rate<=40&bashin_diff_behind<=1",
         "precondition": "",
         "inherited": true,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": null,
         "downgrade": null
     },
@@ -6533,7 +6533,7 @@
         "condition": "distance_type==4&phase_random==1",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": null,
         "downgrade": 202582
     },
@@ -6617,7 +6617,7 @@
         "condition": "distance_type==4&phase_laterhalf_random==1&order_rate>=50",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": 202561,
         "downgrade": null
     },
@@ -7303,7 +7303,7 @@
         "condition": "distance_rate>=40&corner==0&slope==2&order_rate>=40&order_rate<=80@distance_rate>=40&corner==0&order_rate>=40&order_rate<=80",
         "precondition": "",
         "inherited": true,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": null,
         "downgrade": null
     },
@@ -11503,7 +11503,7 @@
         "condition": "distance_type==4&phase_laterhalf_random==1&order_rate>=50",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": null,
         "downgrade": 202562
     },
@@ -12343,7 +12343,7 @@
         "condition": "distance_type==4&phase_random==1",
         "precondition": "",
         "inherited": false,
-        "community_tier": null,
+        "community_tier": 0,
         "upgrade": 202581,
         "downgrade": null
     },
@@ -12735,7 +12735,7 @@
         "condition": "remain_distance<=651&remain_distance>=649&order_rate<=40&order_rate>=30",
         "precondition": "phase==1&blocked_side_continuetime>=2",
         "inherited": true,
-        "community_tier": null,
+        "community_tier": 1,
         "upgrade": null,
         "downgrade": null
     },
